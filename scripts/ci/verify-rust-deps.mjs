@@ -37,11 +37,10 @@ export const ALLOWED_THIRD_PARTY = new Set([
     'serde_json',
     'tailwind',
     'tailwind-css',
-    'yaml_serde',
 ]);
 
 /** Deps already cleared by this branch: re-adding them must fail. */
-export const REMOVED_THIRD_PARTY = ['clap', 'sha2', 'thiserror', 'tokio'];
+export const REMOVED_THIRD_PARTY = ['clap', 'sha2', 'thiserror', 'tokio', 'yaml_serde'];
 
 /** Evaluates cargo metadata for direct external dependencies of workspace members. */
 export function evaluateRustDependencies(metadata) {

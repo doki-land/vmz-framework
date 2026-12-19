@@ -23,9 +23,6 @@ pub enum GeneratorError {
     /// JSON5 encode/decode.
     Json5(json5::Error),
 
-    /// YAML encode/decode.
-    Yaml(yaml_serde::Error),
-
     /// Language / CSS parse or print failure.
     Msg(String),
 }
@@ -36,7 +33,6 @@ impl std::fmt::Display for GeneratorError {
             Self::Io(error) => error.fmt(f),
             Self::Json(error) => error.fmt(f),
             Self::Json5(error) => error.fmt(f),
-            Self::Yaml(error) => error.fmt(f),
             Self::Msg(message) => f.write_str(message),
         }
     }
@@ -48,7 +44,6 @@ impl std::error::Error for GeneratorError {
             Self::Io(error) => Some(error),
             Self::Json(error) => Some(error),
             Self::Json5(error) => Some(error),
-            Self::Yaml(error) => Some(error),
             Self::Msg(_) => None,
         }
     }
@@ -69,12 +64,6 @@ impl From<serde_json::Error> for GeneratorError {
 impl From<json5::Error> for GeneratorError {
     fn from(error: json5::Error) -> Self {
         Self::Json5(error)
-    }
-}
-
-impl From<yaml_serde::Error> for GeneratorError {
-    fn from(error: yaml_serde::Error) -> Self {
-        Self::Yaml(error)
     }
 }
 
