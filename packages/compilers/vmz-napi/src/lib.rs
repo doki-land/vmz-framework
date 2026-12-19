@@ -1592,6 +1592,16 @@ pub fn collect_module_specifiers(source: String) -> Result<Vec<String>> {
         .ok_or_else(|| Error::from_reason("collectModuleSpecifiers: module could not be parsed"))
 }
 
+/// Rewrite every `import.meta.url` expression to a literal URL string.
+///
+/// Used by the config precompiler so a compiled module in the cache still
+/// resolves adjacent resources relative to its original source file.
+#[napi]
+pub fn rewrite_import_meta_url(source: String, url: String) -> Result<String> {
+    vmz_generator::js::rewrite_import_meta_url(&source, &url)
+        .map_err(|e| Error::from_reason(format!("rewriteImportMetaUrl: {e}")))
+}
+
 /// Rewrite ESM module specifiers through the VMZ module rewrite path.
 ///
 /// `rules_json` is optional JSON:

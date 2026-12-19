@@ -24,6 +24,8 @@ export interface NativeAddon {
     collectModuleSpecifiers?: (source: string) => string[];
     /** ESM module specifier rewrite through `data.text`. */
     rewriteModuleSpecifiers?: (source: string, rulesJson?: string) => string;
+    /** Replace `import.meta.url` expressions with a literal source URL. */
+    rewriteImportMetaUrl?: (source: string, url: string) => string;
     [key: string]: unknown;
 }
 

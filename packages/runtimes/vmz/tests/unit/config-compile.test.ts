@@ -39,6 +39,9 @@ const stubNative: ConfigCompilerNative = {
         }
         return out;
     },
+    rewriteImportMetaUrl(source, url) {
+        return source.split('import.meta.url').join(JSON.stringify(url));
+    },
 };
 
 function fixture(files: Record<string, string>): string {
@@ -55,10 +58,13 @@ test('compiles a TS config graph into mirrored ESM and imports cleanly', async (
     const project = fixture({
         'package.json': JSON.stringify({ name: 'cfg-fixture', type: 'module' }),
         'plugins/helper.ts': 'export const helper = (x: number): number => x + 1;\nexport function label(): string { return "cfg"; }\n',
+        'config-data.json': '{"id":"adjacent"}\n',
         'vmz.config.ts': [
             "import type { Foo } from './types.js';",
+            "import { readFileSync } from 'node:fs';",
             "import { helper, label } from './plugins/helper.ts';",
-            'export default { value: helper(41), name: label() };',
+            "const data = JSON.parse(readFileSync(new URL('./config-data.json', import.meta.url), 'utf8'));",
+            'export default { value: helper(41), name: label(), adjacent: data.id };',
             '',
         ].join('\n'),
     });
@@ -68,7 +74,7 @@ test('compiles a TS config graph into mirrored ESM and imports cleanly', async (
         assert.ok(href.endsWith('/vmz.config.mjs'), href);
         assert.ok(href.includes('/node_modules/.cache/vmz-config/'), href);
         const mod = await import(href);
-        assert.deepEqual(mod.default, { value: 42, name: 'cfg' });
+        assert.deepEqual(mod.default, { value: 42, name: 'cfg', adjacent: 'adjacent' });
 
         // Stable content key → same compiled directory on repeat.
         assert.equal(prepareHostModuleHref(project, entry, stubNative), href);

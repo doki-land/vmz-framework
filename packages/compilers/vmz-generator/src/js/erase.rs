@@ -1437,7 +1437,7 @@ fn is_after_non_null(kind: T) -> bool {
 }
 
 /// 从 `${` 之后的 `from` 开始扫描，返回与 `${` 配对的 `}` 字节偏移。
-fn find_template_expr_end(bytes: &[u8], from: usize, limit: usize) -> Result<usize, String> {
+pub(crate) fn find_template_expr_end(bytes: &[u8], from: usize, limit: usize) -> Result<usize, String> {
     let mut depth = 1usize;
     let mut cursor = from;
     while cursor < limit {
@@ -1492,7 +1492,7 @@ fn skip_quoted_literal(bytes: &[u8], start: usize, limit: usize) -> Result<usize
     Err("模板表达式内的字符串没有闭合".into())
 }
 
-fn skip_template_literal(bytes: &[u8], start: usize, limit: usize) -> Result<usize, String> {
+pub(crate) fn skip_template_literal(bytes: &[u8], start: usize, limit: usize) -> Result<usize, String> {
     let mut cursor = start + 1;
     while cursor < limit {
         match bytes[cursor] {

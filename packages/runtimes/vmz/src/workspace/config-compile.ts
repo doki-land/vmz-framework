@@ -20,11 +20,13 @@ const CACHE_FORMAT = 'vmz-config-ts-v1';
 type TranspileFn = (source: string, filename: string, sourceMapPath?: string | null) => { code: string; map?: string | null };
 type CollectFn = (source: string) => string[];
 type RewriteFn = (source: string, rulesJson?: string) => string;
+type RewriteImportMetaFn = (source: string, url: string) => string;
 
 export interface ConfigCompilerNative {
     transpileTypeScript: TranspileFn;
     collectModuleSpecifiers: CollectFn;
     rewriteModuleSpecifiers: RewriteFn;
+    rewriteImportMetaUrl: RewriteImportMetaFn;
 }
 
 interface PlannedModule {
@@ -41,15 +43,22 @@ export function pickConfigCompilerNative(native: NativeAddon = requireNativeAddo
     const transpile = native.transpileTypeScript;
     const collect = native.collectModuleSpecifiers;
     const rewrite = native.rewriteModuleSpecifiers;
-    if (typeof transpile !== 'function' || typeof collect !== 'function' || typeof rewrite !== 'function') {
+    const rewriteImportMeta = native.rewriteImportMetaUrl;
+    if (
+        typeof transpile !== 'function' ||
+        typeof collect !== 'function' ||
+        typeof rewrite !== 'function' ||
+        typeof rewriteImportMeta !== 'function'
+    ) {
         throw new Error(
-            'vmz: native addon is missing the TypeScript config compiler entry points (transpileTypeScript/collectModuleSpecifiers/rewriteModuleSpecifiers); rebuild the native addon',
+            'vmz: native addon is missing the TypeScript config compiler entry points (transpileTypeScript/collectModuleSpecifiers/rewriteModuleSpecifiers/rewriteImportMetaUrl); rebuild the native addon',
         );
     }
     return {
         transpileTypeScript: transpile as TranspileFn,
         collectModuleSpecifiers: collect as CollectFn,
         rewriteModuleSpecifiers: rewrite as RewriteFn,
+        rewriteImportMetaUrl: rewriteImportMeta as RewriteImportMetaFn,
     };
 }
 
@@ -149,9 +158,17 @@ function planGraph(project: string, entryAbs: string, native: ConfigCompilerNati
             throw new Error(`vmz: failed to compile ${rel}: ${err instanceof Error ? err.message : String(err)}`);
         }
         const code = String(result?.code ?? '');
+        // Adjacent-resource reads (`new URL('./x.json', import.meta.url)`) must
+        // still point at the author's source file, not the cache directory.
+        let sourcePinned: string;
+        try {
+            sourcePinned = native.rewriteImportMetaUrl(code, pathToFileURL(abs).href);
+        } catch (err) {
+            throw new Error(`vmz: failed to pin import.meta.url in ${rel}: ${err instanceof Error ? err.message : String(err)}`);
+        }
         let specifiers: string[];
         try {
-            specifiers = native.collectModuleSpecifiers(code);
+            specifiers = native.collectModuleSpecifiers(sourcePinned);
         } catch (err) {
             throw new Error(`vmz: failed to collect imports from ${rel}: ${err instanceof Error ? err.message : String(err)}`);
         }
@@ -168,10 +185,10 @@ function planGraph(project: string, entryAbs: string, native: ConfigCompilerNati
             rewrites[specifier] = compiledSpecifier(specifier);
             if (!byAbs.has(resolved.target)) queue.push(resolved.target);
         }
-        let rewritten = code;
+        let rewritten = sourcePinned;
         if (Object.keys(rewrites).length > 0) {
             try {
-                rewritten = native.rewriteModuleSpecifiers(code, JSON.stringify({ exact: rewrites, tsExtToJs: false }));
+                rewritten = native.rewriteModuleSpecifiers(sourcePinned, JSON.stringify({ exact: rewrites, tsExtToJs: false }));
             } catch (err) {
                 throw new Error(`vmz: failed to rewrite imports in ${rel}: ${err instanceof Error ? err.message : String(err)}`);
             }
