@@ -52,7 +52,7 @@ if (!hasCancels) fail(`missing cancels edge: ${JSON.stringify(edges)}`);
 const dom = await import(pathToFileURL(path.join(dist, 'vmz-dom.js')).href);
 const Comp = (await import(pathToFileURL(path.join(dist, 'components', 'CounterButton.client.js')).href)).default;
 
-const { parseHTML } = await import('linkedom');
+const { parseHTML } = await import('../_lib/parse-html.ts');
 const { window } = parseHTML('<!doctype html><html><body><div id="app"></div></body></html>');
 globalThis.window = window;
 globalThis.document = window.document;

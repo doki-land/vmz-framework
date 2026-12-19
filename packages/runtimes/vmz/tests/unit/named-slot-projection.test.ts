@@ -5,7 +5,7 @@
  * cross a nested component boundary, and a missing outlet must never fall through into
  * the default slot.
  */
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../conformance/_lib/parse-html.ts';
 import { afterEach, describe, it } from 'node:test';
 import { expect } from '../../../../../scripts/test/expect.mjs';
 import { mount, registerComponents, renderToString } from '@vmz/core/dom';

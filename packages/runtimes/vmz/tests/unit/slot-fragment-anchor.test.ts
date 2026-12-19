@@ -6,7 +6,7 @@
  * lazily shown component (e.g. Message inside a Card) mounted into a detached
  * document fragment and never reached the document.
  */
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../conformance/_lib/parse-html.ts';
 import { describe, it } from 'node:test';
 import { expect } from '../../../../../scripts/test/expect.mjs';
 import { mount } from '@vmz/core/dom';

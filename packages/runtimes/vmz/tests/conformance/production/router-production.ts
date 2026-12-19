@@ -870,7 +870,7 @@ async function proveNavCancel(distDir: string): Promise<string> {
 }
 
 async function proveLayoutRetention(distDir: string): Promise<string> {
-    const { parseHTML } = await import('linkedom');
+    const { parseHTML } = await import('../_lib/parse-html.ts');
     const { window } = parseHTML('<!doctype html><html><body><div id="layout"></div><div id="page"></div></body></html>');
     (globalThis as any).window = window;
     (globalThis as any).document = window.document;

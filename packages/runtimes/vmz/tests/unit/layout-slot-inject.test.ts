@@ -2,7 +2,7 @@
  * Layout SSR slotHtml must target the layout-owned default slot, never nested
  * component slots (e.g. Button label inside SiteChrome).
  */
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../conformance/_lib/parse-html.ts';
 import { describe, it } from 'node:test';
 import { expect } from '../../../../../scripts/test/expect.mjs';
 import { renderToString } from '@vmz/core/dom';

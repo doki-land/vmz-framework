@@ -5,7 +5,7 @@
  * into the array-item fast path.
  */
 import assert from 'node:assert/strict';
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../conformance/_lib/parse-html.ts';
 import { describe, it } from 'node:test';
 import { expect } from '../../../../../scripts/test/expect.mjs';
 import { flushPending, mount } from '@vmz/core/dom';

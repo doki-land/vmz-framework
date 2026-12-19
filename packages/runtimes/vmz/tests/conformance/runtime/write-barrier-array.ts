@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { repoRoot, vmzBin } from '../_lib/repo-root.ts';
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../_lib/parse-html.ts';
 
 const root = repoRoot(import.meta.url);
 const example = path.join(root, 'packages', 'examples', 'fullstack');

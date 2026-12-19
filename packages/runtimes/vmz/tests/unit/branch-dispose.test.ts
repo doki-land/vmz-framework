@@ -7,7 +7,7 @@
  * controller now disposes the outgoing tree before detaching it and clears both
  * `cached[active]` and `branchBinds[active]`.
  */
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../conformance/_lib/parse-html.ts';
 import { afterEach, describe, it } from 'node:test';
 import { expect } from '../../../../../scripts/test/expect.mjs';
 import { flushPending, mount, registerComponents } from '@vmz/core/dom';

@@ -152,7 +152,7 @@ async function proveCatalogAsync(dist: string): Promise<string> {
     if (!clientJs.includes('__vmzRunTask(this, "softLoad"') && !clientJs.includes("__vmzRunTask(this, 'softLoad'")) {
         throw new Error('CatalogList.client.js missing __vmzRunTask wrap for softLoad');
     }
-    const { parseHTML } = await import('linkedom');
+    const { parseHTML } = await import('../_lib/parse-html.ts');
     const { window } = parseHTML('<!doctype html><html><body><div id="app"></div></body></html>');
     (globalThis as any).window = window;
     (globalThis as any).document = window.document;

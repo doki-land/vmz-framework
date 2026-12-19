@@ -13,7 +13,7 @@
 
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../_lib/parse-html.ts';
 import { repoRoot } from '../_lib/repo-root.ts';
 
 const root = repoRoot(import.meta.url);

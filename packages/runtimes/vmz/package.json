@@ -101,7 +101,6 @@
         "@vmz/plugin-markdown-it": "workspace:*",
         "@vmz/plugin-shiki": "workspace:*",
         "@vmz/test": "workspace:*",
-        "linkedom": "^0.18.13",
         "typescript": "^5.8.3",
         "vmz-plugin-conformance": "workspace:*"
     },

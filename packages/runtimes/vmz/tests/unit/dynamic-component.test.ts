@@ -5,7 +5,7 @@
  * down the old child and mount the new one in the same host element, props must
  * be re-evaluated per mount, and `@event` listeners must survive the switch.
  */
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../conformance/_lib/parse-html.ts';
 import { afterEach, describe, it } from 'node:test';
 import { expect } from '../../../../../scripts/test/expect.mjs';
 import { flushPending, mount, registerComponents, renderToString } from '@vmz/core/dom';

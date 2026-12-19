@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../_lib/parse-html.ts';
 import { repoRoot } from '../_lib/repo-root.ts';
 
 const root = repoRoot(import.meta.url);
@@ -114,7 +114,7 @@ const buttonHost = app.querySelector('[data-vmz="Button"]');
 const notificationHost = app.querySelector('[data-vmz="Notification"]');
 if (buttonHost !== ssrButtonHost) fail('Button host replaced on hydrate');
 if (notificationHost !== ssrNotificationHost) fail('Notification host replaced on hydrate');
-if (!buttonHost.getAttribute('style')?.includes('display:contents')) {
+if (!/display:\s*contents/.test(buttonHost.getAttribute('style') || '')) {
     fail(`Button host lost display:contents on hydrate: ${buttonHost.outerHTML}`);
 }
 if (notificationHost.hasAttribute('style')) {

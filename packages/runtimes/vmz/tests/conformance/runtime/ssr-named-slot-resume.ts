@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../_lib/parse-html.ts';
 import { repoRoot, vmzBin } from '../_lib/repo-root.ts';
 
 const root = repoRoot(import.meta.url);

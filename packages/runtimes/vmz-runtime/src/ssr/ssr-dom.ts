@@ -11,6 +11,7 @@
 
 const HTML_NS = 'http://www.w3.org/1999/xhtml';
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const MATH_NS = 'http://www.w3.org/1998/Math/MathML';
 
 const VOID_TAGS = new Set([
     'area',
@@ -216,6 +217,32 @@ class MiniNode {
     replaceChildren(...nodes: any[]): void {
         for (const child of this.childNodes.slice()) this.removeChild(child);
         this.append(...nodes);
+    }
+
+    before(...nodes: any[]): void {
+        const parent = this.parentNode;
+        if (!parent) return;
+        for (const node of nodes) {
+            parent.insertBefore(typeof node === 'string' ? createTextLike(node, this.ownerDocument) : node, this);
+        }
+    }
+
+    after(...nodes: any[]): void {
+        const parent = this.parentNode;
+        if (!parent) return;
+        const reference = this.nextSibling;
+        for (const node of nodes) {
+            parent.insertBefore(typeof node === 'string' ? createTextLike(node, this.ownerDocument) : node, reference);
+        }
+    }
+
+    replaceWith(...nodes: any[]): void {
+        const parent = this.parentNode;
+        if (!parent) return;
+        for (const node of nodes) {
+            parent.insertBefore(typeof node === 'string' ? createTextLike(node, this.ownerDocument) : node, this);
+        }
+        parent.removeChild(this);
     }
 
     remove(): void {
@@ -1000,7 +1027,9 @@ function serializeNode(node: any): string {
 function parseHtmlFragment(html: string, ownerDocument: any, root: any): void {
     const source = String(html ?? '');
     const length = source.length;
-    const stack: Array<{ container: any; tagName: string }> = [{ container: root, tagName: '' }];
+    const stack: Array<{ container: any; tagName: string; namespace: string }> = [
+        { container: root, tagName: '', namespace: root.namespaceURI || HTML_NS },
+    ];
     const append = (node: any): void => {
         const top = stack[stack.length - 1].container;
         node.parentNode = top;
@@ -1049,8 +1078,21 @@ function parseHtmlFragment(html: string, ownerDocument: any, root: any): void {
             index = lt + 1;
             continue;
         }
-        const tagName = tagMatch[1].toLowerCase();
-        const element = ownerDocument.createElement(tagName);
+        const rawTagName = tagMatch[1];
+        const tagName = rawTagName.toLowerCase();
+        const parentNamespace = stack[stack.length - 1].namespace;
+        const namespace =
+            parentNamespace !== HTML_NS
+                ? parentNamespace
+                : tagName === 'svg'
+                  ? SVG_NS
+                  : tagName === 'math'
+                    ? MATH_NS
+                    : HTML_NS;
+        const element =
+            namespace === HTML_NS
+                ? ownerDocument.createElement(tagName)
+                : ownerDocument.createElementNS(namespace, rawTagName);
         let pos = lt + 1 + tagMatch[1].length;
         let selfClosing = false;
         while (pos < length) {
@@ -1072,7 +1114,8 @@ function parseHtmlFragment(html: string, ownerDocument: any, root: any): void {
             }
             const nameStart = pos;
             while (pos < length && !/[\s=/>]/.test(source[pos])) pos++;
-            const name = source.slice(nameStart, pos).toLowerCase();
+            const rawName = source.slice(nameStart, pos);
+            const name = namespace === HTML_NS ? rawName.toLowerCase() : rawName;
             while (pos < length && /\s/.test(source[pos])) pos++;
             let value = '';
             if (source[pos] === '=') {
@@ -1101,7 +1144,7 @@ function parseHtmlFragment(html: string, ownerDocument: any, root: any): void {
         }
         append(element);
         index = pos;
-        if (tagName === 'script' || tagName === 'style') {
+        if (namespace === HTML_NS && (tagName === 'script' || tagName === 'style')) {
             const closeTag = '</' + tagName;
             const closeIndex = source.toLowerCase().indexOf(closeTag, index);
             const rawText = closeIndex < 0 ? source.slice(index) : source.slice(index, closeIndex);
@@ -1120,7 +1163,7 @@ function parseHtmlFragment(html: string, ownerDocument: any, root: any): void {
             continue;
         }
         if (!selfClosing && !(element.namespaceURI === HTML_NS && VOID_TAGS.has(tagName))) {
-            stack.push({ container: element.content || element, tagName });
+            stack.push({ container: element.content || element, tagName, namespace: element.namespaceURI });
         }
     }
 }
@@ -1552,6 +1595,32 @@ function relinkOwnerDocument(node: any, ownerDocument: any): void {
     if (node.content) relinkOwnerDocument(node.content, ownerDocument);
 }
 
+class MiniEvent {
+    type: string;
+    bubbles: boolean;
+    cancelable: boolean;
+    detail: any;
+    defaultPrevented = false;
+    target: any = null;
+    currentTarget: any = null;
+    _stopped = false;
+
+    constructor(type: string, init: any = {}) {
+        this.type = String(type);
+        this.bubbles = Boolean(init?.bubbles);
+        this.cancelable = Boolean(init?.cancelable);
+        this.detail = init?.detail;
+    }
+
+    stopPropagation(): void {
+        this._stopped = true;
+    }
+
+    preventDefault(): void {
+        this.defaultPrevented = true;
+    }
+}
+
 /** Creates a fresh detached SSR document with `<html><head/><body/></html>`. */
 export function createSsrDocument(): any {
     return new MiniDocument();
@@ -1572,6 +1641,8 @@ export function createSsrWindow(document: any): any {
         Text: MiniTextNode,
         Comment: MiniCommentNode,
         Document: MiniDocument,
+        Event: MiniEvent,
+        CustomEvent: MiniEvent,
         setTimeout: (...args: any[]) => (globalThis as any).setTimeout?.(...args),
         clearTimeout: (...args: any[]) => (globalThis as any).clearTimeout?.(...args),
         queueMicrotask: (callback: Function) => (globalThis as any).queueMicrotask?.(callback),
