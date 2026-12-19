@@ -58,6 +58,33 @@ if (fs.existsSync(packTs)) {
     }
 }
 
+// Relative imports inside `_vmz/` companions must be covered by the manifest,
+// otherwise a new runtime module (hook policies, loader, SSR document factory)
+// is emitted without being copied into dist and old-Node serve/dev fail at load.
+const runtimeDist = path.join(root, 'packages/runtimes/vmz-runtime/dist');
+const outs = new Set(manifest.files.map((entry) => entry.out));
+const rewrites: Array<[RegExp, string]> = [
+    [/from\s+(['"])\.\/vmz-runtime\.js\1/g, 'from $1../../vmz-runtime.js$1'],
+    [/from\s+(['"])\.\.\/\.\.\/faces\/vmz-runtime\.js\1/g, 'from $1../../../vmz-runtime.js$1'],
+    [/from\s+(['"])\.\.\/\.\.\/faces\/server\.js\1/g, 'from $1../../../vmz-runtime.js$1'],
+    [/from\s+(['"])\.\.\/faces\/vmz-runtime\.js\1/g, 'from $1../../vmz-runtime.js$1'],
+    [/from\s+(['"])\.\.\/faces\/server\.js\1/g, 'from $1../../vmz-runtime.js$1'],
+];
+for (const entry of manifest.files) {
+    const src = path.join(runtimeDist, entry.src);
+    if (!fs.existsSync(src)) continue;
+    let text = fs.readFileSync(src, 'utf8');
+    for (const [pattern, replacement] of rewrites) text = text.replace(pattern, replacement);
+    for (const match of text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
+        const spec = match[1];
+        if (!spec.startsWith('.')) continue;
+        const target = path.posix.normalize(path.posix.join(path.posix.dirname(entry.out), spec));
+        if (target.startsWith('_vmz/') && !outs.has(target)) {
+            fail(`${entry.src} imports ${spec} → ${target}; add it to host-runtime-files.json`);
+        }
+    }
+}
+
 const proof = readProof(root);
 upsertCheck(proof, {
     id: 'host-runtime-manifest',
