@@ -329,6 +329,20 @@ jobs:
             ls -la "$dir"
           done
 
+      - name: Pack and verify native release tarballs
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist/tarballs
+          mkdir -p dist/tarballs
+          for short in linux-x64 linux-arm64 win32-x64 win32-arm64 darwin-x64 darwin-arm64; do
+            (cd "packages/runtimes/vmz-$short" && file="$(pnpm pack | tail -1)")
+            mv "packages/runtimes/vmz-$short/$file" "dist/tarballs/$short.tgz"
+          done
+          (cd packages/runtimes/vmz && file="$(pnpm pack | tail -1)")
+          mv "packages/runtimes/vmz/$file" dist/tarballs/vmz.tgz
+          node scripts/ci/verify-native-tarball.mjs --tarballs dist/tarballs --native-dir dist/native-flat --version=${{ needs.provenance.outputs.version }}
+
       - name: Preflight registry facts for the whole package set
         # Refuse to start when any package lacks a `0.0.0` placeholder or its
         # patch continuity is broken: a half-way publish cannot be undone.
