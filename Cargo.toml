@@ -62,7 +62,7 @@ boost-net = { git = "https://github.com/oovm/rust-boost", rev = "f9f800c47279749
 media-svg = { git = "https://github.com/oovm/rust-boost", rev = "f9f800c472797499ae0fb6dfcd7bf122aeef209d" }
 compiler-style = { git = "https://github.com/oovm/rust-boost", rev = "f9f800c472797499ae0fb6dfcd7bf122aeef209d" }
 language-format = { git = "https://github.com/oovm/rust-boost", rev = "f9f800c472797499ae0fb6dfcd7bf122aeef209d" }
-language-typescript = { git = "https://github.com/oovm/rust-boost", rev = "f9f800c472797499ae0fb6dfcd7bf122aeef209d" }
+language-typescript = { git = "https://github.com/oovm/rust-boost", rev = "f9f800c472797499ae0fb6dfcd7bf122aeef209d", default-features = false }
 compiler-bundle = { git = "https://github.com/oovm/rust-boost", rev = "f9f800c472797499ae0fb6dfcd7bf122aeef209d" }
 
 binding-node = { git = "https://github.com/oovm/boost-binding.rs", rev = "6c7972d506afd4e9ae0dd48ea92bf07ff11ab4fe" }
