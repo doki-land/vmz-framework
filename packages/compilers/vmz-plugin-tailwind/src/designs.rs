@@ -103,11 +103,12 @@ pub fn load_theme_from_designs(stub: &DesignsStub) -> Result<ThemeInput, ThemeLo
         })?;
         if let Some(raw_entries) = value.get("entries").and_then(|v| v.as_array()) {
             let invalid_json = |source: String| ThemeLoadError::Json { path: path.clone(), source };
-            for (index, entry) in raw_entries.iter().enumerate() {
+            for (index, entry) in raw_entries.elements.iter().enumerate() {
                 let segments = entry
                     .get("key")
                     .and_then(|v| v.get("path"))
                     .and_then(|v| v.as_array())
+                    .map(|array| array.elements.as_slice())
                     .ok_or_else(|| {
                         invalid_json(format!("entries[{index}].key.path must be an array"))
                     })?;
@@ -173,11 +174,14 @@ pub fn load_theme_from_designs(stub: &DesignsStub) -> Result<ThemeInput, ThemeLo
             path: path.clone(),
             message: "expected object root".into(),
         })?;
-        for (ns, ns_val) in obj {
-            let Some(map) = ns_val.as_object() else {
+        for ns_field in &obj.fields {
+            let ns = &ns_field.name.value;
+            let Some(map) = ns_field.value.as_object() else {
                 continue;
             };
-            for (token, raw) in map {
+            for token_field in &map.fields {
+                let token = &token_field.name.value;
+                let raw = &token_field.value;
                 let key = ThemeKey::from_path([ns.as_str(), token.as_str()]);
                 let tv = if let Some(s) = raw.as_str() {
                     if s.starts_with('#') || s.starts_with("rgb") || s.starts_with("hsl") {
@@ -195,7 +199,7 @@ pub fn load_theme_from_designs(stub: &DesignsStub) -> Result<ThemeInput, ThemeLo
                     } else {
                         Some(ThemeValue::Keyword(s.to_string()))
                     }
-                } else if raw.is_number() {
+                } else if matches!(raw, data_text_json::ast::JsonValueNode::Number(_)) {
                     Some(ThemeValue::Number(raw.to_string()))
                 } else {
                     None

@@ -189,8 +189,8 @@ fn resolve_run(
         document.get("workflow_runs").and_then(|value| value.as_array()).ok_or_else(|| {
             MonitorError::Json("GitHub response missing `workflow_runs` array".into())
         })?;
-    let mut runs = Vec::with_capacity(raw_runs.len());
-    for item in raw_runs {
+    let mut runs = Vec::with_capacity(raw_runs.elements.len());
+    for item in &raw_runs.elements {
         let id = item
             .get("id")
             .and_then(|value| value.as_u64())
@@ -202,7 +202,7 @@ fn resolve_run(
             .to_string();
         let conclusion = match item.get("conclusion") {
             None => None,
-            Some(value) if value.is_null() => None,
+            Some(value) if is_json_null(value) => None,
             Some(value) => Some(
                 value
                     .as_str()
@@ -224,7 +224,7 @@ fn resolve_run(
             .to_string();
         let head_sha = match item.get("head_sha") {
             None => String::new(),
-            Some(value) if value.is_null() => {
+            Some(value) if is_json_null(value) => {
                 return Err(MonitorError::Json("workflow run `head_sha` must be a string".into()));
             }
             Some(value) => value
@@ -272,7 +272,7 @@ fn fetch_run(
         .to_string();
     let conclusion = match document.get("conclusion") {
         None => None,
-        Some(value) if value.is_null() => None,
+        Some(value) if is_json_null(value) => None,
         Some(value) => Some(
             value
                 .as_str()
@@ -365,7 +365,7 @@ fn parse_request(request_json: &str) -> Result<MonitorRequest, String> {
     let optional_string = |key: &str| -> Result<Option<String>, String> {
         match object.get(key) {
             None => Ok(None),
-            Some(value) if value.is_null() => Ok(None),
+            Some(value) if is_json_null(value) => Ok(None),
             Some(value) => value
                 .as_str()
                 .map(|text| Some(text.to_string()))
@@ -375,7 +375,7 @@ fn parse_request(request_json: &str) -> Result<MonitorRequest, String> {
     let optional_u64 = |key: &str| -> Result<Option<u64>, String> {
         match object.get(key) {
             None => Ok(None),
-            Some(value) if value.is_null() => Ok(None),
+            Some(value) if is_json_null(value) => Ok(None),
             Some(value) => value
                 .as_u64()
                 .map(Some)
@@ -423,6 +423,10 @@ fn parse_request(request_json: &str) -> Result<MonitorRequest, String> {
         interval_secs,
         required_conclusion,
     })
+}
+
+fn is_json_null(value: &data_text_json::ast::JsonValueNode) -> bool {
+    matches!(value, data_text_json::ast::JsonValueNode::Null(_))
 }
 
 fn push_json_string(out: &mut String, value: &str) {

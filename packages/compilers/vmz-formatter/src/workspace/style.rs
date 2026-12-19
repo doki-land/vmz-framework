@@ -22,7 +22,7 @@ pub fn load_format_options(
     let Ok(raw) = std::fs::read_to_string(&biome_path) else {
         return Ok(default_format_options());
     };
-    let Ok(value) = data_text_json::json5::parse(&raw) else {
+    let Ok(value) = vmz_generator::json5::parse(&raw) else {
         return Ok(default_format_options());
     };
 
