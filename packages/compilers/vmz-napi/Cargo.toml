@@ -12,8 +12,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-napi.workspace = true
-napi-derive.workspace = true
+binding-node.workspace = true
 serde = { workspace = true }
 serde_json.workspace = true
 vmz-compiler.workspace = true
@@ -29,4 +28,4 @@ vmz-plugin-style.workspace = true
 vmz-iris-adapter = { path = "../vmz-iris-adapter" }
 
 [build-dependencies]
-napi-build = "2"
+binding-node.workspace = true

@@ -66,8 +66,7 @@ language-format = { git = "https://github.com/oovm/rust-boost", rev = "aec49d615
 language-typescript = { git = "https://github.com/oovm/rust-boost", rev = "aec49d615ea3d1f8484d27123a7fe85d66777c68" }
 compiler-bundle = { git = "https://github.com/oovm/rust-boost", rev = "aec49d615ea3d1f8484d27123a7fe85d66777c68" }
 
-napi = { version = "3.12.1", default-features = true, features = ["napi4"] }
-napi-derive = "3.6.3"
+binding-node = { git = "https://github.com/oovm/boost-binding.rs", rev = "6c7972d506afd4e9ae0dd48ea92bf07ff11ab4fe" }
 
 [profile.release]
 lto = true

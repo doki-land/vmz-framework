@@ -151,37 +151,55 @@ test('ARM64-only edge reports only the arm64 targets', () => {
 test('proc-macro crates and their closure are reported as host macros, not runtime', () => {
     const metadata = baseMetadata({
         memberDeps: [
-            dep('napi-derive', { source: REGISTRY }),
+            dep('serde', { source: REGISTRY }),
             dep('boost-crypto', { source: BOOST_PINNED }),
         ],
         extraPackages: [
-            pkg('napi-derive', 'napi-derive', { source: REGISTRY, targets: [{ kind: ['proc-macro'], name: 'napi_derive' }] }),
+            pkg('serde', 'serde', { source: REGISTRY, targets: [{ kind: ['proc-macro'], name: 'serde_macro' }] }),
             pkg('syn', 'syn', { source: REGISTRY }),
             pkg('boost-crypto', 'boost-crypto', { source: BOOST_PINNED }),
             pkg('runtimecrate', 'runtimecrate', { source: REGISTRY }),
         ],
         extraNodes: [
-            node('napi-derive', [['syn']]),
+            node('serde', [['syn']]),
             node('syn'),
             node('boost-crypto', [['runtimecrate']]),
             node('runtimecrate'),
         ],
-        edges: [['napi-derive'], ['boost-crypto']],
+        edges: [['serde'], ['boost-crypto']],
     });
     const baseline = {
         packages: {
             syn: { sources: ['crates.io'] },
             runtimecrate: { sources: ['crates.io'] },
-            'napi-derive': { sources: ['crates.io'] },
+            serde: { sources: ['crates.io'] },
         },
     };
     const result = evaluate(metadata, baseline);
     assert.equal(result.ok, true, result.errors.join('\n'));
     const report = result.report.targets['linux-x64-gnu'];
-    assert.ok(report.hostMacro.some((entry) => entry.startsWith('napi-derive@')));
+    assert.ok(report.hostMacro.some((entry) => entry.startsWith('serde@')));
     assert.ok(report.hostMacro.some((entry) => entry.startsWith('syn@')));
     assert.ok(!report.normal.some((entry) => entry.startsWith('syn@')));
     assert.ok(report.normal.some((entry) => entry.startsWith('runtimecrate@')));
+});
+
+test('binding infrastructure git dependency is pinned and excluded from third-party debt', () => {
+    const pinned = 'git+https://github.com/oovm/boost-binding.rs?rev=6c7972d506afd4e9ae0dd48ea92bf07ff11ab4fe#6c7972d506afd4e9ae0dd48ea92bf07ff11ab4fe';
+    const metadata = baseMetadata({
+        memberDeps: [dep('binding-node', { source: pinned })],
+        extraPackages: [pkg('binding-node', 'binding-node', { source: pinned })],
+        extraNodes: [node('binding-node')],
+        edges: [['binding-node']],
+    });
+    const result = evaluate(metadata, { packages: {} });
+    assert.equal(result.ok, true, result.errors.join('\n'));
+    const unpinnedMetadata = baseMetadata({
+        memberDeps: [dep('binding-node', { source: 'git+https://github.com/oovm/boost-binding.rs?branch=dev#abcdef' })],
+    });
+    const unpinned = evaluate(unpinnedMetadata, { packages: {} });
+    assert.equal(unpinned.ok, false);
+    assert.match(unpinned.errors.join('\n'), /internal git dependency must use a fixed 40-hex rev/);
 });
 
 test('same package name from a different source is rejected', () => {

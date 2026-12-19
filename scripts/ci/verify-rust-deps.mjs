@@ -135,6 +135,7 @@ const BOOST_REPO = 'https://github.com/oovm/rust-boost';
 /** Internal GitHub repositories other than Boost (owned products with separate debt). */
 export const INTERNAL_GIT_REPOS = {
     'https://github.com/oovm/rust-boost': { id: 'boost', allowedAsInfrastructure: true },
+    'https://github.com/oovm/boost-binding.rs': { id: 'binding', allowedAsInfrastructure: true },
     'https://github.com/oovm/tailwind-rs': { id: 'tailwind', allowedAsInfrastructure: false },
     'https://github.com/voml/iris-orm': { id: 'iris', allowedAsInfrastructure: false },
     'https://github.com/voml/vos-language': { id: 'vos', allowedAsInfrastructure: false },
@@ -151,16 +152,28 @@ export const CRATES_IO_SOURCE = 'crates.io';
  */
 export const ALLOWED_THIRD_PARTY = new Set([
     'iris-generator',
-    'napi',
-    'napi-build',
-    'napi-derive',
     'schemars',
     'serde',
     'serde_json',
 ]);
 
 /** Deps already cleared by this branch: re-adding them directly must fail. */
-export const REMOVED_THIRD_PARTY = ['clap', 'editorconfig', 'json5', 'resvg', 'sasso', 'sha2', 'tailwind', 'tailwind-css', 'thiserror', 'tokio', 'yaml_serde'];
+export const REMOVED_THIRD_PARTY = [
+    'clap',
+    'editorconfig',
+    'json5',
+    'napi',
+    'napi-build',
+    'napi-derive',
+    'resvg',
+    'sasso',
+    'sha2',
+    'tailwind',
+    'tailwind-css',
+    'thiserror',
+    'tokio',
+    'yaml_serde',
+];
 
 /** Debt owners attached to baseline entries by entry group. */
 export const DEBT_OWNER_BY_GROUP = {
@@ -309,7 +322,11 @@ export function classifyPackage(pkg, context) {
         if (repo) {
             const fixed = REV_PATTERN.test(git.rev ?? '');
             return {
-                kind: repo.allowedAsInfrastructure ? 'boost-git' : 'internal-git',
+                kind: repo.allowedAsInfrastructure
+                    ? repo.id === 'boost'
+                        ? 'boost-git'
+                        : 'binding-git'
+                    : 'internal-git',
                 repo: repo.id,
                 url: git.url,
                 fixed,
@@ -472,9 +489,10 @@ export function evaluateRustDependencies(metadata, options = {}) {
             if (cls.kind === 'workspace' || cls.kind === 'workspace-path') continue;
             const label = pkgLabel(pkg, cls);
             const chain = info.lineage.join(' -> ');
-            if (cls.kind === 'boost-git') {
+            if (cls.kind === 'boost-git' || cls.kind === 'binding-git') {
                 if (!cls.fixed) {
-                    warnings.push(`unpinned transitive Boost git dependency: ${label} (${cls.source}); expected fixed rev`);
+                    const family = cls.kind === 'boost-git' ? 'Boost' : 'binding';
+                    warnings.push(`unpinned transitive ${family} git dependency: ${label} (${cls.source}); expected fixed rev`);
                 }
                 continue;
             }
@@ -519,7 +537,7 @@ export function evaluateRustDependencies(metadata, options = {}) {
 function pkgLabel(pkg, cls) {
     const base = `${pkg.name}@${pkg.version ?? '*'}`;
     if (cls.kind === 'registry') return base;
-    if (cls.kind === 'boost-git' || cls.kind === 'internal-git' || cls.kind === 'external-git') return `${base} (${cls.repo ?? cls.source})`;
+    if (cls.kind === 'boost-git' || cls.kind === 'binding-git' || cls.kind === 'internal-git' || cls.kind === 'external-git') return `${base} (${cls.repo ?? cls.source})`;
     if (cls.kind === 'external-path') return `${base} (${cls.source})`;
     return base;
 }
@@ -550,8 +568,9 @@ function classifyDependencyDeclaration(dep, context, workspaceMemberNames) {
         const repo = INTERNAL_GIT_REPOS[git.url];
         if (repo) {
             if (repo.allowedAsInfrastructure) {
-                if (REV_PATTERN.test(git.rev ?? '')) return { internal: true, kind: 'boost-git', repo: 'boost' };
-                return { internal: false, kind: 'boost-git', repo: 'boost', source: git.url, unpinned: true };
+                const kind = repo.id === 'boost' ? 'boost-git' : 'binding-git';
+                if (REV_PATTERN.test(git.rev ?? '')) return { internal: true, kind, repo: repo.id };
+                return { internal: false, kind, repo: repo.id, source: git.url, unpinned: true };
             }
             return {
                 internal: false,
@@ -600,7 +619,7 @@ export function buildBaseline(metadata, options = {}) {
             const isVmzInternal = cls.kind === 'workspace' || cls.kind === 'workspace-path';
             const group = !isVmzInternal && current.groups.size === 0 ? entryGroupFor(pkg, cls) : null;
             const groups = isVmzInternal || !group ? current.groups : new Set([...current.groups, group]);
-            if (!isVmzInternal && !(cls.repo === 'boost' || cls.kind === 'boost-git')) {
+            if (!isVmzInternal && !(cls.repo === 'boost' || cls.kind === 'boost-git' || cls.kind === 'binding-git')) {
                 const entry = entries.get(pkg.name) ?? { sources: new Set(), versions: new Set(), owners: new Set() };
                 entry.sources.add(cls.source ?? cls.kind);
                 entry.versions.add(pkg.version ?? '*');

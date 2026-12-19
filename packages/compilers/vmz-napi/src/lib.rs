@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use napi::bindgen_prelude::*;
-use napi_derive::napi;
+use binding_node::napi;
+use binding_node::{Buffer, Error, Result};
 use vmz_compiler::{
     BuildRequest, ChangeKind, CheckOptions, ContributionBatch, ContributionItem, ContributionKind,
     FileChange, PROTOCOL, PluginIdentity, PluginStage, ProtocolVersionsOwned, Workspace,
@@ -20,6 +20,8 @@ use vmz_protocol::ApplicationProtocolCatalog;
 
 pub mod library;
 pub mod pack;
+
+binding_node::export_module!();
 
 /// Protocol version strings claimed by host and compiler (handshake payload).
 #[napi(object)]

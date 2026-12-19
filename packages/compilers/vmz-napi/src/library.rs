@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use napi_derive::napi;
+use binding_node::napi;
 use serde::{Deserialize, Serialize};
 use vmz_compiler::pipeline::compile::CompileOptions;
 use vmz_compiler::pipeline::library::{LibraryEntry, compile_library};

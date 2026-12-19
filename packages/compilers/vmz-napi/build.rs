@@ -1,3 +1,3 @@
 fn main() {
-    napi_build::setup();
+    binding_node::build::setup();
 }

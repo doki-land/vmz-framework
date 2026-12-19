@@ -27,7 +27,7 @@
 
 use std::path::{Path, PathBuf};
 
-use napi_derive::napi;
+use binding_node::napi;
 use serde::{Deserialize, Serialize};
 use vmz_pack::diag::PackDiagnostic;
 use vmz_pack::emit::{EmitCache, EmitOptions, EmitPlan};
