@@ -4,7 +4,6 @@
 //! application identity, and security/version fields.
 //! WebView reuses Browser lowering - no new View IR / no arbitrary JS bridge.
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::check_status::CheckReportStatus;
@@ -103,7 +102,7 @@ pub const HIGH_VALUE_SURFACE_KINDS: &[&str] = &[
 ///
 /// **Closed** unit enum. Catalog handshake still mirrors labels via
 /// [`HIGH_VALUE_SURFACE_KINDS`]; wire payloads use this type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum NativeSurfaceKind {
     /// Camera preview / capture surface.
@@ -138,7 +137,7 @@ impl std::fmt::Display for NativeSurfaceKind {
 ///
 /// **Closed** unit enum (`local` | `hybrid` | `remote`). Remote must not be a
 /// silent default for production shells.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AssetMode {
     /// Assets bundled with the host package.
@@ -174,7 +173,7 @@ impl std::fmt::Display for AssetMode {
 /// **Closed** unit enum. Wire labels stay **PascalCase** (frozen catalog
 /// exception; not kebab-case): `PureWeb` | `NativeBacked` | `NativeSurface` |
 /// `ServerBacked` | `Unsupported`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub enum CapabilityClass {
     /// Pure Web / Browser capability (no native host call).
@@ -221,7 +220,7 @@ impl std::fmt::Display for CapabilityClass {
 ///
 /// **Closed** unit enum (`kebab-case`). Only typed capability calls are legal;
 /// arbitrary object / eval bridges are rejected elsewhere.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum BridgeMode {
     /// Typed capability allowlist calls only.
@@ -247,7 +246,7 @@ impl std::fmt::Display for BridgeMode {
 ///
 /// **Closed** unit enum. Wire uses **camelCase** so `DeepLink` stays `deepLink`
 /// (frozen shell catalog exception).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ShellHook {
     /// Shell finished loading the WebSurface.
@@ -285,7 +284,7 @@ impl std::fmt::Display for ShellHook {
 }
 
 /// Shell log level for [`ShellLoggingPolicy`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ShellLogLevel {
     /// Debug verbosity.
@@ -320,7 +319,7 @@ impl std::fmt::Display for ShellLogLevel {
 ///
 /// **Closed** unit enum (`kebab-case`). Distinct from [`AssetMode`] (`local` |
 /// `hybrid` | `remote`) which names WebView shell packaging, not SSR/CDN.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ContentDeliveryMode {
     /// Content shipped inside the host / package.
@@ -353,7 +352,7 @@ impl std::fmt::Display for ContentDeliveryMode {
 }
 
 /// Crash/restore persistence mode (never implicit JS heap).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PersistenceMode {
     /// Persist via typed native capabilities.
@@ -382,7 +381,7 @@ impl std::fmt::Display for PersistenceMode {
 ///
 /// **Closed** — `none` is not a legal variant (production hosts must stay
 /// offline-capable).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum OfflineMode {
     /// Serve only from the local bundle.
@@ -408,7 +407,7 @@ impl std::fmt::Display for OfflineMode {
 }
 
 /// Auth / session mode for NativeAppHost WebView isolation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AuthSessionMode {
     /// Cookie + token session pair (frozen wire label `cookie+token`).
     #[serde(rename = "cookie+token")]
@@ -431,7 +430,7 @@ impl std::fmt::Display for AuthSessionMode {
 }
 
 /// Network policy mode for NativeAppHost.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum NetworkMode {
     /// HTTPS only (cleartext must stay disabled).
@@ -480,7 +479,7 @@ pub const REQUIRED_MULTI_PLATFORMS: &[&str] =
 /// Closed packaging-adapter kind for multi-platform freeze.
 ///
 /// **Closed** unit enum (`kebab-case`). Wire is `packaging-stub`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum MultiPlatformAdapterKind {
     /// Packaging stub only — not a second semantic core.
@@ -506,7 +505,7 @@ impl std::fmt::Display for MultiPlatformAdapterKind {
 pub const MULTI_PLATFORM_ADAPTER_KIND: &str = MultiPlatformAdapterKind::PackagingStub.as_str();
 
 /// Closed native platform id for shell / multi-platform adapters (`ios` | `android`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum NativePlatformId {
     /// Apple iOS packaging surface.
@@ -582,7 +581,7 @@ pub const REQUIRED_LIFECYCLE_EVENTS: &[&str] = &[
 ///
 /// **Closed** unit enum (`kebab-case`). Distinct from profile
 /// [`crate::profile::UnifiedLifecycleEvent`] (activate/visible/...).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum NativeLifecycleEvent {
     /// Process / shell launch.
@@ -695,7 +694,7 @@ pub const REQUIRED_SHELL_PLATFORMS: &[&str] =
 /// Closed WebView shell packaging-adapter kind.
 ///
 /// **Closed** unit enum (`kebab-case`). Wire is `webview-shell`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ShellAdapterKind {
     /// WebView shell packaging adapter (shared shell schema).
@@ -720,7 +719,7 @@ impl std::fmt::Display for ShellAdapterKind {
 /// Closed host package update channel (shared by Delivery + Native update policy).
 ///
 /// **Closed** unit enum (`kebab-case`): `rebuild` | `store` | `hot` | `hybrid`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum UpdateChannel {
     /// Full rebuild delivery channel.
@@ -756,7 +755,7 @@ impl std::fmt::Display for UpdateChannel {
 }
 
 /// Closed rollback strategy token for update policies.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum UpdateRollback {
     /// Roll back to the previous signed bundle.

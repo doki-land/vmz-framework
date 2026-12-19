@@ -5,7 +5,6 @@
 //! Analyzer severity is shared through the protocol's language-neutral
 //! `Severity` type at the compiler and contribution boundary.
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// Locked plugin protocol id (must match Node `PLUGIN_PROTOCOL`).
@@ -16,7 +15,7 @@ pub const PLUGIN_PROTOCOL: &str = "0.1.0";
 /// **Closed** unit enum. Host / N-API labels stay `snake_case`
 /// (`workspace_resolve`, ...) so existing JS plugins keep working. IR wire
 /// discriminators elsewhere use kebab-case.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PluginStage {
     /// Virtual files / resolve maps map to source contributions.
@@ -58,7 +57,7 @@ impl PluginStage {
 ///
 /// Matches contribution payload variants (`source` | `analyzer` | `target` |
 /// `graph-mutation`), not [`PluginStage`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ExplainContributionSurface {
     /// Source / virtual-file contribution.
@@ -98,7 +97,7 @@ impl ExplainContributionSurface {
 ///
 /// Used by deployment documents, affected rebuild plans, and explain slices.
 /// **Not** an open string — unknown labels belong only in scanners / negative tests.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum VmzModuleKind {
     /// Application root module (`Application.vmz`).

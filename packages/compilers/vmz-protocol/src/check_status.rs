@@ -1,6 +1,5 @@
 //! Aggregate status labels for profile / native-host / target / solver proof reports.
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// Aggregate status on profile / native-host / target / solver proof reports.
@@ -8,7 +7,7 @@ use serde::{Deserialize, Serialize};
 /// Closed world: gates only emit these labels. `incomplete` means the subject
 /// was not fully materialised (e.g. no deployment artifacts yet) without a
 /// hard diagnostic error.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CheckReportStatus {
     /// Structural checks passed for the available inputs.

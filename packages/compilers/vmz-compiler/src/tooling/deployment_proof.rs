@@ -10,7 +10,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::fs;
 use std::path::Path;
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::compile::DeploymentDocument;
@@ -27,7 +26,7 @@ pub const DEAD_GRAPH_SCHEMA: &str = "vmz.dx.dead_graph.v0";
 pub const DEPLOYMENT_PROOF_CHECK_SCHEMA: &str = "vmz.dx.deployment_proof_check.v0";
 
 /// Shared ready / empty / failed status for deployment proof documents.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProofDocStatus {
     /// Proof produced a useful result with no blocking findings.
@@ -51,7 +50,7 @@ impl ProofDocStatus {
 
 /// Kind of a boundary validator entry.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum BoundaryValidatorKind {
@@ -78,7 +77,7 @@ impl BoundaryValidatorKind {
 }
 
 /// One boundary validator row (route / resume / rpc / action).
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BoundaryValidatorEntry {
     /// Validator kind (serde `kebab-case` enum).
@@ -93,7 +92,7 @@ pub struct BoundaryValidatorEntry {
 }
 
 /// Boundary validator projection document.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BoundaryValidatorDocument {
     /// Always [`BOUNDARY_VALIDATOR_SCHEMA`].
     pub schema: String,
@@ -113,7 +112,7 @@ impl BoundaryValidatorDocument {
 
 /// Kind of a client/server leakage finding.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum LeakageFindingKind {
@@ -137,7 +136,7 @@ impl LeakageFindingKind {
 ///
 /// **Tagged union** (`tag = "kind"`): capability findings carry `capability`;
 /// unknown-call findings carry `method` — not a flat struct with optional both.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 pub enum LeakageFinding {
     /// Capability listed without a `serverModuleId`.
@@ -187,7 +186,7 @@ impl LeakageFinding {
 }
 
 /// Client/server leakage projection document.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct LeakageDocument {
     /// Always [`LEAKAGE_SCHEMA`].
     pub schema: String,
@@ -207,7 +206,7 @@ impl LeakageDocument {
 
 /// Host target for a capability in v0 proofs.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum CapabilityHostTarget {
@@ -228,7 +227,7 @@ impl CapabilityHostTarget {
 }
 
 /// One capability-to-target mapping.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityTargetEntry {
     /// Capability / method name.
@@ -243,7 +242,7 @@ pub struct CapabilityTargetEntry {
 }
 
 /// Same capability name mapped to different targets across chunks.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityTargetConflict {
     /// Capability name in conflict.
@@ -256,7 +255,7 @@ pub struct CapabilityTargetConflict {
 }
 
 /// Capability target projection document.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CapabilityTargetDocument {
     /// Always [`CAPABILITY_TARGET_SCHEMA`].
     pub schema: String,
@@ -278,7 +277,7 @@ impl CapabilityTargetDocument {
 }
 
 /// Reachability / dead-chunk projection from page/app roots.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeadGraphDocument {
     /// Always [`DEAD_GRAPH_SCHEMA`].
@@ -307,7 +306,7 @@ impl DeadGraphDocument {
 }
 
 /// Umbrella deployment proof check report.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentProofCheckReport {
     /// Always [`DEPLOYMENT_PROOF_CHECK_SCHEMA`].

@@ -6,7 +6,6 @@
 //! delivery package/security/update proofs, and cross-host conformance
 //! (Web / Template / mixed) check documents exchanged by CLI and N-API.
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::check_status::CheckReportStatus;
@@ -322,7 +321,7 @@ pub const SURFACE_KINDS: &[&str] = &[
 ];
 
 /// Closed SurfaceBinding kind (`web` | `template` | `native` | `headless`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SurfaceKind {
     /// DOM / Browser Direct surface.
@@ -371,7 +370,7 @@ impl std::fmt::Display for SurfaceKind {
 ///
 /// **Closed** unit enum. Catalog handshake still mirrors labels via
 /// [`UNIFIED_LIFECYCLE_EVENTS`]; wire payloads use this type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum UnifiedLifecycleEvent {
     /// Owner becomes active / attached.
@@ -439,7 +438,7 @@ impl std::fmt::Display for UnifiedLifecycleEvent {
 /// Resource persistence window for a lifecycle edge.
 ///
 /// **Closed** unit enum (`none` | `suspend` | `crash` | `owner`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PersistenceWindow {
     /// No persistence across the edge.
@@ -488,7 +487,7 @@ impl std::fmt::Display for PersistenceWindow {
 /// Host family for lifecycle / delivery / conformance slices.
 ///
 /// **Closed** unit enum (`browser` | `mini` | `native`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum LifecycleHostKind {
     /// Browser / WebSurface host.
@@ -532,7 +531,7 @@ impl std::fmt::Display for LifecycleHostKind {
 /// Closed deep-link acceptance policy for [`NavigationBinding`].
 ///
 /// Wire labels keep host vocabulary (`url`, `mini-path`, `app-url`).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum DeepLinkPolicy {
     /// Browser / history URL deep links.
     #[default]
@@ -570,7 +569,7 @@ impl std::fmt::Display for DeepLinkPolicy {
 ///
 /// Compound / host-API labels use explicit renames (`history.back`,
 /// `navigateBack`, `native.back`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum BackNavigationPolicy {
     /// Browser `history.back`.
     #[serde(rename = "history.back")]
@@ -608,7 +607,7 @@ impl std::fmt::Display for BackNavigationPolicy {
 ///
 /// Compound labels keep `+` (`bfcache+resume`, `page-data+resume`,
 /// `snapshot+reattach`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StateRestorationPolicy {
     /// Browser bfcache plus resume entries.
     #[serde(rename = "bfcache+resume")]
@@ -646,7 +645,7 @@ impl std::fmt::Display for StateRestorationPolicy {
 ///
 /// **Closed** unit enum (`kebab-case`): `history` | `page-stack` | `native-stack` |
 /// `none`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum NavigationStackModel {
     /// Browser history stack.
@@ -683,7 +682,7 @@ impl std::fmt::Display for NavigationStackModel {
 /// Closed capability execution domain for bindings / resolutions.
 ///
 /// **Closed** unit enum (`kebab-case`): `server` | `native` | `client`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ExecutionDomain {
     /// Runs on the server / `#server` side.
@@ -717,7 +716,7 @@ impl std::fmt::Display for ExecutionDomain {
 /// Closed reason token for a surface assignment row.
 ///
 /// **Closed** unit enum (`kebab-case`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SurfaceAssignmentReason {
     /// Exactly one surface survived hard filters.
@@ -755,7 +754,7 @@ impl std::fmt::Display for SurfaceAssignmentReason {
 ///
 /// **Closed** unit enum (`kebab-case`). Host examples freeze `http` /
 /// `mini-request` / `native-bridge`; new kinds require a protocol bump.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum TransportKind {
     /// Browser / HTTP fetch transport.
@@ -789,7 +788,7 @@ impl std::fmt::Display for TransportKind {
 /// Closed surface-role token for conformance host runs.
 ///
 /// **Closed** unit enum (`kebab-case`): `web` | `template` | `mixed`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ConformanceSurfaceRole {
     /// WebSurface-only run.
@@ -837,7 +836,7 @@ impl std::fmt::Display for ConformanceSurfaceRole {
 }
 
 /// Closed reject reason for [`SurfaceReject`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SurfaceRejectReason {
     /// Surface failed hard requirement filters.
@@ -862,7 +861,7 @@ impl std::fmt::Display for SurfaceRejectReason {
 /// Closed DeliveryProfile security-policy token.
 ///
 /// Wire keeps `+` in compound labels (`origin+csp`, `app-sandbox+integrity`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum DeliverySecurityToken {
     /// Browser origin + CSP policy.
     #[serde(rename = "origin+csp")]
@@ -894,7 +893,7 @@ impl std::fmt::Display for DeliverySecurityToken {
 }
 
 /// Closed CSP / sandbox profile for [`DeliverySecurityPolicy`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CspProfile {
     /// Strict browser CSP.
@@ -1209,7 +1208,7 @@ impl ProfileProtocolCatalog {
 pub type ProfileDiagnostic = ReportedDiagnostic;
 
 /// Host-declared surface: driver + operation/element/event/style/a11y capabilities.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SurfaceBinding {
     /// Always [`SURFACE_BINDING_SCHEMA`].
@@ -1260,7 +1259,7 @@ pub struct CapabilityBinding {
 }
 
 /// Maps one host-native event onto a unified VMZ lifecycle event.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LifecycleBinding {
     /// Always [`LIFECYCLE_BINDING_SCHEMA`].
@@ -1636,7 +1635,7 @@ impl HostProfile {
 /// Closed digest algorithm for [`ResolutionDigest`].
 ///
 /// Algebraic fixtures currently freeze a single wire label `sha256`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum DigestAlgorithm {
     /// SHA-256 hex digest (algebraic; not packaging crypto).
@@ -2427,7 +2426,7 @@ impl ExecutorCheckReport {
 }
 
 /// One host's lifecycle slice in a cross-host scenario.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HostLifecycleSlice {
     /// HostId for this slice.
@@ -2440,7 +2439,7 @@ pub struct HostLifecycleSlice {
 }
 
 /// LifecycleMappingTable entry - refs host + unified event only.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LifecycleMappingEntry {
     /// Always [`LIFECYCLE_MAPPING_ENTRY_SCHEMA`].

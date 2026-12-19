@@ -1,11 +1,9 @@
 //! Language-neutral path and diagnostic rows for VMZ DX protocols.
 
-use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use schemars::JsonSchema;
 use serde::de::Error as DeError;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -36,11 +34,10 @@ pub struct ReportedDiagnostic {
     pub args: Option<BTreeMap<String, String>>,
 }
 
-#[derive(Serialize, Deserialize, JsonSchema)]
+#[derive(Serialize, Deserialize)]
 struct ReportedDiagnosticWire {
     path: String,
     #[serde(with = "severity_wire")]
-    #[schemars(with = "String")]
     severity: Severity,
     code: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -196,16 +193,6 @@ impl Serialize for ReportedDiagnostic {
 impl<'de> Deserialize<'de> for ReportedDiagnostic {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         Ok(Self::from_wire(ReportedDiagnosticWire::deserialize(deserializer)?))
-    }
-}
-
-impl JsonSchema for ReportedDiagnostic {
-    fn schema_name() -> Cow<'static, str> {
-        Cow::Borrowed("ReportedDiagnostic")
-    }
-
-    fn json_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
-        <ReportedDiagnosticWire as JsonSchema>::json_schema(generator)
     }
 }
 

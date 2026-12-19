@@ -3,7 +3,6 @@
 //! Freezes descriptor + host `applications.config.json5` schemas and diagnostic codes.
 //! No Mount IR: mounts are application/deployment edges; catalog/mount-table are artifacts.
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::dx::SourceSpan;
@@ -475,7 +474,7 @@ impl ApplicationBase {
 ///
 /// **Closed** unit enum (`kebab-case`). Covers route / asset / module / deploy
 /// surfaces compiled at logical base `/`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum LogicalUrlKind {
     /// Public route surface.
@@ -543,7 +542,7 @@ impl std::fmt::Display for LogicalUrlKind {
 ///
 /// **Closed** unit enum (`kebab-case`). Mount tables hold refs only — never
 /// inline these slices.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ArtifactSliceKind {
     /// Program Graph slice.
@@ -581,7 +580,7 @@ impl std::fmt::Display for ArtifactSliceKind {
 }
 
 /// Closed role for an independent N-API / dev session row.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ApplicationDevRole {
     /// Host composition package session.
@@ -610,7 +609,7 @@ impl std::fmt::Display for ApplicationDevRole {
 ///
 /// **Closed** unit enum (`kebab-case`). Wire labels are kebab (not legacy
 /// `snake_case` tokens such as `mount_config`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ApplicationAffectedReason {
     /// Source under a child package root changed.

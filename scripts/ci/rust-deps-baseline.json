@@ -244,17 +244,6 @@
         "C2:iris-vos-dejavu"
       ]
     },
-    "dyn-clone": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.0.20"
-      ],
-      "owners": [
-        "D2:data-protocol"
-      ]
-    },
     "fluent": {
       "sources": [
         "crates.io"
@@ -824,28 +813,6 @@
         "C2:iris-vos-dejavu"
       ]
     },
-    "ref-cast": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.0.27"
-      ],
-      "owners": [
-        "D2:data-protocol"
-      ]
-    },
-    "ref-cast-impl": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.0.27"
-      ],
-      "owners": [
-        "D2:data-protocol"
-      ]
-    },
     "rsa": {
       "sources": [
         "crates.io"
@@ -867,28 +834,6 @@
       ],
       "owners": [
         "C2:iris-vos-dejavu"
-      ]
-    },
-    "schemars": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.2.3"
-      ],
-      "owners": [
-        "D2:data-protocol"
-      ]
-    },
-    "schemars_derive": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.2.3"
-      ],
-      "owners": [
-        "D2:data-protocol"
       ]
     },
     "self_cell": {
@@ -939,17 +884,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu",
-        "D2:data-protocol"
-      ]
-    },
-    "serde_derive_internals": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.30.0"
-      ],
-      "owners": [
         "D2:data-protocol"
       ]
     },

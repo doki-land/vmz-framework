@@ -3,7 +3,6 @@
 use std::fs;
 use std::path::Path;
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::analyze::{AnalyzedScript, analyze_script};
@@ -23,7 +22,7 @@ use vmz_protocol::{DIAG_SERVER_SLICE_NOT_BROWSER_SAFE, SourceSpan};
 use vmz_types::{ComponentDecl, ServerAttach};
 
 /// Options for [`check_path`] / [`check_project`].
-#[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CheckOptions {
     /// When true, warnings fail the check the same as errors.

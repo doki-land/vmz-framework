@@ -10,19 +10,18 @@ use crate::reactive_ir::{
     BindingId, EffectId, FieldId, IrDepPath, ReactiveComponent, ReactiveModule, RegionId,
 };
 use crate::{FieldKind, HttpRoute};
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use vmz_protocol::{PLAN_SCHEMA, PROGRAM_SCHEMA, REACTIVE_SCHEMA, VmzModuleKind};
 
 /// Stable id of a [`ProgramUnit`] within one [`ProgramModule`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct UnitId {
     /// Numeric id within the module.
     pub unit_id: u32,
 }
 
 /// Authoring / deployment kind of a program unit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProgramUnitKind {
     /// `.vmz` client component (may also host co-located server class edges later).
@@ -45,7 +44,7 @@ impl ProgramUnitKind {
 }
 
 /// One `.vmz` / module file's program graph snapshot.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProgramModule {
     /// Wire schema id ([`PROGRAM_SCHEMA`]).
     pub schema: String,
@@ -56,7 +55,7 @@ pub struct ProgramModule {
 }
 
 /// One compilable unit with layered views sharing field/binding ids.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProgramUnit {
     /// Stable unit id within the owning [`ProgramModule`].
     pub id: UnitId,
@@ -87,7 +86,7 @@ pub struct ProgramUnit {
 }
 
 /// Semantic symbols (fields / methods) -- shared identity for other views.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct SemanticView {
     /// Fields (props + state) with ids shared across views.
     pub fields: Vec<SemanticField>,
@@ -96,7 +95,7 @@ pub struct SemanticView {
 }
 
 /// One semantic field shared across views.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SemanticField {
     /// Same numeric id as [`FieldId`] in the reactive view.
     pub id: FieldId,
@@ -107,7 +106,7 @@ pub struct SemanticField {
 }
 
 /// One semantic method shared across views.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SemanticMethod {
     /// Same numeric id as [`EffectId`] when the method has an effect summary.
     pub id: EffectId,
@@ -121,7 +120,7 @@ pub struct SemanticMethod {
 ///
 /// When [`ViewStatus::Native`], [`Self::roots`] is the sole structure source for
 /// direct emit (`emit_direct`); TemplateIr must not be re-scanned for if/each/element.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ViewView {
     /// Whether this view carries a structural tree or only id lists.
     pub status: ViewStatus,
@@ -134,7 +133,7 @@ pub struct ViewView {
 }
 
 /// Whether Native View carries a structural tree or only reactive id lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ViewStatus {
     /// Legacy ID-list projection only (no structural tree).
@@ -155,7 +154,7 @@ impl ViewStatus {
 }
 
 /// One node in the Native View structural tree.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum ViewNode {
     /// Static text leaf.
@@ -220,7 +219,7 @@ pub enum ViewNode {
 }
 
 /// Attribute on a view element / component / slot.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ViewAttr {
     /// Attribute name (may include `client:` / `data-vmz-*` prefixes).
     pub name: String,
@@ -245,7 +244,7 @@ impl Default for ViewAttr {
 }
 
 /// Attribute value forms in Native View.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum ViewAttrValue {
     /// Compile-time constant string.
@@ -263,7 +262,7 @@ pub enum ViewAttrValue {
 }
 
 /// `each` metadata on an element or component.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ViewEach {
     /// List expression source text.
     pub list_expr: String,
@@ -280,7 +279,7 @@ pub struct ViewEach {
 }
 
 /// One branch of a view `if`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ViewIfBranch {
     /// Condition source text; `None` for the final `else` arm.
     pub cond: Option<String>,
@@ -289,7 +288,7 @@ pub struct ViewIfBranch {
 }
 
 /// Thin Execution Plan -- schedule derived from Native View (not a competing IR).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExecutionPlan {
     /// Wire schema id ([`PLAN_SCHEMA`]).
     pub schema: String,
@@ -313,7 +312,7 @@ impl Default for ExecutionPlan {
 }
 
 /// Population status of an [`ExecutionPlan`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PlanStatus {
     /// No plan nodes projected yet.
@@ -336,7 +335,7 @@ impl PlanStatus {
 /// Closed discriminant for [`PlanNode`] (unit enum for filters / allow-lists).
 ///
 /// Matching payload fields should use the [`PlanNode`] tagged union itself.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PlanNodeKind {
     /// Temporary placeholder while children are built (never left in final plans).
@@ -393,7 +392,7 @@ impl PlanNodeKind {
 }
 
 /// Closed source label for a [`PlanNode::DisposeRegion`] (not an open string).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum DisposeRegionSource {
     /// Region originated from an `if` control tree.
@@ -415,7 +414,7 @@ impl DisposeRegionSource {
 /// Component event subscribe plan — orthogonal to public prop wire.
 ///
 /// Authoring `<Child @submit="this.confirm" />` projects here; `:on-submit` does **not**.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentEventPlan {
     /// Event name (`submit`, `click`, …) — never `onSubmit`.
@@ -430,7 +429,7 @@ pub struct ComponentEventPlan {
 /// **Tagged union** (closed): serde `tag = "kind"` + per-variant payload.
 /// Prefer this over a flat `struct { kind: PlanNodeKind, tag?, binding?, … }`.
 /// Open / unknown kinds belong only in scanners and negative tests, never here.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum PlanNode {
     /// Temporary placeholder while children are built (never left in final plans).
@@ -676,7 +675,7 @@ impl PlanNode {
 }
 
 /// Resource / async view projected from effects + server caps.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ResourceView {
     /// Whether any resources have been projected yet.
     pub status: StubStatus,
@@ -686,7 +685,7 @@ pub struct ResourceView {
 }
 
 /// Kind of a [`ResourceDecl`] (unit enum for filters; payload lives on the tagged union).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ResourceKind {
     /// Client async effect / task.
@@ -711,7 +710,7 @@ impl ResourceKind {
 /// One async / server resource owned by this unit.
 ///
 /// **Tagged union**: `states` / cancel protocol belong only on [`Self::AsyncTask`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum ResourceDecl {
     /// Client async effect / task with cancel + generation protocol.
@@ -794,7 +793,7 @@ impl ResourceDecl {
 /// Motion view -- Program Graph projection of UI transitions.
 ///
 /// Not a second animation runtime: facts only (owner, trigger, region, cancel, generation).
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct MotionView {
     /// Whether any transitions have been projected yet.
     pub status: StubStatus,
@@ -804,7 +803,7 @@ pub struct MotionView {
 }
 
 /// Kind of a [`MotionTransitionDecl`] (serde enum).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum MotionTransitionKind {
     /// Overlay enter transition.
@@ -827,7 +826,7 @@ impl MotionTransitionKind {
 }
 
 /// Closed motion trigger vocabulary for [`MotionTransitionDecl`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum MotionTrigger {
     /// Overlay open / enter.
@@ -856,7 +855,7 @@ impl std::fmt::Display for MotionTrigger {
 }
 
 /// Closed motion transition state vocabulary.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum MotionTransitionState {
     /// Entering presentation.
@@ -896,7 +895,7 @@ impl std::fmt::Display for MotionTransitionState {
 /// Closed reduced-motion policy for [`MotionTransitionDecl`].
 ///
 /// `honor` = prefers-reduced-motion changes presentation, not final state.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ReducedMotionPolicy {
     /// Honor prefers-reduced-motion without changing final state.
@@ -920,7 +919,7 @@ impl std::fmt::Display for ReducedMotionPolicy {
 }
 
 /// One motion transition owned by this unit.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MotionTransitionDecl {
     /// Stable transition id within this unit.
@@ -951,7 +950,7 @@ pub struct MotionTransitionDecl {
 }
 
 /// Lifetime / ownership projection -- not a competing IR.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct LifetimeView {
     /// Whether any lifetime regions have been projected yet.
     pub status: StubStatus,
@@ -961,7 +960,7 @@ pub struct LifetimeView {
 }
 
 /// Kind of a [`LifetimeRegionDecl`] (serde enum).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum LifetimeRegionKind {
     /// Conditional region.
@@ -987,7 +986,7 @@ impl LifetimeRegionKind {
 }
 
 /// One LifetimeRegion on the Program Graph (shares RegionId with control/each).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LifetimeRegionDecl {
     /// Same numeric id as the reactive / view [`RegionId`].
     pub id: u32,
@@ -998,7 +997,7 @@ pub struct LifetimeRegionDecl {
 }
 
 /// First-class graph edges + Unknown provenance.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct GraphView {
     /// Whether any edges / unknowns have been projected yet.
     pub status: StubStatus,
@@ -1013,7 +1012,7 @@ pub struct GraphView {
 }
 
 /// Binding / effect path precision counts for analysis progress.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct AnalysisStats {
     /// Field / StaticPath / DynamicPath / ListItem reads+writes.
     pub exact: u32,
@@ -1029,7 +1028,7 @@ pub struct AnalysisStats {
 pub use vmz_protocol::ProgramEdgeKind;
 
 /// One directed Program Graph edge.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProgramEdge {
     /// Edge kind (serde `kebab-case` enum).
     pub kind: ProgramEdgeKind,
@@ -1040,7 +1039,7 @@ pub struct ProgramEdge {
 }
 
 /// Provenance for an Unknown path widening.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UnknownRecord {
     /// Field or path that was widened.
     pub field: String,
@@ -1051,7 +1050,7 @@ pub struct UnknownRecord {
 }
 
 /// Server capability view -- co-located `#server` / server class surface.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ServerView {
     /// Population status of this server projection.
     pub status: StubStatus,
@@ -1075,7 +1074,7 @@ pub struct ServerView {
 }
 
 /// One `SecretRequirement` fact projected from `#server/secrets` / `secret('NAME')`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SecretRequirement {
     /// Environment binding name (`PAYMENTS_API_KEY`) -- not a value.
     pub binding_name: String,
@@ -1086,12 +1085,12 @@ pub struct SecretRequirement {
 }
 
 /// Stable id of a server capability within one [`ProgramUnit`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct CapabilityId(pub u32);
 
 /// One server method exposed as a capability.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServerCapability {
     /// Stable capability id within the unit.
     pub id: CapabilityId,
@@ -1108,7 +1107,7 @@ pub struct ServerCapability {
 }
 
 /// Proven client -> capability call edge.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServerCallEdge {
     /// Target capability id.
     pub capability: CapabilityId,
@@ -1119,7 +1118,7 @@ pub struct ServerCallEdge {
 }
 
 /// Proven client -> server method call discovered by compiler analysis.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClientServerCall {
     /// Server method name invoked from the client.
     pub server_method: String,
@@ -1143,7 +1142,7 @@ pub struct ServerAttach {
 }
 
 /// Client -> server method edge recorded on the deployment view.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentClientCall {
     /// Server capability method name.
@@ -1155,7 +1154,7 @@ pub struct DeploymentClientCall {
 /// Bottom-nav slot projected from `<router>.tab` (host-neutral; Mini pack lowers it).
 ///
 /// Not WeChat `tabBar` JSON. Authors write `order` / `label` / `icon`; packers rasterize.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RouteTabDecl {
     /// Left-to-right slot index (duplicates are a pack diagnostic).
@@ -1170,7 +1169,7 @@ pub struct RouteTabDecl {
 }
 
 /// Deployment / Island / chunk view.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentView {
     /// Population status of this deployment projection.
@@ -1208,7 +1207,7 @@ pub struct DeploymentView {
 }
 
 /// Closed Island hydration strategy for [`ResumeEntryDecl`] (`client:*`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ResumeStrategy {
     /// Hydrate when idle (requestIdleCallback-class).
@@ -1253,7 +1252,7 @@ impl std::fmt::Display for ResumeStrategy {
 }
 
 /// One Island resume product (SSR slice + client attach). Same Plan identity as Browser.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResumeEntryDecl {
     /// Component tag / name for the island.
@@ -1269,7 +1268,7 @@ pub struct ResumeEntryDecl {
 }
 
 /// Stub population status for projected views.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum StubStatus {
     /// View not populated.

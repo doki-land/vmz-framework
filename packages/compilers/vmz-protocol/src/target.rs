@@ -4,7 +4,6 @@
 //! MiniProgramArtifact schema ids, and DOM-leak diagnostic codes.
 //! No Mini Program semantic IR; no WeChat API in core schemas.
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::check_status::CheckReportStatus;
@@ -104,7 +103,7 @@ impl TargetProtocolCatalog {
 ///
 /// **Closed** unit enum. Wire labels stay **PascalCase** (frozen catalog exception;
 /// not kebab-case).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub enum ViewOperationKind {
     /// Logical view node create (not DOM `Node`).
@@ -273,7 +272,7 @@ impl ViewOpsDocument {
 ///
 /// **Closed** unit enum. Wire labels stay **PascalCase** (frozen catalog
 /// exception): `Native` | `Adapted` | `Degraded` | `Unsupported`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub enum PlatformFeatureVerdict {
     /// Feature is native on this platform.
@@ -305,7 +304,7 @@ impl std::fmt::Display for PlatformFeatureVerdict {
 }
 
 /// Closed platform family bucket for capability profiles.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PlatformFamily {
     /// Mini-program family (neutral; not WeChat-specific).

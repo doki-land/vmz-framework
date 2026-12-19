@@ -8,14 +8,13 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// Schema id for [`SessionGraphDocument`].
 pub const SESSION_GRAPH_SCHEMA: &str = "vmz.session.v0";
 
 /// One client->server call edge on a session unit.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionClientCall {
     /// Server method name.
@@ -26,7 +25,7 @@ pub struct SessionClientCall {
 }
 
 /// One unit row in the session graph index / wire document.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionUnit {
     /// Chunk id (also the HashMap key in [`SessionGraph::units`]).
@@ -59,7 +58,7 @@ pub struct SessionUnit {
 }
 
 /// Wire document for [`SessionGraph::to_json`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionGraphDocument {
     /// Always [`SESSION_GRAPH_SCHEMA`].

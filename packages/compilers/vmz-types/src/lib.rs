@@ -35,7 +35,6 @@ mod component;
 mod dep_key;
 mod program_ir;
 mod reactive_ir;
-pub mod schema_export;
 pub mod serde_util;
 
 pub use component::{
@@ -58,12 +57,6 @@ pub use reactive_ir::{
     ExprId, ExprSlot, FieldId, IrDepPath, ListItemFrame, PropertyId, PropertySlot,
     ReactiveComponent, ReactiveComponentBuilder, ReactiveModule, RegionId, StateSlot, WritePath,
 };
-pub use schema_export::{
-    IR_SCHEMA_CATALOG, IrDocumentKind, IrSchemaCatalog, IrSchemaEntry, execution_plan_schema,
-    execution_plan_schema_json, ir_schema_catalog, ir_schema_catalog_json, program_module_schema,
-    program_module_schema_json, reactive_module_schema, reactive_module_schema_json,
-};
-
 /// Re-export schema ids used when emitting Program / Plan / Reactive JSON.
 pub use vmz_protocol::{
     MOTION_SCHEMA, MOTION_TRANSITION_SCHEMA, PLAN_SCHEMA, PROGRAM_SCHEMA, REACTIVE_SCHEMA,

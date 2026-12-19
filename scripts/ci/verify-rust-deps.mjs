@@ -152,7 +152,6 @@ export const CRATES_IO_SOURCE = 'crates.io';
  */
 export const ALLOWED_THIRD_PARTY = new Set([
     'iris-generator',
-    'schemars',
     'serde',
     'serde_json',
 ]);
@@ -167,6 +166,7 @@ export const REMOVED_THIRD_PARTY = [
     'napi-derive',
     'resvg',
     'sasso',
+    'schemars',
     'sha2',
     'tailwind',
     'tailwind-css',
@@ -662,7 +662,7 @@ function entryGroupFor(pkg, cls) {
     if (cls.repo === 'tailwind' || pkg.name === 'tailwind' || pkg.name.startsWith('tailwind')) return 'tailwind';
     if (cls.repo === 'iris' || cls.repo === 'vos' || cls.repo === 'dejavu' || cls.repo === 'oaks') return 'iris';
     if (pkg.name === 'napi' || pkg.name === 'napi-build' || pkg.name === 'napi-derive' || pkg.name.startsWith('napi-') || pkg.name.startsWith('napi_')) return 'napi';
-    if (pkg.name === 'serde' || pkg.name === 'serde_json' || pkg.name === 'schemars' || pkg.name.startsWith('serde_')) return 'serde';
+    if (pkg.name === 'serde' || pkg.name === 'serde_json' || pkg.name.startsWith('serde_')) return 'serde';
     return 'other';
 }
 

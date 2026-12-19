@@ -6,7 +6,6 @@
 //! RenameIntent plus Symbol/Reference-proven WorkspaceEdit describe apply plans;
 //! hosts execute edits outside this crate.
 
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::reported_diagnostic::ReportedDiagnostic;
@@ -93,7 +92,7 @@ pub const CAUSAL_REPLAY_SCHEMA: &str = "vmz.dx.causal_replay.v0";
 pub const CAUSAL_REPLAY_CHECK_SCHEMA: &str = "vmz.dx.causal_replay_check.v0";
 
 /// Catalog of frozen schema ids for host handshake.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DxCatalog {
     /// Always [`DX_PROTOCOL`].
     pub schema: String,
@@ -104,7 +103,7 @@ pub struct DxCatalog {
 }
 
 /// Closed DX catalog document kind ids (snake_case on the wire).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DxCatalogKind {
     /// Symbol document.
@@ -193,7 +192,7 @@ impl DxCatalogKind {
 }
 
 /// One document kind entry inside [`DxCatalog`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DxDocumentKind {
     /// Closed kind id.
     pub kind: DxCatalogKind,
@@ -283,7 +282,7 @@ impl DxCatalog {
 }
 
 /// Workspace edit plan lifecycle status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum WorkspaceEditStatus {
     /// Dry-run / not yet proven ready to apply.
@@ -309,7 +308,7 @@ impl WorkspaceEditStatus {
 }
 
 /// Shared preview / ready / empty status for budget and test-selection docs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum DxPreviewStatus {
     /// Partial / advisory result.
@@ -332,7 +331,7 @@ impl DxPreviewStatus {
 }
 
 /// Trace document status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum TraceStatus {
     /// Trace ingested successfully.
@@ -355,7 +354,7 @@ impl TraceStatus {
 }
 
 /// Causal replay document status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CausalReplayStatus {
     /// Join completed with matches.
@@ -378,7 +377,7 @@ impl CausalReplayStatus {
 }
 
 /// Transaction / HMR / budget umbrella check status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum TransactionCheckStatus {
     /// All samples ready.
@@ -401,7 +400,7 @@ impl TransactionCheckStatus {
 }
 
 /// Causal-replay umbrella check status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CausalReplayCheckStatus {
     /// Samples ready.
@@ -425,7 +424,7 @@ impl CausalReplayCheckStatus {
 
 /// Source location shared across DX documents as byte offsets with a
 /// workspace-relative path.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SourceSpan {
     /// Workspace-relative file path.
     pub path: String,
@@ -442,7 +441,7 @@ pub struct SourceSpan {
 ///
 /// Serialize / deserialize as **kebab-case** only (`route-id`, `text-edit`, …).
 /// No snake_case aliases — wire follows Rust; fixtures and hosts must match.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum StableIdKind {
     /// Reactive binding id.
@@ -554,7 +553,7 @@ impl std::fmt::Display for StableIdKind {
 ///
 /// Wire shape stays `{ "kind": "field", "id": "user.name" }` via serde
 /// `tag = "kind", content = "id"`.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "kind", content = "id", rename_all = "kebab-case")]
 pub enum StableId {
     /// Reactive binding id.
@@ -696,7 +695,7 @@ impl StableId {
 }
 
 /// Closed explain document flavor.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ExplainKind {
     /// Chunk / deployment unit explain.
@@ -769,7 +768,7 @@ impl ExplainKind {
 }
 
 /// Closed code-action kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CodeActionKind {
     /// Compiler-proven safe fix.
@@ -792,7 +791,7 @@ impl CodeActionKind {
 }
 
 /// Closed runtime trace event kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum TraceEventKind {
     /// Field / path write.
@@ -849,7 +848,7 @@ impl TraceEventKind {
 ///
 /// Surface kind is **not** duplicated: use [`Self::kind`] / [`StableId::kind`]
 /// on [`Self::stable_id`] (tagged union), never a parallel `kind` field.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Symbol {
     /// Always [`SYMBOL_SCHEMA`].
     pub schema: String,
@@ -884,7 +883,7 @@ impl Symbol {
 ///
 /// Edge surface kind is derived from [`Self::to`] (prefer matching the target
 /// StableId). No parallel `kind` string / enum field on the wire.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Reference {
     /// Always [`REFERENCE_SCHEMA`].
     pub schema: String,
@@ -910,7 +909,7 @@ impl Reference {
 }
 
 /// Causal explain document under the DX schema family.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainDocument {
     /// [`EXPLAIN_SCHEMA`] (or [`EXPLAIN_SCHEMA_LEGACY`] when reading old emits).
@@ -945,7 +944,7 @@ pub struct ExplainDocument {
 }
 
 /// Deployment unit slice attached to an [`ExplainDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainDeploymentUnit {
     /// Chunk id when known.
@@ -960,7 +959,7 @@ pub struct ExplainDeploymentUnit {
 }
 
 /// Program-graph summary attached to an [`ExplainDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainProgramRef {
     /// Program path or unit name (workspace-relative `/` separators when a path).
@@ -974,7 +973,7 @@ pub struct ExplainProgramRef {
 }
 
 /// Primary edge / selector attached to an [`ExplainDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainEdgeRef {
     /// Selector string (e.g. `binding:3`).
@@ -984,7 +983,7 @@ pub struct ExplainEdgeRef {
 /// One contribution row listed on an [`ExplainDocument`].
 ///
 /// `stage` / `kind` are **closed** wire enums (not free-form strings).
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainContribution {
     /// Contribution store key (`plugin@version::item_id`) or host id.
@@ -1007,7 +1006,7 @@ pub struct ExplainContribution {
 }
 
 /// One typed edge in an [`ExplainDocument`] causal chain.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ExplainEdge {
     /// Upstream StableId.
     pub from: StableId,
@@ -1031,7 +1030,7 @@ impl ExplainDocument {
 }
 
 /// Workspace edit plan; hosts apply edits only when status is `ready`.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceEditPlan {
     /// Always [`WORKSPACE_EDIT_SCHEMA`].
@@ -1053,7 +1052,7 @@ pub struct WorkspaceEditPlan {
 }
 
 /// One UTF-8 byte-range replacement inside a workspace file.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TextEdit {
     /// Workspace-relative path to edit.
@@ -1100,7 +1099,7 @@ impl WorkspaceEditPlan {
 }
 
 /// Code action proposal; execution stays host-side after safe-fix.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CodeAction {
     /// Always [`CODE_ACTION_SCHEMA`].
     pub schema: String,
@@ -1124,7 +1123,7 @@ impl CodeAction {
 }
 
 /// Affected rebuild plan under the DX schema family.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AffectedDocument {
     /// Always [`AFFECTED_SCHEMA`].
@@ -1146,7 +1145,7 @@ pub struct AffectedDocument {
 }
 
 /// One rebuild unit inside an [`AffectedDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AffectedUnitDoc {
     /// Source path or module key that changed.
@@ -1165,7 +1164,7 @@ impl AffectedDocument {
 }
 
 /// Rename intent input to `plan_rename` (edit apply is a separate step).
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RenameIntent {
     /// Always [`RENAME_SCHEMA`].
     pub schema: String,
@@ -1193,7 +1192,7 @@ impl RenameIntent {
 }
 
 /// Graph-selected tests for an affected rebuild (`vmz test --affected`).
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TestSelectionDocument {
     /// Always [`TEST_SELECTION_SCHEMA`].
@@ -1269,7 +1268,7 @@ pub fn is_rename_kind(kind: StableIdKind) -> Option<StableIdKind> {
 }
 
 /// Semantic transaction lifecycle status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SemanticTransactionStatus {
     /// Transaction opened, edits not committed.
@@ -1295,7 +1294,7 @@ impl SemanticTransactionStatus {
 }
 
 /// Cancel ticket status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CancelStatus {
     /// Work still running.
@@ -1332,7 +1331,7 @@ impl CancelStatus {
 }
 
 /// Semantic transaction document (atomic TextEdit batch lifecycle).
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SemanticTransactionDocument {
     /// Always [`SEMANTIC_TRANSACTION_SCHEMA`].
@@ -1386,7 +1385,7 @@ impl SemanticTransactionDocument {
 }
 
 /// Analysis/build cancel ticket shared by CLI and long-running hosts.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CancelDocument {
     /// Always [`CANCEL_SCHEMA`].
@@ -1411,7 +1410,7 @@ impl CancelDocument {
 }
 
 /// Affected preview document status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AffectedPreviewStatus {
     /// Fresh preview for the current dirty set.
@@ -1434,7 +1433,7 @@ impl AffectedPreviewStatus {
 }
 
 /// HMR replace mode (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum HmrMode {
     /// Island-only hot replace.
@@ -1457,7 +1456,7 @@ impl HmrMode {
 }
 
 /// HMR plan status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum HmrPlanStatus {
     /// Advisory plan.
@@ -1477,7 +1476,7 @@ impl HmrPlanStatus {
 }
 
 /// Affected preview composing chunk plan + tests + routes + regions.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AffectedPreviewDocument {
     /// Always [`AFFECTED_PREVIEW_SCHEMA`].
@@ -1504,7 +1503,7 @@ impl AffectedPreviewDocument {
 }
 
 /// HMR plan queried before soft-reload.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HmrPlanDocument {
     /// Always [`HMR_PLAN_SCHEMA`].
@@ -1540,7 +1539,7 @@ impl HmrPlanDocument {
 }
 
 /// Route/chunk budget (v0: algebraic unitCost, not byte enforcement).
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BudgetDocument {
     /// Always [`BUDGET_SCHEMA`].
     pub schema: String,
@@ -1553,7 +1552,7 @@ pub struct BudgetDocument {
 }
 
 /// One route row in a [`BudgetDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BudgetRouteEntry {
     /// Route id being costed.
@@ -1567,7 +1566,7 @@ pub struct BudgetRouteEntry {
 }
 
 /// One chunk row in a [`BudgetDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BudgetChunkEntry {
     /// Chunk id being costed.
@@ -1600,7 +1599,7 @@ impl BudgetDocument {
 }
 
 /// Umbrella check report for affected preview + HMR + budget.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TransactionCheckReport {
     /// Always [`TRANSACTION_CHECK_SCHEMA`].
@@ -1629,7 +1628,7 @@ impl TransactionCheckReport {
 }
 
 /// Runtime trace event tagged with a StableId.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TraceEvent {
     /// Event kind (closed unit enum; missing/empty wire → [`TraceEventKind::Event`]).
@@ -1649,7 +1648,7 @@ pub struct TraceEvent {
 }
 
 /// Ordered runtime / synthetic trace document.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TraceDocument {
     /// Always [`TRACE_SCHEMA`].
     pub schema: String,
@@ -1681,7 +1680,7 @@ impl TraceDocument {
 }
 
 /// One joined event / explain result.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CausalReplayMatch {
     /// Index into the source [`TraceDocument::events`].
@@ -1696,7 +1695,7 @@ pub struct CausalReplayMatch {
 }
 
 /// Causal replay joining trace events to `vmz.dx.explain.v0` chains.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CausalReplayDocument {
     /// Always [`CAUSAL_REPLAY_SCHEMA`].
     pub schema: String,
@@ -1720,7 +1719,7 @@ impl CausalReplayDocument {
 }
 
 /// Umbrella check for explain + causal replay samples.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CausalReplayCheckReport {
     /// Always [`CAUSAL_REPLAY_CHECK_SCHEMA`].
     pub schema: String,

@@ -5,7 +5,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use boost_fs::walk::Walker;
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::affected::{AffectedPlan, chunk_id_for, plan_affected};
@@ -68,7 +67,7 @@ impl std::fmt::Debug for CompileOptions {
 }
 
 /// One HTTP route row written to `vmz-routes.json`.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EmittedRoute {
     /// Uppercase HTTP verb.
@@ -84,7 +83,7 @@ pub struct EmittedRoute {
 }
 
 /// One client->server call listed on a deployment unit.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentCallWire {
     /// Server method name.
@@ -95,7 +94,7 @@ pub struct DeploymentCallWire {
 }
 
 /// One Island resume entry listed on a deployment unit.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentResumeWire {
     /// Component tag / name.
@@ -105,7 +104,7 @@ pub struct DeploymentResumeWire {
 }
 
 /// One unit row inside [`DeploymentDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentUnitWire {
     /// Stable chunk id.
@@ -158,7 +157,7 @@ pub struct DeploymentUnitWire {
 }
 
 /// Wire document for `vmz-deployment.json`.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentDocument {
     /// Always [`DEPLOYMENT_SCHEMA`].
@@ -190,7 +189,7 @@ pub struct DeploymentDocument {
 }
 
 /// Per-method read/write summary inside [`VmzMetaDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MethodRwWire {
     /// Field / path reads.
     pub reads: Vec<String>,
@@ -202,7 +201,7 @@ pub struct MethodRwWire {
 }
 
 /// Per-file meta document (`*.vmz.json`) for tooling.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VmzMetaDocument {
     /// Source `.vmz` path.
