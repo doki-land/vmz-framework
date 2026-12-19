@@ -544,10 +544,54 @@ impl<'a> Eraser<'a> {
                     }
                     i += 1;
                 }
+                T::TemplateString => {
+                    let nested = self.template_substitution_deletions(token.start, token.end)?;
+                    self.deletions.extend(nested);
+                    i += 1;
+                }
                 _ => i += 1,
             }
         }
         Ok(self.apply())
+    }
+
+    /// 模板字面量内部的 `${ ... }` 表达式仍可能含 TS 语法（如 `as` 断言）；
+    /// 词法器把整个模板当单个 token，因此这里递归擦除每个替换表达式。
+    fn template_substitution_deletions(
+        &self,
+        start: usize,
+        end: usize,
+    ) -> Result<Vec<(usize, usize)>, String> {
+        let bytes = self.source.as_bytes();
+        if bytes.get(start) != Some(&b'`')
+            || end < start + 2
+            || bytes.get(end - 1) != Some(&b'`')
+        {
+            return Ok(Vec::new());
+        }
+        let inner_end = end - 1;
+        let mut nested = Vec::new();
+        let mut cursor = start + 1;
+        while cursor < inner_end {
+            match bytes[cursor] {
+                b'\\' => cursor += 2,
+                b'$' if cursor + 1 < inner_end && bytes[cursor + 1] == b'{' => {
+                    let expr_start = cursor + 2;
+                    let expr_end = find_template_expr_end(bytes, expr_start, inner_end)?;
+                    let slice = self
+                        .source
+                        .get(expr_start..expr_end)
+                        .ok_or_else(|| "模板表达式不是有效的 UTF-8 边界".to_string())?;
+                    let (_, inner) = erase_types_with_deletions(slice)?;
+                    for (from, to) in inner {
+                        nested.push((expr_start + from, expr_start + to));
+                    }
+                    cursor = expr_end + 1;
+                }
+                _ => cursor += 1,
+            }
+        }
+        Ok(nested)
     }
 
     fn apply(mut self) -> (String, Vec<(usize, usize)>) {
@@ -1391,6 +1435,78 @@ fn is_after_non_null(kind: T) -> bool {
     )
 }
 
+/// 从 `${` 之后的 `from` 开始扫描，返回与 `${` 配对的 `}` 字节偏移。
+fn find_template_expr_end(bytes: &[u8], from: usize, limit: usize) -> Result<usize, String> {
+    let mut depth = 1usize;
+    let mut cursor = from;
+    while cursor < limit {
+        match bytes[cursor] {
+            b'\'' | b'"' => cursor = skip_quoted_literal(bytes, cursor, limit)?,
+            b'`' => cursor = skip_template_literal(bytes, cursor, limit)?,
+            b'/' if cursor + 1 < limit && bytes[cursor + 1] == b'/' => {
+                cursor += 2;
+                while cursor < limit && bytes[cursor] != b'\n' {
+                    cursor += 1;
+                }
+            }
+            b'/' if cursor + 1 < limit && bytes[cursor + 1] == b'*' => {
+                cursor += 2;
+                while cursor + 1 < limit
+                    && !(bytes[cursor] == b'*' && bytes[cursor + 1] == b'/')
+                {
+                    cursor += 1;
+                }
+                if cursor + 1 >= limit {
+                    return Err("模板表达式内的块注释没有闭合".into());
+                }
+                cursor += 2;
+            }
+            b'{' => {
+                depth += 1;
+                cursor += 1;
+            }
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Ok(cursor);
+                }
+                cursor += 1;
+            }
+            _ => cursor += 1,
+        }
+    }
+    Err("模板表达式的 `${` 没有闭合".into())
+}
+
+fn skip_quoted_literal(bytes: &[u8], start: usize, limit: usize) -> Result<usize, String> {
+    let quote = bytes[start];
+    let mut cursor = start + 1;
+    while cursor < limit {
+        match bytes[cursor] {
+            b'\\' => cursor += 2,
+            byte if byte == quote => return Ok(cursor + 1),
+            _ => cursor += 1,
+        }
+    }
+    Err("模板表达式内的字符串没有闭合".into())
+}
+
+fn skip_template_literal(bytes: &[u8], start: usize, limit: usize) -> Result<usize, String> {
+    let mut cursor = start + 1;
+    while cursor < limit {
+        match bytes[cursor] {
+            b'\\' => cursor += 2,
+            b'`' => return Ok(cursor + 1),
+            b'$' if cursor + 1 < limit && bytes[cursor + 1] == b'{' => {
+                let close = find_template_expr_end(bytes, cursor + 2, limit)?;
+                cursor = close + 1;
+            }
+            _ => cursor += 1,
+        }
+    }
+    Err("嵌套模板字面量没有闭合".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{erase_types, erase_types_with_deletions};
@@ -1504,5 +1620,32 @@ mod tests {
             assert!(previous_end <= *start, "{deletions:?}");
             previous_end = *end;
         }
+    }
+
+    #[test]
+    fn erases_type_assertions_inside_template_substitutions() {
+        let js = erase_types("const x = `${e && (e as Error).message ? (e as Error).message : e}`;\nexport { x };\n")
+            .unwrap();
+        assert_eq!(js, "const x = `${e && (e).message ? (e).message : e}`;\nexport { x };\n");
+    }
+
+    #[test]
+    fn erases_types_inside_nested_templates_and_braced_expressions() {
+        let js = erase_types(
+            "const inner = `${`${(a as number) + 1}`}`;\nconst obj = `${fn({ a: 1 }) + '}' + (y as string)}`;\nexport { inner, obj };\n",
+        )
+        .unwrap();
+        assert!(!js.contains(" as "), "{js}");
+        assert!(js.contains("(a) + 1"), "{js}");
+        assert!(js.contains("fn({ a: 1 }) + '}' + (y)"), "{js}");
+    }
+
+    #[test]
+    fn keeps_escaped_template_text_and_reports_deletions() {
+        let source = "const s = `\\${notExpr} ${(v as number)}`;\nexport { s };\n";
+        let (js, deletions) = erase_types_with_deletions(source).unwrap();
+        assert!(js.contains("`\\${notExpr} ${(v)}`"), "{js}");
+        assert_eq!(deletions.len(), 1);
+        assert_eq!(&source[deletions[0].0..deletions[0].1], " as number");
     }
 }
