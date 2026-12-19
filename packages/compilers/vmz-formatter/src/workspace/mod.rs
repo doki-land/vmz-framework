@@ -182,7 +182,7 @@ fn format_js_file(
     path: &Path,
     check: bool,
     report: &mut TargetFormatReport,
-    options: &data_text_typescript::formatter::FormatOptions,
+    options: &language_typescript::formatter::FormatOptions,
 ) -> Result<()> {
     let source = fs::read_to_string(path).map_err(|err| format!("{}: {err}", path.display()))?;
     let result = match engine::format_source_with_options(path, &source, options.clone()) {

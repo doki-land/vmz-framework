@@ -1,6 +1,6 @@
 //! Print Semantic template AST as Vue author syntax with `data.text` expressions.
 
-use data_text_typescript::formatter::{FormatOptions, format_source};
+use language_typescript::formatter::{FormatOptions, format_source};
 use vmz_compiler::{
     Directive, DirectiveArg, SemanticIr, SemanticNode, SemanticProp, TemplateBlock, TemplateSpan,
     is_preformatted_tag, parse_template_semantic_primary,

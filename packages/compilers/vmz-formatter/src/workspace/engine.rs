@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use data_text_typescript::formatter::FormatOptions;
+use language_typescript::formatter::FormatOptions;
 
 use super::{FormatFileResult, text};
 

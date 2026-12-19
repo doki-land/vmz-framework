@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use data_text_typescript::formatter::{FormatOptions, QuoteStyle};
+use language_typescript::formatter::{FormatOptions, QuoteStyle};
 
 /// Default style aligned with the VMZ workspace contract.
 pub fn default_format_options() -> FormatOptions {

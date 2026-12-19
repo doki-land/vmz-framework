@@ -1,9 +1,9 @@
 //! Format `<script>` bodies via `data.text` TypeScript.
 
-use data_text_typescript::formatter::format_source as text_format_source;
+use language_typescript::formatter::format_source as text_format_source;
 use vmz_compiler::{ScriptBlock, ScriptLanguage};
 
-use crate::editorconfig::EditorSettings;
+use crate::editorconfig::{EditorSettings, EditorSettingsExt};
 
 /// Format one script block. Non-TS languages keep body text (envelope trim only).
 pub fn format_script_block(

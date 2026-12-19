@@ -17,3 +17,5 @@ vmz-generator.workspace = true
 vmz-text-frontend-adapter.workspace = true
 data-text-typescript.workspace = true
 boost-fs.workspace = true
+language-format.workspace = true
+language-typescript.workspace = true
