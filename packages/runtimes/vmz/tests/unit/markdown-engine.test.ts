@@ -93,4 +93,12 @@ describe('markdown engine', () => {
         configureMarkdownIt();
         expect(slugify('Vue 熟悉型表面：快速?')).toBe('vue-熟悉型表面快速');
     });
+
+    it('applies typographic replacements when enabled', () => {
+        configureMarkdownIt({ typographer: true });
+        const html = renderMarkdown('"quoted" -- dash --- ... \'single\' don\'t (c) (r) (tm)');
+        expect(html).toBe('<p>“quoted” – dash — … ‘single’ don’t © ® ™</p>');
+        configureMarkdownIt();
+        expect(renderMarkdown('"quoted" -- dash')).toBe('<p>&quot;quoted&quot; -- dash</p>');
+    });
 });

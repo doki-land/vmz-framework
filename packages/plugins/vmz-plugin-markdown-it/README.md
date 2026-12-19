@@ -8,7 +8,8 @@ link, and fence analysis for build-time document work.
 
 ## Install and register
 
-The package depends on `markdown-it` directly, so no separate peer install is required.
+The package ships an in-tree Markdown engine (no third-party parser dependency), so no separate peer install is
+required.
 
 ```ts
 import { defineConfig } from '@vmz/vmz';
@@ -44,5 +45,5 @@ for per-instance behavior.
 
 ## VMZ boundary
 
-markdown-it owns Markdown parsing and HTML generation. VMZ owns document structure, SSR, link validation, and
-delivery. The plugin does not introduce a second link resolver or app router.
+The plugin's in-tree engine owns Markdown parsing and HTML generation. VMZ owns document structure, SSR, link
+validation, and delivery. The plugin does not introduce a second link resolver or app router.

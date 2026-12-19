@@ -569,6 +569,74 @@ function renderInline(source: string, context: DocumentContext, collectLinks: bo
             }
         }
 
+        if (context.options.typographer) {
+            if (source.startsWith('---', index)) {
+                out += '—';
+                index += 3;
+                continue;
+            }
+            if (source.startsWith('--', index)) {
+                out += '–';
+                index += 2;
+                continue;
+            }
+            if (source.startsWith('...', index)) {
+                out += '…';
+                index += 3;
+                continue;
+            }
+            const lower = source.slice(index, index + 4).toLowerCase();
+            if (lower.startsWith('(c)')) {
+                out += '©';
+                index += 3;
+                continue;
+            }
+            if (lower.startsWith('(r)')) {
+                out += '®';
+                index += 3;
+                continue;
+            }
+            if (lower.startsWith('(tm)')) {
+                out += '™';
+                index += 4;
+                continue;
+            }
+            if (char === '"') {
+                const closing = source.indexOf('"', index + 1);
+                if (closing > index + 1) {
+                    out += '“' + renderInline(source.slice(index + 1, closing), context, collectLinks) + '”';
+                    index = closing + 1;
+                    continue;
+                }
+                out += '”';
+                index++;
+                continue;
+            }
+            if (char === "'") {
+                const prev = index > 0 ? source[index - 1]! : '';
+                const next = source[index + 1] ?? '';
+                if (/\w/.test(prev) && /\w/.test(next)) {
+                    out += '’';
+                    index++;
+                    continue;
+                }
+                if (!prev || /\s/.test(prev)) {
+                    const closing = source.indexOf("'", index + 1);
+                    if (closing > index + 1) {
+                        out += '‘' + renderInline(source.slice(index + 1, closing), context, collectLinks) + '’';
+                        index = closing + 1;
+                        continue;
+                    }
+                    out += '‘';
+                    index++;
+                    continue;
+                }
+                out += '’';
+                index++;
+                continue;
+            }
+        }
+
         out += escapeHtml(char);
         index++;
     }
