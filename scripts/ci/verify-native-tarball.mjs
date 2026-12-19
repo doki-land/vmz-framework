@@ -134,7 +134,8 @@ export function evaluateMainTarball({ entries, expectedVersion, expectedNodeRang
         return { ok: false, errors: [`${MAIN_PACKAGE_NAME}: ${manifestResult.error}`] };
     }
     const manifest = manifestResult.value;
-    if (manifest.name !== MAIN_PACKAGE_NAME) errors.push(`${MAIN_PACKAGE_NAME}: manifest name is ${manifest.name}`);
+    const publishedName = manifest.publishConfig?.name ?? manifest.name;
+    if (publishedName !== MAIN_PACKAGE_NAME) errors.push(`${MAIN_PACKAGE_NAME}: manifest name is ${publishedName}`);
     if (manifest.version !== expectedVersion) errors.push(`${MAIN_PACKAGE_NAME}: manifest version is ${manifest.version}, expected ${expectedVersion}`);
     if (manifest.engines?.node !== expectedNodeRange) {
         errors.push(`${MAIN_PACKAGE_NAME}: engines.node is '${manifest.engines?.node ?? '<missing>'}', expected '${expectedNodeRange}'`);

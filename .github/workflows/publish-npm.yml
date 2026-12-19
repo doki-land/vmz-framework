@@ -341,7 +341,13 @@ jobs:
           done
           (cd packages/runtimes/vmz && file="$(pnpm pack | tail -1)")
           mv "packages/runtimes/vmz/$file" dist/tarballs/vmz.tgz
+          # Dependency closure for the isolated consumer install (no registry needed).
+          for support in packages/runtimes/vmz-commander packages/runtimes/vmz-runtime packages/runtimes/vmz-diagnostic packages/plugins/vmz-plugin packages/runtimes/vmz-protocol; do
+            (cd "$support" && file="$(pnpm pack | tail -1)")
+            mv "$support/$file" "dist/tarballs/support-$(basename "$support").tgz"
+          done
           node scripts/ci/verify-native-tarball.mjs --tarballs dist/tarballs --native-dir dist/native-flat --version=${{ needs.provenance.outputs.version }}
+          node scripts/ci/verify-isolated-install.mjs --tarballs dist/tarballs --version=${{ needs.provenance.outputs.version }}
 
       - name: Preflight registry facts for the whole package set
         # Refuse to start when any package lacks a `0.0.0` placeholder or its

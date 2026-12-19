@@ -144,6 +144,19 @@ test('main tarball must pin every platform package and keep the node range', () 
     assert.equal(result.ok, true, result.errors.join('\n'));
 });
 
+test('main tarball accepts the workspace name when publishConfig.name is the registry name', () => {
+    const manifest = {
+        name: 'vmz',
+        publishConfig: { access: 'public', name: '@vmz/vmz' },
+        version: '1.2.3',
+        engines: { node: '^18.20.8 || ^20.19.0 || ^22.14.0 || >=24.12.0' },
+        optionalDependencies: Object.fromEntries(PLATFORM_PACKAGES.map((entry) => [entry.name, '1.2.3'])),
+    };
+    const entries = readTarballEntries(buildTgz({ 'package.json': JSON.stringify(manifest), 'dist/index.js': 'export {}' }));
+    const result = evaluateMainTarball({ entries, expectedVersion: '1.2.3' });
+    assert.equal(result.ok, true, result.errors.join('\n'));
+});
+
 test('main tarball rejects workspace protocol pins, bundled addons and old node floor', () => {
     const manifest = {
         name: '@vmz/vmz',
