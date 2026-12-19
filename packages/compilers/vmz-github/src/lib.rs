@@ -6,12 +6,9 @@ use std::time::{Duration, Instant};
 
 use boost_net::Url;
 use boost_net::http::{HttpTransport, Method, Request, Transport};
-use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 
 /// Whether the monitor returns as soon as it resolves a run or waits for completion.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MonitorMode {
     /// Report the resolved run immediately.
     Status,
@@ -20,68 +17,48 @@ pub enum MonitorMode {
 }
 
 /// One monitor invocation: repository identity, target run selection, and wait policy.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub struct MonitorRequest {
     /// Repository owner, for example an organization or user name.
     pub owner: String,
     /// Repository name without the owner prefix.
     pub repo: String,
     /// GitHub token used for authenticated requests. Anonymous access is rate limited.
-    #[serde(default)]
     pub token: Option<String>,
     /// Monitor behaviour for this request.
     pub mode: MonitorMode,
     /// Workflow file name or id used when selecting the newest matching run.
-    #[serde(default)]
     pub workflow: Option<String>,
     /// Exact run id. Takes precedence over every other selector.
-    #[serde(default)]
     pub run_id: Option<u64>,
     /// Commit SHA filter (`head_sha`) when listing runs.
-    #[serde(default)]
     pub head_sha: Option<String>,
     /// Branch filter when listing runs.
-    #[serde(default)]
     pub branch: Option<String>,
     /// Total wait budget in seconds for `wait` mode.
-    #[serde(default = "default_timeout_secs")]
     pub timeout_secs: u64,
     /// Poll interval in seconds for `wait` mode.
-    #[serde(default = "default_interval_secs")]
     pub interval_secs: u64,
     /// Conclusion that `wait` mode treats as success.
-    #[serde(default = "default_required_conclusion")]
     pub required_conclusion: String,
 }
 
-fn default_timeout_secs() -> u64 {
-    45 * 60
-}
-
-fn default_interval_secs() -> u64 {
-    15
-}
-
-fn default_required_conclusion() -> String {
-    "success".into()
-}
+const DEFAULT_TIMEOUT_SECS: u64 = 45 * 60;
+const DEFAULT_INTERVAL_SECS: u64 = 15;
+const DEFAULT_REQUIRED_CONCLUSION: &str = "success";
 
 /// Snapshot of the resolved run reported back to the caller.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub struct MonitorResult {
     /// GitHub Actions run id.
     pub run_id: u64,
     /// Raw run status such as `queued`, `in_progress` or `completed`.
     pub status: String,
     /// Conclusion once the run completed (`success`, `failure`, …).
-    #[serde(default)]
     pub conclusion: Option<String>,
     /// Browser URL for the run.
     pub html_url: String,
     /// Workflow display name when GitHub reports one.
-    #[serde(default)]
     pub name: Option<String>,
 }
 
@@ -163,6 +140,16 @@ pub fn monitor_blocking(request: MonitorRequest) -> Result<MonitorResult, Monito
     Ok(run)
 }
 
+#[derive(Debug)]
+struct RunJson {
+    id: u64,
+    status: String,
+    conclusion: Option<String>,
+    html_url: String,
+    name: String,
+    head_sha: String,
+}
+
 fn resolve_run(
     transport: &HttpTransport,
     request: &MonitorRequest,
@@ -195,8 +182,60 @@ fn resolve_run(
         }
     }
 
-    let page: RunsJson = get_json(transport, request.token.as_deref(), url)?;
-    let mut runs = page.workflow_runs;
+    let body = get_body(transport, request.token.as_deref(), url)?;
+    let document = data_text_json::json5::parse(&body)
+        .map_err(|error| MonitorError::Json(error.to_string()))?;
+    let raw_runs =
+        document.get("workflow_runs").and_then(|value| value.as_array()).ok_or_else(|| {
+            MonitorError::Json("GitHub response missing `workflow_runs` array".into())
+        })?;
+    let mut runs = Vec::with_capacity(raw_runs.len());
+    for item in raw_runs {
+        let id = item
+            .get("id")
+            .and_then(|value| value.as_u64())
+            .ok_or_else(|| MonitorError::Json("workflow run missing numeric `id`".into()))?;
+        let status = item
+            .get("status")
+            .and_then(|value| value.as_str())
+            .ok_or_else(|| MonitorError::Json("workflow run missing string `status`".into()))?
+            .to_string();
+        let conclusion = match item.get("conclusion") {
+            None => None,
+            Some(value) if value.is_null() => None,
+            Some(value) => Some(
+                value
+                    .as_str()
+                    .ok_or_else(|| {
+                        MonitorError::Json("workflow run `conclusion` must be a string".into())
+                    })?
+                    .to_string(),
+            ),
+        };
+        let html_url = item
+            .get("html_url")
+            .and_then(|value| value.as_str())
+            .ok_or_else(|| MonitorError::Json("workflow run missing string `html_url`".into()))?
+            .to_string();
+        let name = item
+            .get("name")
+            .and_then(|value| value.as_str())
+            .ok_or_else(|| MonitorError::Json("workflow run missing string `name`".into()))?
+            .to_string();
+        let head_sha = match item.get("head_sha") {
+            None => String::new(),
+            Some(value) if value.is_null() => {
+                return Err(MonitorError::Json("workflow run `head_sha` must be a string".into()));
+            }
+            Some(value) => value
+                .as_str()
+                .ok_or_else(|| {
+                    MonitorError::Json("workflow run `head_sha` must be a string".into())
+                })?
+                .to_string(),
+        };
+        runs.push(RunJson { id, status, conclusion, html_url, name, head_sha });
+    }
     if let Some(sha) = request.head_sha.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         let sha_lower = sha.to_ascii_lowercase();
         runs.retain(|run| {
@@ -219,7 +258,41 @@ fn fetch_run(
 ) -> Result<MonitorResult, MonitorError> {
     let run_id = run_id.to_string();
     let url = api_url(&["repos", &request.owner, &request.repo, "actions", "runs", &run_id])?;
-    let run: RunJson = get_json(transport, request.token.as_deref(), url)?;
+    let body = get_body(transport, request.token.as_deref(), url)?;
+    let document = data_text_json::json5::parse(&body)
+        .map_err(|error| MonitorError::Json(error.to_string()))?;
+    let id = document
+        .get("id")
+        .and_then(|value| value.as_u64())
+        .ok_or_else(|| MonitorError::Json("workflow run missing numeric `id`".into()))?;
+    let status = document
+        .get("status")
+        .and_then(|value| value.as_str())
+        .ok_or_else(|| MonitorError::Json("workflow run missing string `status`".into()))?
+        .to_string();
+    let conclusion = match document.get("conclusion") {
+        None => None,
+        Some(value) if value.is_null() => None,
+        Some(value) => Some(
+            value
+                .as_str()
+                .ok_or_else(|| {
+                    MonitorError::Json("workflow run `conclusion` must be a string".into())
+                })?
+                .to_string(),
+        ),
+    };
+    let html_url = document
+        .get("html_url")
+        .and_then(|value| value.as_str())
+        .ok_or_else(|| MonitorError::Json("workflow run missing string `html_url`".into()))?
+        .to_string();
+    let name = document
+        .get("name")
+        .and_then(|value| value.as_str())
+        .ok_or_else(|| MonitorError::Json("workflow run missing string `name`".into()))?
+        .to_string();
+    let run = RunJson { id, status, conclusion, html_url, name, head_sha: String::new() };
     Ok(map_workflow_run(&run))
 }
 
@@ -232,11 +305,11 @@ fn api_url(segments: &[&str]) -> Result<Url, MonitorError> {
     Ok(url)
 }
 
-fn get_json<T: DeserializeOwned>(
+fn get_body(
     transport: &HttpTransport,
     token: Option<&str>,
     url: Url,
-) -> Result<T, MonitorError> {
+) -> Result<String, MonitorError> {
     let mut request = Request::new(Method::Get, url)
         .with_header("Accept", "application/vnd.github+json")
         .with_header("User-Agent", "vmz-github");
@@ -251,26 +324,9 @@ fn get_json<T: DeserializeOwned>(
             String::from_utf8_lossy(&response.body)
         )));
     }
-    let body = std::str::from_utf8(&response.body)
-        .map_err(|error| MonitorError::Json(format!("response is not UTF-8: {error}")))?;
-    data_text_json::from_str(body).map_err(|error| MonitorError::Json(error.to_string()))
-}
-
-#[derive(Debug, Deserialize)]
-struct RunsJson {
-    workflow_runs: Vec<RunJson>,
-}
-
-#[derive(Debug, Deserialize)]
-struct RunJson {
-    id: u64,
-    status: String,
-    #[serde(default)]
-    conclusion: Option<String>,
-    html_url: String,
-    name: String,
-    #[serde(default)]
-    head_sha: String,
+    std::str::from_utf8(&response.body)
+        .map(str::to_string)
+        .map_err(|error| MonitorError::Json(format!("response is not UTF-8: {error}")))
 }
 
 fn map_workflow_run(run: &RunJson) -> MonitorResult {
@@ -289,10 +345,123 @@ fn status_completed(status: &str) -> bool {
 
 /// Run the monitor from a JSON request and return the JSON result string.
 pub fn monitor_from_json(request_json: &str) -> Result<String, String> {
-    let request: MonitorRequest =
-        data_text_json::from_str(request_json).map_err(|error| error.to_string())?;
+    let request = parse_request(request_json)?;
     let result = monitor_blocking(request).map_err(|error| error.to_string())?;
-    data_text_json::to_string(&result).map_err(|error| error.to_string())
+    Ok(serialize_result(&result))
+}
+
+fn parse_request(request_json: &str) -> Result<MonitorRequest, String> {
+    let document = data_text_json::json5::parse(request_json)
+        .map_err(|error| format!("request JSON: {error}"))?;
+    let object =
+        document.as_object().ok_or_else(|| "request JSON must be an object".to_string())?;
+    let required_string = |key: &str| -> Result<String, String> {
+        object
+            .get(key)
+            .and_then(|value| value.as_str())
+            .map(str::to_string)
+            .ok_or_else(|| format!("`{key}` must be a string"))
+    };
+    let optional_string = |key: &str| -> Result<Option<String>, String> {
+        match object.get(key) {
+            None => Ok(None),
+            Some(value) if value.is_null() => Ok(None),
+            Some(value) => value
+                .as_str()
+                .map(|text| Some(text.to_string()))
+                .ok_or_else(|| format!("`{key}` must be a string")),
+        }
+    };
+    let optional_u64 = |key: &str| -> Result<Option<u64>, String> {
+        match object.get(key) {
+            None => Ok(None),
+            Some(value) if value.is_null() => Ok(None),
+            Some(value) => value
+                .as_u64()
+                .map(Some)
+                .ok_or_else(|| format!("`{key}` must be an unsigned integer")),
+        }
+    };
+    let owner = required_string("owner")?;
+    let repo = required_string("repo")?;
+    let token = optional_string("token")?;
+    let mode = match required_string("mode")?.as_str() {
+        "status" => MonitorMode::Status,
+        "wait" => MonitorMode::Wait,
+        other => return Err(format!("`mode` must be `status` or `wait`, got `{other}`")),
+    };
+    let workflow = optional_string("workflow")?;
+    let run_id = optional_u64("runId")?;
+    let head_sha = optional_string("headSha")?;
+    let branch = optional_string("branch")?;
+    let timeout_secs = match object.get("timeoutSecs") {
+        None => DEFAULT_TIMEOUT_SECS,
+        Some(value) => {
+            value.as_u64().ok_or_else(|| "`timeoutSecs` must be an unsigned integer".to_string())?
+        }
+    };
+    let interval_secs = match object.get("intervalSecs") {
+        None => DEFAULT_INTERVAL_SECS,
+        Some(value) => value
+            .as_u64()
+            .ok_or_else(|| "`intervalSecs` must be an unsigned integer".to_string())?,
+    };
+    let required_conclusion = match optional_string("requiredConclusion")? {
+        Some(value) => value,
+        None => DEFAULT_REQUIRED_CONCLUSION.to_string(),
+    };
+    Ok(MonitorRequest {
+        owner,
+        repo,
+        token,
+        mode,
+        workflow,
+        run_id,
+        head_sha,
+        branch,
+        timeout_secs,
+        interval_secs,
+        required_conclusion,
+    })
+}
+
+fn push_json_string(out: &mut String, value: &str) {
+    out.push('"');
+    for ch in value.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{08}' => out.push_str("\\b"),
+            '\u{0c}' => out.push_str("\\f"),
+            ch if (ch as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", ch as u32)),
+            ch => out.push(ch),
+        }
+    }
+    out.push('"');
+}
+
+fn serialize_result(result: &MonitorResult) -> String {
+    let mut out = String::from("{\"runId\":");
+    out.push_str(&result.run_id.to_string());
+    out.push_str(",\"status\":");
+    push_json_string(&mut out, &result.status);
+    out.push_str(",\"conclusion\":");
+    match &result.conclusion {
+        Some(conclusion) => push_json_string(&mut out, conclusion),
+        None => out.push_str("null"),
+    }
+    out.push_str(",\"htmlUrl\":");
+    push_json_string(&mut out, &result.html_url);
+    out.push_str(",\"name\":");
+    match &result.name {
+        Some(name) => push_json_string(&mut out, name),
+        None => out.push_str("null"),
+    }
+    out.push('}');
+    out
 }
 
 #[cfg(test)]
@@ -301,36 +470,61 @@ mod tests {
 
     #[test]
     fn request_roundtrip_json() {
-        let req = MonitorRequest {
-            owner: "doki-land".into(),
-            repo: "vmz-framework".into(),
-            token: None,
-            mode: MonitorMode::Status,
-            workflow: Some("ci.yml".into()),
-            run_id: None,
-            head_sha: Some("abc".into()),
-            branch: Some("dev".into()),
-            timeout_secs: 60,
-            interval_secs: 5,
-            required_conclusion: "success".into(),
-        };
-        let s = data_text_json::to_string(&req).unwrap();
-        let back: MonitorRequest = data_text_json::from_str(&s).unwrap();
+        let back = parse_request(
+            r#"{"owner":"doki-land","repo":"vmz-framework","mode":"status","workflow":"ci.yml","headSha":"abc","branch":"dev","timeoutSecs":60,"intervalSecs":5}"#,
+        )
+        .unwrap();
+        assert_eq!(back.owner, "doki-land");
+        assert_eq!(back.repo, "vmz-framework");
         assert_eq!(back.mode, MonitorMode::Status);
         assert_eq!(back.workflow.as_deref(), Some("ci.yml"));
+        assert_eq!(back.head_sha.as_deref(), Some("abc"));
+        assert_eq!(back.branch.as_deref(), Some("dev"));
         assert_eq!(back.timeout_secs, 60);
+        assert_eq!(back.interval_secs, 5);
+        assert_eq!(back.required_conclusion, "success");
+    }
+
+    #[test]
+    fn request_defaults_and_validation() {
+        let back = parse_request(r#"{"owner":"o","repo":"r","mode":"wait"}"#).unwrap();
+        assert_eq!(back.mode, MonitorMode::Wait);
+        assert_eq!(back.timeout_secs, DEFAULT_TIMEOUT_SECS);
+        assert_eq!(back.interval_secs, DEFAULT_INTERVAL_SECS);
+        assert!(back.token.is_none());
+        assert!(parse_request(r#"{"owner":"o","repo":"r","mode":"later"}"#).is_err());
+        assert!(parse_request(r#"{"owner":"o","repo":"r"}"#).is_err());
     }
 
     #[test]
     fn maps_a_workflow_run_payload() {
-        let run: RunJson = data_text_json::from_str(
-            r#"{"id":7,"status":"completed","conclusion":"success","html_url":"https://github.com/o/r/actions/runs/7","name":"CI","head_sha":"abc"}"#,
-        )
-        .unwrap();
+        let run = RunJson {
+            id: 7,
+            status: "completed".into(),
+            conclusion: Some("success".into()),
+            html_url: "https://github.com/o/r/actions/runs/7".into(),
+            name: "CI".into(),
+            head_sha: "abc".into(),
+        };
         let result = map_workflow_run(&run);
         assert_eq!(result.run_id, 7);
         assert_eq!(result.conclusion.as_deref(), Some("success"));
         assert_eq!(result.name.as_deref(), Some("CI"));
+    }
+
+    #[test]
+    fn serializes_result_camel_case_and_escapes() {
+        let json = serialize_result(&MonitorResult {
+            run_id: 9,
+            status: "completed".into(),
+            conclusion: None,
+            html_url: "https://github.com/o/r/actions/runs/9?x=\"y\"".into(),
+            name: None,
+        });
+        assert_eq!(
+            json,
+            r#"{"runId":9,"status":"completed","conclusion":null,"htmlUrl":"https://github.com/o/r/actions/runs/9?x=\"y\"","name":null}"#
+        );
     }
 
     #[test]

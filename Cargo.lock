@@ -1210,7 +1210,6 @@ version = "0.3.16"
 dependencies = [
  "boost-net",
  "data-text-json",
- "serde",
 ]
 
 [[package]]

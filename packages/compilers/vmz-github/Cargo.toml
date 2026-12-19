@@ -11,4 +11,3 @@ publish = false
 [dependencies]
 boost-net = { workspace = true }
 data-text-json = { workspace = true }
-serde = { workspace = true }
