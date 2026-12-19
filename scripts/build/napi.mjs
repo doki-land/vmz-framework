@@ -5,7 +5,9 @@
  * Does NOT drop binaries into `packages/runtimes/vmz/` — the JS CLI package loads via
  * optionalDependencies / `require.resolve('@vmz/vmz-<short>')` only — loaded by `@vmz/vmz`.
  *
- * Usage: node scripts/build/napi.mjs [--release]
+ * Usage: node scripts/build/napi.mjs [--release] [--target <triple>] [--skip-build]
+ * `--skip-build` installs an artifact built elsewhere (Linux GNU builds come from the
+ * pinned manylinux_2_28 container, see scripts/build/linux-glibc-build.sh).
  * Skip:  VMZ_SKIP_NAPI=1  (publish job already has matrix artifacts)
  */
 
@@ -17,6 +19,15 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const release = process.argv.includes('--release');
 const profile = release ? 'release' : 'debug';
+// `--skip-build` only installs the artifact already built (e.g. from the glibc 2.28 container).
+const skipBuild = process.argv.includes('--skip-build');
+
+// Published binaries must not specialize for the build host's CPU.
+const rustflags = `${process.env.RUSTFLAGS ?? ''} ${process.env.CARGO_ENCODED_RUSTFLAGS ?? ''}`;
+if (/target-cpu=native/i.test(rustflags)) {
+    console.error('napi: RUSTFLAGS must not contain target-cpu=native (published binaries target the generic CPU)');
+    process.exit(1);
+}
 
 // Optional `--target <triple>` for cross-compilation (e.g. x86_64-apple-darwin on macOS arm64 host).
 // When set, cargo build is passed `--target`, artifacts land in target/<triple>/<profile>/,
@@ -69,14 +80,18 @@ function platformInfo() {
     return { triple, short: triple, os: [platform], cpu: [arch] };
 }
 
-const cargoArgs = ['build', '--manifest-path', path.join(root, 'Cargo.toml'), '-p', 'vmz-napi'];
+const cargoArgs = ['build', '--manifest-path', path.join(root, 'Cargo.toml'), '-p', 'vmz-napi', '--locked'];
 if (release) cargoArgs.push('--release');
 if (targetTriple) cargoArgs.push('--target', targetTriple);
 
-console.log(`cargo ${cargoArgs.join(' ')}`);
-const build = spawnSync('cargo', cargoArgs, { cwd: root, stdio: 'inherit' });
-if (build.status !== 0) {
-    process.exit(build.status ?? 1);
+if (skipBuild) {
+    console.log('napi: skip cargo build (--skip-build); installing existing artifact');
+} else {
+    console.log(`cargo ${cargoArgs.join(' ')}`);
+    const build = spawnSync('cargo', cargoArgs, { cwd: root, stdio: 'inherit' });
+    if (build.status !== 0) {
+        process.exit(build.status ?? 1);
+    }
 }
 
 // Cross-compile: artifacts live under target/<triple>/<profile>/

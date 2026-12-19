@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Release gate and publish preflight fixtures
-        run: node --test scripts/ci/require-ci-success.test.mjs scripts/ci/preflight-publish.test.mjs scripts/ci/rust-toolchain.test.mjs
+        run: node --test scripts/ci/require-ci-success.test.mjs scripts/ci/preflight-publish.test.mjs scripts/ci/rust-toolchain.test.mjs scripts/ci/verify-native-abi.test.mjs
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -81,13 +81,39 @@ jobs:
         # local path, which is the only symptom of a stray `[patch]` override.
         run: pnpm check:overlay -- --expect-no-overlay
 
+      - name: Cache glibc sysroot Cargo home
+        uses: actions/cache@v4
+        with:
+          path: ~/.vmz-glibc-cargo
+          key: glibc-cargo-linux-x64-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+
+      - name: Build native in glibc 2.28 container
+        # 与 `publish-npm.yml` 同一固定镜像：CI 验证的 `.node` 必须是发布口径，
+        # 不允许用 runner 的高版本 glibc 链接后只在发布时才发现超限符号。
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.vmz-glibc-cargo"
+          docker run --rm \
+            -u "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -e CARGO_HOME=/cargo \
+            -v "$PWD":/workspace \
+            -v "$HOME/.vmz-glibc-cargo":/cargo \
+            -w /workspace \
+            'quay.io/pypa/manylinux_2_28_x86_64:2026.12.19-1@sha256:70ef1f19865cfe172f19bc340a8937d119f29a00822803ae3f1880a6e5ae4de7' \
+            bash scripts/build/linux-glibc-build.sh
+
+      - name: Verify native ABI contract
+        run: node scripts/ci/verify-native-abi.mjs packages/runtimes/vmz-linux-x64
+
       - name: Build runtimes (native + JS)
         # 门禁必须跑发布同款 native：`publish-npm.yml` 用 `--release` 构建 `.node`，
         # 而 `pack`（graph/link/emit）在 debug 下比 release 慢一个数量级，会把
-        # ui-browser 的构建推到 30 分钟上限之外。native 先按发布口径构建，
-        # 其余 JS dist 用 `VMZ_SKIP_NAPI=1` 跳过重复编译。
+        # ui-browser 的构建推到 30 分钟上限之外。native 已在 glibc 2.28 容器内按发布口径构建，
+        # 这里只安装产物；其余 JS dist 用 `VMZ_SKIP_NAPI=1` 跳过重复编译。
         run: |
-          node scripts/build/napi.mjs --release
+          node scripts/build/napi.mjs --release --skip-build
           VMZ_SKIP_NAPI=1 pnpm build:runtimes
 
       - name: Pack runtime artifact
