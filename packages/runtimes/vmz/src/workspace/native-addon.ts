@@ -18,6 +18,12 @@ export interface NativeAddon {
     packPlan?: (requestJson: string) => string;
     /** vmz-pack v0 contract — plan plus artifact write under `outDir`. */
     packWrite?: (requestJson: string, outDir: string) => string;
+    /** TypeScript module → erasable JS module (vmz.config.ts / local TS plugins). */
+    transpileTypeScript?: (source: string, filename: string, sourceMapPath?: string | null) => { code: string; map?: string | null };
+    /** ESM module specifier collection through `data.text`. */
+    collectModuleSpecifiers?: (source: string) => string[];
+    /** ESM module specifier rewrite through `data.text`. */
+    rewriteModuleSpecifiers?: (source: string, rulesJson?: string) => string;
     [key: string]: unknown;
 }
 

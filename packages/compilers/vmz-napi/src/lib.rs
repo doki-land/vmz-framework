@@ -1559,6 +1559,39 @@ pub fn generate_pretty_json(json_text: String) -> Result<String> {
         .map_err(|e| Error::from_reason(format!("generatePrettyJson: {e}")))
 }
 
+/// Result of [`transpile_type_script`].
+#[napi(object)]
+pub struct TranspileTsOutput {
+    /// Type-erased JavaScript module text.
+    pub code: String,
+    /// Source map v3 JSON when a `sourceMapPath` was requested.
+    pub map: Option<String>,
+}
+
+/// Transpile a TypeScript module to erasable JavaScript through `data.text`.
+///
+/// Used by the Node host to prepare `vmz.config.ts` and local TS plugin entries
+/// into plain ESM, so every supported Node version consumes the same compiled JS.
+#[napi]
+pub fn transpile_type_script(
+    source: String,
+    filename: String,
+    source_map_path: Option<String>,
+) -> Result<TranspileTsOutput> {
+    let map_path = source_map_path.map(PathBuf::from);
+    let output = vmz_generator::js::transpile_ts_with_map(&source, &filename, map_path.as_deref())
+        .map_err(|e| Error::from_reason(format!("transpileTypeScript: {e}")))?;
+    Ok(TranspileTsOutput { code: output.code, map: output.map })
+}
+
+/// Collect ESM module specifiers (static import, export-from, dynamic import)
+/// with the same `data.text` walk that `rewrite_module_specifiers` patches.
+#[napi]
+pub fn collect_module_specifiers(source: String) -> Result<Vec<String>> {
+    vmz_generator::js::collect_module_specifiers(&source)
+        .ok_or_else(|| Error::from_reason("collectModuleSpecifiers: module could not be parsed"))
+}
+
 /// Rewrite ESM module specifiers through the VMZ module rewrite path.
 ///
 /// `rules_json` is optional JSON:

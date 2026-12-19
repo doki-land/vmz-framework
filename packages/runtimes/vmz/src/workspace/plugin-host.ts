@@ -4,8 +4,8 @@
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { PLUGIN_PROTOCOL as PLUGIN_PROTOCOL_PKG, contentHash, definePlugin } from '@vmz/plugin';
+import { prepareHostModuleHref } from './config-compile.js';
 import { log } from './log.js';
 import { resolveWorkspacePackages } from './packages.js';
 
@@ -20,13 +20,16 @@ export const PLUGIN_ENTRY_INVALID = 'vmz::plugin::invalid_entry';
 
 /**
  * Load an ES module through the Node host (native `import()`).
- * Project config and plugin entries must be erasable TS or JS: the host never
- * runs a runtime TypeScript transpiler.
+ * JS runs directly; TS config/plugin entries are precompiled to plain ESM by the
+ * native compiler, so old and new Node consume the exact same artifact without a
+ * runtime TypeScript loader.
+ * @param {string} project
  * @param {string} full
  * @returns {Promise<any>}
  */
-async function importHostModule(full) {
-    const mod = await import(pathToFileURL(full).href);
+async function importHostModule(project, full) {
+    const href = prepareHostModuleHref(project, full);
+    const mod = await import(href);
     return mod.default ?? mod;
 }
 
@@ -96,7 +99,7 @@ export async function loadVmzConfig(project) {
         configPath = full;
         let cfg;
         try {
-            cfg = await importHostModule(full);
+            cfg = await importHostModule(project, full);
         } catch (err) {
             throw configDiagnosticError(CONFIG_LOAD_FAILED, full, err);
         }
@@ -137,7 +140,7 @@ async function resolvePluginEntry(project, entry) {
     if (typeof value === 'string') {
         const resolved = path.isAbsolute(value) ? value : path.join(project, value);
         try {
-            value = await importHostModule(resolved);
+            value = await importHostModule(project, resolved);
         } catch (err) {
             throw configDiagnosticError(PLUGIN_ENTRY_INVALID, resolved, err);
         }
