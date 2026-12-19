@@ -74,9 +74,7 @@
     "scripts": {
         "build": "node ../../../scripts/build/clean-package-dist.mjs packages/runtimes/vmz-runtime/dist && tsc -p tsconfig.json && node ../../../scripts/build/copy-serve-host-mjs.mjs"
     },
-    "dependencies": {
-        "linkedom": "^0.18.13"
-    },
+    "dependencies": {},
     "optionalDependencies": {
         "@vmz/vmz-win32-x64": "workspace:*",
         "@vmz/vmz-win32-arm64": "workspace:*",
