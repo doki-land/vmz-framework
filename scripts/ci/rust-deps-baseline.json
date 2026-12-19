@@ -39,8 +39,7 @@
         "crates.io"
       ],
       "versions": [
-        "0.10.4",
-        "0.12.1"
+        "0.10.4"
       ],
       "owners": [
         "C1:boost-upgrade",
@@ -983,8 +982,7 @@
         "crates.io"
       ],
       "versions": [
-        "0.10.9",
-        "0.11.1"
+        "0.10.9"
       ],
       "owners": [
         "C1:boost-upgrade",

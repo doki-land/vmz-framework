@@ -53,18 +53,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "block-buffer"
-version = "0.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa"
-dependencies = [
- "hybrid-array",
-]
-
-[[package]]
 name = "boost-collection"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-collection-macro",
 ]
@@ -72,7 +63,7 @@ dependencies = [
 [[package]]
 name = "boost-collection-macro"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -82,25 +73,25 @@ dependencies = [
 [[package]]
 name = "boost-console"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 
 [[package]]
 name = "boost-crypto"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-random",
  "data-encoding",
  "rsa",
  "sha1",
- "sha2 0.10.9",
+ "sha2",
  "zeroize",
 ]
 
 [[package]]
 name = "boost-error"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -110,7 +101,7 @@ dependencies = [
 [[package]]
 name = "boost-fs"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-random",
 ]
@@ -118,7 +109,7 @@ dependencies = [
 [[package]]
 name = "boost-harness"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-console",
  "boost-harness-macro",
@@ -130,7 +121,7 @@ dependencies = [
 [[package]]
 name = "boost-harness-macro"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -140,7 +131,7 @@ dependencies = [
 [[package]]
 name = "boost-math"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-collection",
 ]
@@ -148,7 +139,7 @@ dependencies = [
 [[package]]
 name = "boost-net"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-crypto",
  "boost-random",
@@ -162,7 +153,7 @@ dependencies = [
 [[package]]
 name = "boost-random"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-math",
 ]
@@ -170,7 +161,7 @@ dependencies = [
 [[package]]
 name = "boost-source"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "serde",
 ]
@@ -207,20 +198,20 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 [[package]]
 name = "compiler-bundle"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-collection",
  "boost-math",
+ "data-checksum",
  "data-text-javascript",
  "serde",
  "serde_json",
- "sha2 0.11.1",
 ]
 
 [[package]]
 name = "compiler-emitter"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-collection",
  "boost-math",
@@ -231,16 +222,16 @@ dependencies = [
  "data-binary-odin",
  "data-binary-pe",
  "data-binary-wasm",
+ "data-checksum",
  "data-text-core",
  "serde",
  "serde_json",
- "sha2 0.11.1",
 ]
 
 [[package]]
 name = "compiler-optimize"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "compiler-types",
  "serde",
@@ -249,7 +240,7 @@ dependencies = [
 [[package]]
 name = "compiler-planning"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "compiler-optimize",
  "compiler-target",
@@ -261,12 +252,12 @@ dependencies = [
 [[package]]
 name = "compiler-specialize"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 
 [[package]]
 name = "compiler-style"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "serde",
 ]
@@ -274,7 +265,7 @@ dependencies = [
 [[package]]
 name = "compiler-target"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "compiler-types",
  "serde",
@@ -283,10 +274,10 @@ dependencies = [
 [[package]]
 name = "compiler-types"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
+ "data-checksum",
  "serde",
- "sha2 0.11.1",
 ]
 
 [[package]]
@@ -351,12 +342,12 @@ dependencies = [
 [[package]]
 name = "data-binary-asn1"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 
 [[package]]
 name = "data-binary-core"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-harness",
 ]
@@ -364,7 +355,7 @@ dependencies = [
 [[package]]
 name = "data-binary-jvm"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-source",
  "data-binary-core",
@@ -375,16 +366,16 @@ dependencies = [
 [[package]]
 name = "data-binary-odin"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
+ "data-checksum",
  "serde",
- "sha2 0.11.1",
 ]
 
 [[package]]
 name = "data-binary-pe"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "serde",
 ]
@@ -392,7 +383,7 @@ dependencies = [
 [[package]]
 name = "data-binary-png"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-error",
  "data-checksum",
@@ -402,7 +393,7 @@ dependencies = [
 [[package]]
 name = "data-binary-wasm"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-encoding",
  "serde",
@@ -411,7 +402,7 @@ dependencies = [
 [[package]]
 name = "data-binary-zip"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-source",
  "data-binary-core",
@@ -422,12 +413,12 @@ dependencies = [
 [[package]]
 name = "data-checksum"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 
 [[package]]
 name = "data-compression"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-binary-core",
  "data-checksum",
@@ -436,12 +427,12 @@ dependencies = [
 [[package]]
 name = "data-encoding"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 
 [[package]]
 name = "data-text-core"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "boost-source",
  "data-checksum",
@@ -451,7 +442,7 @@ dependencies = [
 [[package]]
 name = "data-text-javascript"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-text-core",
  "data-text-pretty",
@@ -463,7 +454,7 @@ dependencies = [
 [[package]]
 name = "data-text-json"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-text-core",
  "data-text-pretty",
@@ -476,7 +467,7 @@ dependencies = [
 [[package]]
 name = "data-text-pretty"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-text-core",
  "language-macro",
@@ -487,7 +478,7 @@ dependencies = [
 [[package]]
 name = "data-text-typescript"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-text-core",
  "serde",
@@ -496,7 +487,7 @@ dependencies = [
 [[package]]
 name = "data-text-von"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-text-core",
  "data-text-pretty",
@@ -506,7 +497,7 @@ dependencies = [
 [[package]]
 name = "data-text-vue"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-text-core",
  "serde",
@@ -515,7 +506,7 @@ dependencies = [
 [[package]]
 name = "data-text-yaml"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-text-core",
  "serde",
@@ -623,7 +614,7 @@ version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
 dependencies = [
- "block-buffer 0.10.4",
+ "block-buffer",
  "const-oid 0.9.6",
  "crypto-common 0.1.7",
 ]
@@ -634,8 +625,6 @@ version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
 dependencies = [
- "block-buffer 0.12.1",
- "const-oid 0.10.2",
  "crypto-common 0.2.2",
 ]
 
@@ -917,7 +906,7 @@ dependencies = [
  "once_cell",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2",
  "thiserror 2.0.21",
  "vos",
 ]
@@ -962,7 +951,7 @@ dependencies = [
 [[package]]
 name = "language-format"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-text-core",
  "data-text-von",
@@ -971,7 +960,7 @@ dependencies = [
 [[package]]
 name = "language-macro"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -981,7 +970,7 @@ dependencies = [
 [[package]]
 name = "language-typescript"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "compiler-emitter",
  "compiler-specialize",
@@ -998,7 +987,7 @@ dependencies = [
 [[package]]
 name = "language-typescript-ir"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "language-typescript-types",
 ]
@@ -1006,7 +995,7 @@ dependencies = [
 [[package]]
 name = "language-typescript-types"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "serde",
 ]
@@ -1050,7 +1039,7 @@ dependencies = [
 [[package]]
 name = "media-svg"
 version = "0.1.0"
-source = "git+https://github.com/oovm/rust-boost?rev=a220e684006f107381e6f47328fe97f676cf7e45#a220e684006f107381e6f47328fe97f676cf7e45"
+source = "git+https://github.com/oovm/rust-boost?rev=0a6f925725c38a91ba89d155688799f7ca8b48dc#0a6f925725c38a91ba89d155688799f7ca8b48dc"
 dependencies = [
  "data-binary-png",
 ]
@@ -1330,7 +1319,7 @@ dependencies = [
  "pkcs1",
  "pkcs8 0.10.2",
  "rand_core 0.6.4",
- "sha2 0.10.9",
+ "sha2",
  "signature",
  "spki 0.7.3",
  "subtle",
@@ -1469,17 +1458,6 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.2.17",
  "digest 0.10.7",
-]
-
-[[package]]
-name = "sha2"
-version = "0.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
-dependencies = [
- "cfg-if",
- "cpufeatures 0.3.1",
- "digest 0.11.3",
 ]
 
 [[package]]
@@ -1984,7 +1962,7 @@ source = "git+https://github.com/voml/vos-language.git?branch=dev#098c66bebc9c54
 dependencies = [
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2",
 ]
 
 [[package]]
