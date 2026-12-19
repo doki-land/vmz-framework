@@ -28,7 +28,6 @@ export const ALLOWED_THIRD_PARTY = new Set([
     'napi',
     'napi-build',
     'napi-derive',
-    'resvg',
     'sasso',
     'schemars',
     'serde',
@@ -37,7 +36,7 @@ export const ALLOWED_THIRD_PARTY = new Set([
 ]);
 
 /** Deps already cleared by this branch: re-adding them must fail. */
-export const REMOVED_THIRD_PARTY = ['clap', 'editorconfig', 'json5', 'sha2', 'tailwind-css', 'thiserror', 'tokio', 'yaml_serde'];
+export const REMOVED_THIRD_PARTY = ['clap', 'editorconfig', 'json5', 'resvg', 'sha2', 'tailwind-css', 'thiserror', 'tokio', 'yaml_serde'];
 
 /** Evaluates cargo metadata for direct external dependencies of workspace members. */
 export function evaluateRustDependencies(metadata) {

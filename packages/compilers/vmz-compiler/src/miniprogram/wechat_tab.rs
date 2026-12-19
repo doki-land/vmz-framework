@@ -27,18 +27,7 @@ fn resolve_asset(root: &Path, rel: &str) -> Option<PathBuf> {
 
 /// Rasterize SVG markup to a square PNG.
 pub fn rasterize_svg_png(svg: &str, px: u32) -> Result<Vec<u8>, String> {
-    let tree = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default())
-        .map_err(|e| format!("svg parse failed: {e}"))?;
-    let size = tree.size();
-    if size.width() <= 0.0 || size.height() <= 0.0 {
-        return Err("svg has empty size".into());
-    }
-    let mut pixmap = resvg::tiny_skia::Pixmap::new(px, px).ok_or("tab icon pixmap")?;
-    let sx = px as f32 / size.width();
-    let sy = px as f32 / size.height();
-    let transform = resvg::tiny_skia::Transform::from_scale(sx, sy);
-    resvg::render(&tree, transform, &mut pixmap.as_mut());
-    pixmap.encode_png().map_err(|e| format!("png encode failed: {e}"))
+    super::svg_raster::rasterize_svg_png(svg, px)
 }
 
 fn is_ext(path: &Path, ext: &str) -> bool {
