@@ -1427,17 +1427,6 @@
         "C1:boost-upgrade"
       ]
     },
-    "zeroize_derive": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.5.0"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
     "zerotrie": {
       "sources": [
         "crates.io"
