@@ -4,6 +4,7 @@
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -54,14 +55,113 @@ function waitPort(port, ms = 20_000) {
     });
 }
 
+async function startFixtureServer() {
+    const pages = {
+        '/page1': `<!DOCTYPE html><h1 id="ok">ok</h1>
+<input id="name">
+<select id="pick"><option value="a">a</option><option value="b">b</option></select>
+<button id="btn">go</button>
+<div id="out"></div>
+<script>
+document.getElementById('pick').addEventListener('change', (event) => {
+    window.__changed = event.target.value;
+});
+document.getElementById('btn').addEventListener('click', () => {
+    document.getElementById('out').textContent =
+        document.getElementById('name').value + ':' + document.getElementById('pick').value;
+});
+document.addEventListener('touchstart', () => { window.__touched = true; }, { passive: true });
+</script>`,
+        '/page2': '<!DOCTYPE html><h1 id="page2">two</h1>',
+    };
+    const server = http.createServer((request, response) => {
+        const pathname = new URL(request.url || '/', 'http://127.0.0.1').pathname;
+        const body = pages[pathname];
+        if (!body) {
+            response.writeHead(404);
+            response.end('not found');
+            return;
+        }
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        response.end(body);
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = server.address().port;
+    return { baseUrl: `http://127.0.0.1:${port}`, close: () => new Promise((resolve) => server.close(resolve)) };
+}
+
+function assertSmoke(condition, message) {
+    if (!condition) throw new Error(`chrome-smoke assertion failed: ${message}`);
+}
+
 async function exercise(browser, label) {
     const version = await browser.version();
     await sleep(200);
+    const fixture = await startFixtureServer();
     const page = await browser.newPage();
     page.setDefaultTimeout(20_000);
-    await page.setContent('<!DOCTYPE html><h1 id="ok">ok</h1>', { waitUntil: 'domcontentloaded' });
-    const text = await page.$eval('#ok', (el) => el.textContent);
-    console.log(`chrome smoke ok (${label}) version=${version} text=${text}`);
+    try {
+        await page.setContent('<!DOCTYPE html><h1 id="ok">ok</h1>', { waitUntil: 'domcontentloaded' });
+        const text = await page.$eval('#ok', (el) => el.textContent);
+        assertSmoke(text === 'ok', `setContent text: ${text}`);
+
+        await page.setViewport({ width: 640, height: 480, deviceScaleFactor: 1 });
+        const viewport = page.viewport();
+        const innerWidth = await page.evaluate(() => window.innerWidth);
+        assertSmoke(viewport.width === 640 && innerWidth === 640, `viewport width: ${viewport.width}/${innerWidth}`);
+
+        await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+        const dark = await page.evaluate(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+        assertSmoke(dark === true, 'prefers-color-scheme dark');
+
+        await page.evaluateOnNewDocument(() => {
+            window.__injected = 'yes';
+        });
+        const responses = [];
+        page.on('response', (response) => {
+            responses.push({ url: response.url(), status: response.status() });
+        });
+        await page.goto(`${fixture.baseUrl}/page1`, { waitUntil: 'load' });
+        await page.waitForSelector('#name');
+        assertSmoke(
+            await page.evaluate(() => window.__injected === 'yes'),
+            'evaluateOnNewDocument injection',
+        );
+        assertSmoke(
+            responses.some((entry) => entry.url.endsWith('/page1') && entry.status === 200),
+            `response event: ${JSON.stringify(responses)}`,
+        );
+
+        await page.focus('#name');
+        await page.keyboard.type('abc');
+        assertSmoke((await page.$eval('#name', (el) => el.value)) === 'abc', 'keyboard typing');
+
+        const selected = await page.select('#pick', 'b');
+        assertSmoke(selected.length === 1 && selected[0] === 'b', `select returned: ${JSON.stringify(selected)}`);
+        assertSmoke((await page.evaluate(() => window.__changed)) === 'b', 'select change event');
+
+        const rect = await page.$eval('#btn', (el) => {
+            const box = el.getBoundingClientRect();
+            return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+        });
+        await page.mouse.click(rect.x, rect.y);
+        const output = await page.$eval('#out', (el) => el.textContent);
+        assertSmoke(output === 'abc:b', `mouse click output: ${output}`);
+
+        await page.setViewport({ width: 640, height: 480, hasTouch: true });
+        await page.touchscreen.tap(rect.x, rect.y);
+        await sleep(50);
+        assertSmoke(await page.evaluate(() => window.__touched === true), 'touchscreen tap');
+
+        await page.goto(`${fixture.baseUrl}/page2`, { waitUntil: 'load' });
+        await page.waitForSelector('#page2');
+        await page.goBack({ waitUntil: 'load' });
+        await page.waitForSelector('#name');
+        console.log(`chrome smoke ok (${label}) version=${version} text=${text} facade=viewport,media,input,touch,history,response`);
+    } finally {
+        await page.close().catch(() => {});
+        await fixture.close();
+    }
 }
 
 function gha(kind, message) {
