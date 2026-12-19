@@ -6,6 +6,8 @@
 mathematics a heavy client-side feature. It is the default choice for most technical documentation, educational content,
 dashboards, and product UI that renders common TeX notation.
 
+Peer dependency: `katex` **v0.16+** (installed by the application; never bundled into the VMZ product closure).
+
 ## Why choose KaTeX
 
 KaTeX prioritizes speed and compact output. That makes it well suited to VMZ's SSR-first and progressive-interaction

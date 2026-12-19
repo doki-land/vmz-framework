@@ -37,19 +37,10 @@ export const REMOVED_THIRD_PARTY = [
 ];
 
 /**
- * Runtime third-party debt still awaiting removal. Each entry records its
- * package owner and the removal path; any name not listed here is rejected.
+ * Runtime third-party debt still awaiting removal. The product closure is
+ * currently zero-debt; adding a name here requires an owner and removal path.
  */
-export const ALLOWED_RUNTIME_DEBT = new Map([
-    [
-        'katex',
-        {
-            packages: ['@vmz/plugin-katex'],
-            owner: 'E:math-plugin',
-            removal: 'Move to peer-only external-engine adapter or bind an in-tree TeX engine',
-        },
-    ],
-]);
+export const ALLOWED_RUNTIME_DEBT = new Map();
 
 /**
  * External product engines that official adapter plugins may require through
@@ -71,7 +62,9 @@ export const INTEROP_PEERS = new Set([
 ]);
 
 /** Evaluates publishable package manifests; manifests are `{ dir, manifest }` records. */
-export function evaluateJsDependencies(manifests) {
+export function evaluateJsDependencies(manifests, options = {}) {
+    const allowedDebt = options.allowedDebt ?? ALLOWED_RUNTIME_DEBT;
+    const interopPeers = options.interopPeers ?? INTEROP_PEERS;
     const errors = [];
     const runtimeDebt = new Set();
     const peersUsed = new Set();
@@ -95,7 +88,7 @@ export function evaluateJsDependencies(manifests) {
                     errors.push(`${where}: cleared third-party dependency re-added: ${dep}`);
                     continue;
                 }
-                const debt = ALLOWED_RUNTIME_DEBT.get(dep);
+                const debt = allowedDebt.get(dep);
                 if (!debt) {
                     errors.push(`${where}: new third-party runtime dependency not in allowlist: ${dep}`);
                     continue;
@@ -116,7 +109,7 @@ export function evaluateJsDependencies(manifests) {
                 errors.push(`${name}: cleared third-party dependency declared as peer: ${dep}`);
                 continue;
             }
-            if (!INTEROP_PEERS.has(dep)) {
+            if (!interopPeers.has(dep)) {
                 errors.push(`${name}: peerDependency not in the interop allowlist: ${dep}`);
                 continue;
             }

@@ -46,17 +46,29 @@ test('cleared third-party libraries cannot be re-added as runtime dependencies',
     }
 });
 
-test('allowlisted debt is only accepted in its owning package', () => {
-    const allowed = evaluateJsDependencies([
-        pkg('@vmz/plugin-katex', {
-            dependencies: { katex: '0.18.4' },
-            peerDependencies: { katex: '>=0.16' },
-        }),
+test('the shipped product closure carries no runtime debt', () => {
+    const result = evaluateJsDependencies([
+        pkg('@vmz/plugin-katex', { dependencies: { katex: '0.18.4' } }),
     ]);
+    assert.equal(result.ok, false);
+    assert.match(result.errors[0], /new third-party runtime dependency not in allowlist: katex/);
+});
+
+test('an explicit debt allowlist only accepts its owning package', () => {
+    const allowedDebt = new Map([
+        ['katex', { packages: ['@vmz/plugin-katex'], owner: 'E:math-plugin', removal: 'peer-only' }],
+    ]);
+    const allowed = evaluateJsDependencies(
+        [pkg('@vmz/plugin-katex', { dependencies: { katex: '0.18.4' }, peerDependencies: { katex: '>=0.16' } })],
+        { allowedDebt },
+    );
     assert.equal(allowed.ok, true, JSON.stringify(allowed.errors));
     assert.deepEqual(allowed.runtimeDebt, ['katex']);
 
-    const misplaced = evaluateJsDependencies([pkg('@vmz/core', { optionalDependencies: { katex: '0.18.4' } })]);
+    const misplaced = evaluateJsDependencies(
+        [pkg('@vmz/core', { optionalDependencies: { katex: '0.18.4' } })],
+        { allowedDebt },
+    );
     assert.equal(misplaced.ok, false);
     assert.match(misplaced.errors[0], /debt owned by E:math-plugin/);
 });
