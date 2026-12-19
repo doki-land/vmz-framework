@@ -1,21 +1,38 @@
-//! 将模块内的 `import.meta.url` 重写为指定字符串字面量。
+//! 将模块内的 `import.meta.url` / `import.meta.dirname` / `import.meta.filename`
+//! 重写为指定字符串字面量。
 //!
 //! 配置预编译把 TypeScript 模块写入缓存目录；为了让
-//! `new URL('./data.json', import.meta.url)` 仍指向作者原始文件，把
-//! `import.meta.url` 改写为源码文件 URL 字面量。只匹配词法 token 序列，
-//! 字符串与注释中的同名文本不会被替换；模板字符串的 `${}` 表达式递归处理。
+//! `new URL('./data.json', import.meta.url)` 与 `import.meta.dirname` 仍指向作者原始文件，
+//! 把这些成员改写为源码文件路径字面量（旧 Node 缺少 `dirname`/`filename` 时也保持一致语义）。
+//! 只匹配词法 token 序列，字符串与注释中的同名文本不会被替换；
+//! 模板字符串的 `${}` 表达式递归处理。
 
 use data_text_core::{Lexer, NoLexerCache, SourceText};
 use data_text_typescript::{TypeScriptLanguage, TypeScriptLexer, TypeScriptTokenType as T};
 
 use super::erase::{find_template_expr_end, skip_template_literal};
 
-/// 用 `replacement` 的字符串字面量替换 `source` 中每一处 `import.meta.url`。
-pub fn rewrite_import_meta_url(source: &str, replacement: &str) -> Result<String, String> {
-    let literal = serde_json::to_string(replacement)
-        .map_err(|error| format!("import.meta.url 字面量编码失败: {error}"))?;
+/// 一个被改写的 `import.meta.<member>` 目标。
+pub struct ImportMetaField<'a> {
+    /// 成员名：`url` / `dirname` / `filename`。
+    pub member: &'a str,
+    /// 替换成的字符串值。
+    pub value: &'a str,
+}
+
+/// 按给定字段表改写源码中的 `import.meta.<member>` 表达式。
+pub fn rewrite_import_meta(source: &str, fields: &[ImportMetaField<'_>]) -> Result<String, String> {
+    if fields.is_empty() {
+        return Ok(source.to_string());
+    }
+    let mut literals = Vec::with_capacity(fields.len());
+    for field in fields {
+        let literal = serde_json::to_string(field.value)
+            .map_err(|error| format!("import.meta.{} 字面量编码失败: {error}", field.member))?;
+        literals.push((field.member, literal));
+    }
     let mut patches = Vec::new();
-    collect_patches(source, &literal, &mut patches)?;
+    collect_patches(source, &literals, &mut patches)?;
     patches.sort_by(|left, right| right.0.cmp(&left.0));
     let mut out = source.to_string();
     for (start, end, text) in patches {
@@ -26,9 +43,14 @@ pub fn rewrite_import_meta_url(source: &str, replacement: &str) -> Result<String
     Ok(out)
 }
 
+/// 仅改写 `import.meta.url`。
+pub fn rewrite_import_meta_url(source: &str, url: &str) -> Result<String, String> {
+    rewrite_import_meta(source, &[ImportMetaField { member: "url", value: url }])
+}
+
 fn collect_patches(
     source: &str,
-    literal: &str,
+    literals: &[(&str, String)],
     patches: &mut Vec<(usize, usize, String)>,
 ) -> Result<(), String> {
     let text = SourceText::new(source);
@@ -57,18 +79,24 @@ fn collect_patches(
             && &source[significant[index + 2].1..significant[index + 2].2] == "meta"
             && significant[index + 3].0 == T::Dot
             && significant[index + 4].0 == T::IdentifierName
-            && &source[significant[index + 4].1..significant[index + 4].2] == "url"
         {
-            patches.push((significant[index].1, significant[index + 4].2, literal.to_string()));
-            index += 5;
-            continue;
+            let member = &source[significant[index + 4].1..significant[index + 4].2];
+            if let Some((_, literal)) = literals.iter().find(|(name, _)| *name == member) {
+                patches.push((
+                    significant[index].1,
+                    significant[index + 4].2,
+                    literal.clone(),
+                ));
+                index += 5;
+                continue;
+            }
         }
         if significant[index].0 == T::TemplateString {
             collect_template_patches(
                 source,
                 significant[index].1,
                 significant[index].2,
-                literal,
+                literals,
                 patches,
             )?;
         }
@@ -81,7 +109,7 @@ fn collect_template_patches(
     source: &str,
     start: usize,
     end: usize,
-    literal: &str,
+    literals: &[(&str, String)],
     patches: &mut Vec<(usize, usize, String)>,
 ) -> Result<(), String> {
     let bytes = source.as_bytes();
@@ -100,7 +128,7 @@ fn collect_template_patches(
                     .get(expr_start..expr_end)
                     .ok_or_else(|| "模板表达式不是有效的 UTF-8 边界".to_string())?;
                 let mut inner = Vec::new();
-                collect_patches(slice, literal, &mut inner)?;
+                collect_patches(slice, literals, &mut inner)?;
                 for (from, to, text) in inner {
                     patches.push((expr_start + from, expr_start + to, text));
                 }
@@ -115,7 +143,7 @@ fn collect_template_patches(
 
 #[cfg(test)]
 mod tests {
-    use super::rewrite_import_meta_url;
+    use super::{ImportMetaField, rewrite_import_meta, rewrite_import_meta_url};
 
     #[test]
     fn rewrites_code_occurrences_only() {
@@ -135,5 +163,21 @@ mod tests {
         let out = rewrite_import_meta_url(source, "file:///p/cfg.ts").unwrap();
         assert!(out.contains("`${\"file:///p/cfg.ts\"}/x`"), "{out}");
         assert!(out.contains("`import.meta.url`"), "{out}");
+    }
+
+    #[test]
+    fn rewrites_dirname_and_filename_but_not_unlisted_members() {
+        let source = "const d = import.meta.dirname;\nconst f = import.meta.filename;\nconst r = import.meta.resolve;\nexport { d, f, r };\n";
+        let out = rewrite_import_meta(
+            source,
+            &[
+                ImportMetaField { member: "dirname", value: "/proj" },
+                ImportMetaField { member: "filename", value: "/proj/vmz.config.ts" },
+            ],
+        )
+        .unwrap();
+        assert!(out.contains("const d = \"/proj\";"), "{out}");
+        assert!(out.contains("const f = \"/proj/vmz.config.ts\";"), "{out}");
+        assert!(out.contains("const r = import.meta.resolve;"), "{out}");
     }
 }

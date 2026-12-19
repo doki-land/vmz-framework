@@ -1592,14 +1592,27 @@ pub fn collect_module_specifiers(source: String) -> Result<Vec<String>> {
         .ok_or_else(|| Error::from_reason("collectModuleSpecifiers: module could not be parsed"))
 }
 
-/// Rewrite every `import.meta.url` expression to a literal URL string.
+/// Rewrite `import.meta.url` / `dirname` / `filename` to literal strings.
 ///
 /// Used by the config precompiler so a compiled module in the cache still
-/// resolves adjacent resources relative to its original source file.
+/// resolves adjacent resources relative to its original source file, and so
+/// older Node releases without `import.meta.dirname` / `filename` read the same values.
 #[napi]
-pub fn rewrite_import_meta_url(source: String, url: String) -> Result<String> {
-    vmz_generator::js::rewrite_import_meta_url(&source, &url)
-        .map_err(|e| Error::from_reason(format!("rewriteImportMetaUrl: {e}")))
+pub fn rewrite_import_meta(
+    source: String,
+    url: String,
+    dirname: Option<String>,
+    filename: Option<String>,
+) -> Result<String> {
+    let mut fields = vec![vmz_generator::js::ImportMetaField { member: "url", value: &url }];
+    if let Some(value) = dirname.as_deref() {
+        fields.push(vmz_generator::js::ImportMetaField { member: "dirname", value });
+    }
+    if let Some(value) = filename.as_deref() {
+        fields.push(vmz_generator::js::ImportMetaField { member: "filename", value });
+    }
+    vmz_generator::js::rewrite_import_meta(&source, &fields)
+        .map_err(|e| Error::from_reason(format!("rewriteImportMeta: {e}")))
 }
 
 /// Rewrite ESM module specifiers through the VMZ module rewrite path.

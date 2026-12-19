@@ -20,7 +20,7 @@ const CACHE_FORMAT = 'vmz-config-ts-v1';
 type TranspileFn = (source: string, filename: string, sourceMapPath?: string | null) => { code: string; map?: string | null };
 type CollectFn = (source: string) => string[];
 type RewriteFn = (source: string, rulesJson?: string) => string;
-type RewriteImportMetaFn = (source: string, url: string) => string;
+type RewriteImportMetaFn = (source: string, url: string, dirname?: string, filename?: string) => string;
 
 export interface ConfigCompilerNative {
     transpileTypeScript: TranspileFn;
@@ -43,7 +43,7 @@ export function pickConfigCompilerNative(native: NativeAddon = requireNativeAddo
     const transpile = native.transpileTypeScript;
     const collect = native.collectModuleSpecifiers;
     const rewrite = native.rewriteModuleSpecifiers;
-    const rewriteImportMeta = native.rewriteImportMetaUrl;
+    const rewriteImportMeta = native.rewriteImportMeta;
     if (
         typeof transpile !== 'function' ||
         typeof collect !== 'function' ||
@@ -51,14 +51,14 @@ export function pickConfigCompilerNative(native: NativeAddon = requireNativeAddo
         typeof rewriteImportMeta !== 'function'
     ) {
         throw new Error(
-            'vmz: native addon is missing the TypeScript config compiler entry points (transpileTypeScript/collectModuleSpecifiers/rewriteModuleSpecifiers/rewriteImportMetaUrl); rebuild the native addon',
+            'vmz: native addon is missing the TypeScript config compiler entry points (transpileTypeScript/collectModuleSpecifiers/rewriteModuleSpecifiers/rewriteImportMeta); rebuild the native addon',
         );
     }
     return {
         transpileTypeScript: transpile as TranspileFn,
         collectModuleSpecifiers: collect as CollectFn,
         rewriteModuleSpecifiers: rewrite as RewriteFn,
-        rewriteImportMetaUrl: rewriteImportMeta as RewriteImportMetaFn,
+        rewriteImportMeta: rewriteImportMeta as RewriteImportMetaFn,
     };
 }
 
@@ -162,9 +162,9 @@ function planGraph(project: string, entryAbs: string, native: ConfigCompilerNati
         // still point at the author's source file, not the cache directory.
         let sourcePinned: string;
         try {
-            sourcePinned = native.rewriteImportMetaUrl(code, pathToFileURL(abs).href);
+            sourcePinned = native.rewriteImportMeta(code, pathToFileURL(abs).href, path.dirname(abs), abs);
         } catch (err) {
-            throw new Error(`vmz: failed to pin import.meta.url in ${rel}: ${err instanceof Error ? err.message : String(err)}`);
+            throw new Error(`vmz: failed to pin import.meta fields in ${rel}: ${err instanceof Error ? err.message : String(err)}`);
         }
         let specifiers: string[];
         try {

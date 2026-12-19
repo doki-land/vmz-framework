@@ -32,7 +32,7 @@ pub use helpers::{
     is_html_attr, looks_like_ternary, parse_this_method_call_arrow, sanitize_interp,
     single_field_binding_target, split_ternary_parts, wrap_event_handler_body,
 };
-pub use import_meta::rewrite_import_meta_url;
+pub use import_meta::{ImportMetaField, rewrite_import_meta, rewrite_import_meta_url};
 pub use locale::{
     LocaleExport, LocaleTypedExport, LocaleTypedParam, emit_locale_runtime_module,
     emit_locale_typed_module,

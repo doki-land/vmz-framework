@@ -39,8 +39,11 @@ const stubNative: ConfigCompilerNative = {
         }
         return out;
     },
-    rewriteImportMetaUrl(source, url) {
-        return source.split('import.meta.url').join(JSON.stringify(url));
+    rewriteImportMeta(source, url, dirname, filename) {
+        let out = source.split('import.meta.url').join(JSON.stringify(url));
+        if (dirname) out = out.split('import.meta.dirname').join(JSON.stringify(dirname));
+        if (filename) out = out.split('import.meta.filename').join(JSON.stringify(filename));
+        return out;
     },
 };
 
@@ -62,9 +65,11 @@ test('compiles a TS config graph into mirrored ESM and imports cleanly', async (
         'vmz.config.ts': [
             "import type { Foo } from './types.js';",
             "import { readFileSync } from 'node:fs';",
+            "import path from 'node:path';",
             "import { helper, label } from './plugins/helper.ts';",
             "const data = JSON.parse(readFileSync(new URL('./config-data.json', import.meta.url), 'utf8'));",
-            'export default { value: helper(41), name: label(), adjacent: data.id };',
+            "const viaDir = JSON.parse(readFileSync(path.join(import.meta.dirname, 'config-data.json'), 'utf8'));",
+            'export default { value: helper(41), name: label(), adjacent: data.id, dirname: viaDir.id };',
             '',
         ].join('\n'),
     });
@@ -74,7 +79,7 @@ test('compiles a TS config graph into mirrored ESM and imports cleanly', async (
         assert.ok(href.endsWith('/vmz.config.mjs'), href);
         assert.ok(href.includes('/node_modules/.cache/vmz-config/'), href);
         const mod = await import(href);
-        assert.deepEqual(mod.default, { value: 42, name: 'cfg', adjacent: 'adjacent' });
+        assert.deepEqual(mod.default, { value: 42, name: 'cfg', adjacent: 'adjacent', dirname: 'adjacent' });
 
         // Stable content key → same compiled directory on repeat.
         assert.equal(prepareHostModuleHref(project, entry, stubNative), href);
