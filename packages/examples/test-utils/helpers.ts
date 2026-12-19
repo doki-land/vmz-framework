@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseHTML } from 'linkedom';
+import { createSsrDocument, createSsrWindow } from '@vmz/core/ssr-dom';
 
 const packagesRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -87,10 +87,17 @@ export function installServerResolver(setServerModuleResolver: (fn: (id: string)
 }
 
 export function installDocument(html: string) {
-    const { document, window } = parseHTML(html);
+    const document = createSsrDocument();
+    const bodyMatch = /<body[^>]*>([\s\S]*?)<\/body>/i.exec(html);
+    document.body.innerHTML = bodyMatch ? bodyMatch[1]! : html;
+    const window = createSsrWindow(document);
     (globalThis as any).document = document;
     (globalThis as any).window = window;
-    (globalThis as any).HTMLElement = (window as any).HTMLElement;
+    (globalThis as any).HTMLElement = window.HTMLElement;
+    (globalThis as any).Node = window.Node;
+    (globalThis as any).DocumentFragment = window.DocumentFragment;
+    (globalThis as any).Text = window.Text;
+    (globalThis as any).Comment = window.Comment;
     return { document, window, app: document.getElementById('app') };
 }
 

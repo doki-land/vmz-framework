@@ -8,6 +8,6 @@
         "./helpers": "./helpers.ts"
     },
     "dependencies": {
-        "linkedom": "^0.18.13"
+        "@vmz/core": "workspace:*"
     }
 }
