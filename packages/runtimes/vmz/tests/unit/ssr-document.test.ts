@@ -99,6 +99,7 @@ describe('SSR document', () => {
             '<section id="s"><ul class="list"><li class="row active">x</li><li class="row">y</li></ul><a href="/p">p</a></section>';
         expect(document.querySelector('#s .row.active').textContent).toBe('x');
         expect(document.querySelectorAll('ul > li.row').length).toBe(2);
+        expect(document.querySelectorAll('*').length).toBeGreaterThanOrEqual(6);
         expect(document.querySelector('a[href^="/"]').textContent).toBe('p');
         expect(document.getElementById('s').classList.contains('missing')).toBe(false);
         expect(document.querySelector('li.row').closest('ul').className).toBe('list');

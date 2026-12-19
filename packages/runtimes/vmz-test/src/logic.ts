@@ -1,35 +1,28 @@
 /**
- * Logic-mode host — headless document (linkedom), same Direct __vmzCreate as production.
+ * Logic-mode host — headless in-tree SSR document, same Direct __vmzCreate as production.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createRequire } from 'node:module';
 import { createRenderHost } from '@vmz/core/render-host';
+import { createSsrDocument, createSsrWindow } from '@vmz/core/ssr-dom';
 import { resolveChunkArtifacts } from './compile.js';
 
-const require = createRequire(import.meta.url);
-
-function loadLinkedom(): { parseHTML: (html: string) => { window: any } } {
-    try {
-        return require('linkedom');
-    } catch {
-        throw new Error('linkedom not found (add dependency on @vmz/test)');
-    }
-}
-
 export function installHeadlessDocument(): Document {
-    const { parseHTML } = loadLinkedom();
-    const { window } = parseHTML('<!DOCTYPE html><html><body><div id="app"></div></body></html>');
+    const document = createSsrDocument();
+    const window = createSsrWindow(document);
+    const app = document.createElement('div');
+    app.setAttribute('id', 'app');
+    document.body.appendChild(app);
     (globalThis as any).window = window;
-    (globalThis as any).document = window.document;
+    (globalThis as any).document = document;
     (globalThis as any).HTMLElement = window.HTMLElement;
     (globalThis as any).Node = window.Node;
     (globalThis as any).DocumentFragment = window.DocumentFragment;
     (globalThis as any).Text = window.Text;
     (globalThis as any).Comment = window.Comment;
-    return window.document;
+    return document;
 }
 
 export type LogicHost = {

@@ -59,6 +59,10 @@
         "./position-context": {
             "types": "./dist/browser/position-context.d.ts",
             "default": "./dist/browser/position-context.js"
+        },
+        "./ssr-dom": {
+            "types": "./dist/ssr/ssr-dom.d.ts",
+            "default": "./dist/ssr/ssr-dom.js"
         }
     },
     "files": [

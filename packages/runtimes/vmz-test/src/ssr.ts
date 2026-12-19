@@ -1,6 +1,6 @@
 /**
  * SSR / hydrate / stream host for `vmz test --mode ssr` .
- * Same Direct schedule as production via linkedom + renderToString / renderToStream / hydrate.
+ * Same Direct schedule as production via the in-tree SSR document + renderToString / renderToStream / hydrate.
  */
 
 import path from 'node:path';

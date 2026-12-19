@@ -253,11 +253,35 @@ class MiniNode {
     }
 
     dispatchEvent(event: any): boolean {
-        const type = event && event.type;
-        if (type && this._listeners) {
-            for (const listener of this._listeners.get(type) || []) listener.call(this, event);
+        const actual = event || { type: '' };
+        if (actual.target === undefined || actual.target === null) actual.target = this;
+        if (typeof actual.stopPropagation !== 'function') {
+            actual.stopPropagation = function stopPropagation(this: any) {
+                this._stopped = true;
+            };
         }
-        return true;
+        if (typeof actual.preventDefault !== 'function') {
+            actual.preventDefault = function preventDefault(this: any) {
+                this.defaultPrevented = true;
+            };
+        }
+        const bubbles = actual.bubbles !== false;
+        let current: any = this;
+        while (current) {
+            actual.currentTarget = current;
+            if (current._listeners) {
+                for (const listener of [...(current._listeners.get(actual.type) || [])]) {
+                    listener.call(current, actual);
+                }
+            }
+            if (typeof current['on' + actual.type] === 'function') {
+                current['on' + actual.type].call(current, actual);
+            }
+            if (!bubbles || actual._stopped) break;
+            current = current.parentNode;
+        }
+        actual.currentTarget = null;
+        return actual.defaultPrevented !== true;
     }
 
     cloneNode(_deep = false): any {
@@ -870,6 +894,22 @@ class MiniElement extends MiniNode {
         this.textContent = value;
     }
 
+    click(): void {
+        this.dispatchEvent({ type: 'click', bubbles: true });
+    }
+
+    focus(): void {
+        /* headless SSR DOM has no focus state */
+    }
+
+    blur(): void {
+        /* headless SSR DOM has no focus state */
+    }
+
+    scrollIntoView(): void {
+        /* headless SSR DOM has no layout */
+    }
+
     matches(selector: string): boolean {
         return matchesSelectorList(this, selector);
     }
@@ -1164,7 +1204,7 @@ function parseCompound(raw: string): CompoundSelector | null {
     while (index < text.length) {
         const char = text[index];
         if (char === '*') {
-            compound.tag = null;
+            compound.tag = '*';
             index++;
         } else if (char === '#') {
             index++;
@@ -1277,7 +1317,7 @@ function parseSelectorList(selector: string): ComplexSelector[] {
 
 function matchCompound(element: any, compound: CompoundSelector): boolean {
     if (element.nodeType !== ELEMENT_NODE) return false;
-    if (compound.tag && element.localName.toLowerCase() !== compound.tag) return false;
+    if (compound.tag && compound.tag !== '*' && element.localName.toLowerCase() !== compound.tag) return false;
     if (compound.id !== null && element.getAttribute('id') !== compound.id) return false;
     for (const className of compound.classes) {
         if (!element.classList.contains(className)) return false;
@@ -1515,6 +1555,35 @@ function relinkOwnerDocument(node: any, ownerDocument: any): void {
 /** Creates a fresh detached SSR document with `<html><head/><body/></html>`. */
 export function createSsrDocument(): any {
     return new MiniDocument();
+}
+
+/**
+ * Minimal `window`-shaped host bound to `document` for headless test hosts.
+ * It deliberately exposes no browser `location`/layout so host code that reads
+ * `typeof window` still sees a headless DOM environment.
+ */
+export function createSsrWindow(document: any): any {
+    const window: any = {
+        document,
+        HTMLElement: MiniElement,
+        Element: MiniElement,
+        Node: MiniNode,
+        DocumentFragment: MiniDocumentFragment,
+        Text: MiniTextNode,
+        Comment: MiniCommentNode,
+        Document: MiniDocument,
+        setTimeout: (...args: any[]) => (globalThis as any).setTimeout?.(...args),
+        clearTimeout: (...args: any[]) => (globalThis as any).clearTimeout?.(...args),
+        queueMicrotask: (callback: Function) => (globalThis as any).queueMicrotask?.(callback),
+        addEventListener() {},
+        removeEventListener() {},
+        dispatchEvent() {
+            return true;
+        },
+    };
+    window.window = window;
+    window.self = window;
+    return window;
 }
 
 /** Exposed for callers that need the namespace constants when building foreign nodes. */

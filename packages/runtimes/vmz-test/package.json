@@ -34,7 +34,6 @@
     "dependencies": {
         "@vmz/core": "workspace:*",
         "@vmz/protocol": "workspace:*",
-        "linkedom": "^0.18.13",
         "puppeteer-core": "^24.11.2"
     },
     "engines": {
