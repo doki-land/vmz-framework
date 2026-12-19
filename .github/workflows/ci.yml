@@ -81,6 +81,9 @@ jobs:
         # local path, which is the only symptom of a stray `[patch]` override.
         run: pnpm check:overlay -- --expect-no-overlay
 
+      - name: Verify third-party dependency allowlist
+        run: node scripts/ci/verify-rust-deps.mjs
+
       - name: Cache glibc sysroot Cargo home
         uses: actions/cache@v4
         with:
