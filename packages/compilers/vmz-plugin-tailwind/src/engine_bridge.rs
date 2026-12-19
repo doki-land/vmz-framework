@@ -1,7 +1,7 @@
-//! Bridge to `tailwind-rs` (git `dev`): Canonical Style Module + reference CSS.
+//! Bridge to Boost `compiler.style::tailwind`: Canonical Style Module + reference CSS.
 
 use serde::{Deserialize, Serialize};
-use tailwind::{
+use compiler_style::tailwind::{
     CandidateInput, CompileRequest, CompileResponse, Engine, EngineOptions, SourceRef, ThemeInput,
 };
 use crate::css_serialize::serialize_module;
@@ -71,9 +71,9 @@ pub fn map_engine_diagnostics(
     for d in &lowering.response.diagnostics {
         let span = d.candidate_key.as_ref().and_then(|key| span_for_token(collection, key));
         let severity = match d.severity {
-            tailwind::Severity::Error => Severity::Error,
-            tailwind::Severity::Warning => Severity::Warning,
-            tailwind::Severity::Info => Severity::Advice,
+            compiler_style::tailwind::Severity::Error => Severity::Error,
+            compiler_style::tailwind::Severity::Warning => Severity::Warning,
+            compiler_style::tailwind::Severity::Info => Severity::Advice,
         };
         let mut diag = ReportedDiagnostic::with_severity(
             collection.path.clone(),

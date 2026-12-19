@@ -5,12 +5,11 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 rust-version.workspace = true
-description = "VMZ TW style plugin: style:tw / designs → tailwind-rs → CSS (compiler-side)"
+description = "VMZ TW style plugin: style:tw / designs → Boost compiler.style → CSS (compiler-side)"
 publish = false
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 vmz-compiler.workspace = true
-# Neutral TW engine from tailwind-rs `dev` (not a path checkout).
-tailwind.workspace = true
+compiler-style.workspace = true

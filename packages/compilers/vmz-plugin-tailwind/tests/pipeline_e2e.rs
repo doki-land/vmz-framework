@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use compiler_style::tailwind::CssValue;
 use vmz_plugin_tailwind::{PipelineOptions, run_pipeline_source};
 
 fn fixture_root() -> PathBuf {
@@ -52,7 +53,7 @@ fn full_pipeline_collect_theme_engine_css() {
     let module = &result.lowering.response.module;
     let has_2rem = module.rules.iter().any(|r| {
         r.declarations.iter().any(|d| match &d.value {
-            tailwind::CssValue::Length(l) => l.css.contains("2rem"),
+            CssValue::Length(l) => l.css.contains("2rem"),
             _ => false,
         })
     }) || css.contains("2rem");

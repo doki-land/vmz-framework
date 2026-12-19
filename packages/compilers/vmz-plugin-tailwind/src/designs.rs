@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tailwind::{ColorValue, LengthValue, ThemeEntry, ThemeInput, ThemeKey, ThemeValue};
+use compiler_style::tailwind::{ColorValue, LengthValue, ThemeEntry, ThemeInput, ThemeKey, ThemeValue};
 
 /// What the experimental adapter saw under a project's `designs/` directory.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

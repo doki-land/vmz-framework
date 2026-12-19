@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use tailwind::ThemeInput;
+use compiler_style::tailwind::ThemeInput;
 use vmz_compiler::ReportedDiagnostic;
 
 use crate::collect::{TwCollection, collect_from_vmz};

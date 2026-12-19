@@ -1,4 +1,4 @@
-//! VMZ TW style plugin: `style:tw` / `@tailwind` → `tailwind-rs` → CSS.
+//! VMZ TW style plugin: `style:tw` / `@tailwind` → Boost `compiler.style` → CSS.
 //!
 //! Compiler-side style plugin (not an ecosystem `@vmz/plugin-*`). Linked into the
 //! single `vmz` binary via [`default_tw_compiler`].

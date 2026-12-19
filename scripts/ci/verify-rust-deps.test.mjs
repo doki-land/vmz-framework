@@ -102,7 +102,7 @@ test('Boost git dependency without a fixed rev is rejected', () => {
 });
 
 test('cleared third-party dependencies cannot be re-added directly', () => {
-    for (const name of ['editorconfig', 'json5', 'resvg', 'sasso', 'sha2', 'tailwind-css', 'thiserror', 'clap', 'tokio', 'yaml_serde']) {
+    for (const name of ['editorconfig', 'json5', 'resvg', 'sasso', 'sha2', 'tailwind', 'tailwind-css', 'thiserror', 'clap', 'tokio', 'yaml_serde']) {
         const metadata = baseMetadata({ memberDeps: [dep(name, { source: REGISTRY })] });
         const result = evaluate(metadata);
         assert.equal(result.ok, false, name);

@@ -68,7 +68,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu",
-        "D1:styles",
         "E:binding"
       ]
     },
@@ -129,39 +128,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
-      ]
-    },
-    "crossbeam-deque": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.8.8"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
-    "crossbeam-epoch": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.9.21"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
-    "crossbeam-utils": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.8.23"
-      ],
-      "owners": [
-        "D1:styles"
       ]
     },
     "crypto-common": {
@@ -322,17 +288,6 @@
       ],
       "owners": [
         "D2:data-protocol"
-      ]
-    },
-    "either": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.19.0"
-      ],
-      "owners": [
-        "D1:styles"
       ]
     },
     "fluent": {
@@ -785,28 +740,6 @@
         "E:binding"
       ]
     },
-    "miette": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "7.6.0"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
-    "miette-derive": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "7.6.0"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
     "ml-kem": {
       "sources": [
         "crates.io"
@@ -1060,7 +993,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu",
-        "D1:styles",
         "D2:data-protocol",
         "E:binding"
       ]
@@ -1075,7 +1007,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu",
-        "D1:styles",
         "D2:data-protocol",
         "E:binding"
       ]
@@ -1115,28 +1046,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
-      ]
-    },
-    "rayon": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.12.0"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
-    "rayon-core": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.13.0"
-      ],
-      "owners": [
-        "D1:styles"
       ]
     },
     "ref-cast": {
@@ -1240,7 +1149,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu",
-        "D1:styles",
         "D2:data-protocol"
       ]
     },
@@ -1254,7 +1162,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu",
-        "D1:styles",
         "D2:data-protocol"
       ]
     },
@@ -1268,7 +1175,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu",
-        "D1:styles",
         "D2:data-protocol"
       ]
     },
@@ -1444,7 +1350,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu",
-        "D1:styles",
         "D2:data-protocol",
         "E:binding"
       ]
@@ -1461,61 +1366,6 @@
         "C2:iris-vos-dejavu"
       ]
     },
-    "tailwind": {
-      "sources": [
-        "https://github.com/oovm/tailwind-rs"
-      ],
-      "versions": [
-        "0.1.0"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
-    "tailwind-ast": {
-      "sources": [
-        "https://github.com/oovm/tailwind-rs"
-      ],
-      "versions": [
-        "0.1.0"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
-    "tailwind-parser": {
-      "sources": [
-        "https://github.com/oovm/tailwind-rs"
-      ],
-      "versions": [
-        "0.1.0"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
-    "tailwind-resolve": {
-      "sources": [
-        "https://github.com/oovm/tailwind-rs"
-      ],
-      "versions": [
-        "0.1.0"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
-    "tailwind-types": {
-      "sources": [
-        "https://github.com/oovm/tailwind-rs"
-      ],
-      "versions": [
-        "0.1.0"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
     "thiserror": {
       "sources": [
         "crates.io"
@@ -1526,8 +1376,7 @@
       ],
       "owners": [
         "C1:boost-upgrade",
-        "C2:iris-vos-dejavu",
-        "D1:styles"
+        "C2:iris-vos-dejavu"
       ]
     },
     "thiserror-impl": {
@@ -1540,8 +1389,7 @@
       ],
       "owners": [
         "C1:boost-upgrade",
-        "C2:iris-vos-dejavu",
-        "D1:styles"
+        "C2:iris-vos-dejavu"
       ]
     },
     "tinystr": {
@@ -1645,7 +1493,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu",
-        "D1:styles",
         "D2:data-protocol",
         "E:binding"
       ]
@@ -1670,17 +1517,6 @@
       ],
       "owners": [
         "E:binding"
-      ]
-    },
-    "unicode-width": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.1.14"
-      ],
-      "owners": [
-        "D1:styles"
       ]
     },
     "url": {

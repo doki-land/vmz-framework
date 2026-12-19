@@ -157,11 +157,10 @@ export const ALLOWED_THIRD_PARTY = new Set([
     'schemars',
     'serde',
     'serde_json',
-    'tailwind',
 ]);
 
 /** Deps already cleared by this branch: re-adding them directly must fail. */
-export const REMOVED_THIRD_PARTY = ['clap', 'editorconfig', 'json5', 'resvg', 'sasso', 'sha2', 'tailwind-css', 'thiserror', 'tokio', 'yaml_serde'];
+export const REMOVED_THIRD_PARTY = ['clap', 'editorconfig', 'json5', 'resvg', 'sasso', 'sha2', 'tailwind', 'tailwind-css', 'thiserror', 'tokio', 'yaml_serde'];
 
 /** Debt owners attached to baseline entries by entry group. */
 export const DEBT_OWNER_BY_GROUP = {
