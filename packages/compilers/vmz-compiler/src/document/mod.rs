@@ -168,11 +168,11 @@ pub fn load_document_route_plan_from_source(
 
 fn decode_author_config(source: &str, file_name: &str) -> Result<Value, String> {
     if file_name.ends_with(".json5") || file_name.ends_with(".json") {
-        return json5::from_str(source).map_err(|e| format!("documents config parse failed: {e}"));
+        return vmz_generator::json5::parse(source).map_err(|e| format!("documents config parse failed: {e}"));
     }
     if file_name.ends_with(".ts") || file_name.ends_with(".js") {
         let jsonish = coerce_declaration_export_default(source)?;
-        return json5::from_str(&jsonish)
+        return vmz_generator::json5::parse(&jsonish)
             .map_err(|e| format!("documents declaration parse failed: {e}"));
     }
     Err(format!("unsupported documents config filename: {file_name}"))

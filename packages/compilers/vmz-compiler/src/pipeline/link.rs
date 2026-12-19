@@ -93,7 +93,7 @@ pub fn parse_route_contract(block: &DataBlock) -> Result<RouteContractData, Stri
             ));
         }
         let value: serde_json::Value =
-            json5::from_str(body).map_err(|e| format!("invalid `<router>` JSON5: {e}"))?;
+            vmz_generator::json5::parse(body).map_err(|e| format!("invalid `<router>` JSON5: {e}"))?;
         let Some(obj) = value.as_object() else {
             return Err("`<router>` must be a JSON5 object".into());
         };

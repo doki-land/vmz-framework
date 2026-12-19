@@ -21,7 +21,7 @@ pub enum GeneratorError {
     Json(serde_json::Error),
 
     /// JSON5 encode/decode.
-    Json5(json5::Error),
+    Json5(crate::json5::Json5Error),
 
     /// Language / CSS parse or print failure.
     Msg(String),
@@ -61,8 +61,8 @@ impl From<serde_json::Error> for GeneratorError {
     }
 }
 
-impl From<json5::Error> for GeneratorError {
-    fn from(error: json5::Error) -> Self {
+impl From<crate::json5::Json5Error> for GeneratorError {
+    fn from(error: crate::json5::Json5Error) -> Self {
         Self::Json5(error)
     }
 }

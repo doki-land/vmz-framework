@@ -38,7 +38,7 @@ test('a new third-party dependency is rejected with package and source', () => {
 });
 
 test('cleared third-party dependencies cannot be re-added', () => {
-    for (const name of ['editorconfig', 'sha2', 'thiserror', 'clap', 'tokio', 'yaml_serde']) {
+    for (const name of ['editorconfig', 'json5', 'sha2', 'thiserror', 'clap', 'tokio', 'yaml_serde']) {
         const result = evaluateRustDependencies(metadataWith([{ name, source: REGISTRY }]));
         assert.equal(result.ok, false, name);
         assert.match(result.errors[0], new RegExp(`cleared third-party dependency re-added: ${name}`));

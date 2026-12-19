@@ -67,7 +67,7 @@ pub fn load_locale_plan(project_root: impl AsRef<Path>) -> LocalePlan {
 /// Parse author locale manifest source (JSON5 or JSON) into a [`LocalePlan`].
 pub fn load_locale_plan_from_source(source: &str, source_path: impl Into<String>) -> LocalePlan {
     let source_path = source_path.into();
-    let value: Value = match json5::from_str(source) {
+    let value: Value = match vmz_generator::json5::parse(source) {
         Ok(v) => v,
         Err(e) => {
             return LocalePlan {
@@ -115,7 +115,7 @@ pub fn load_locale_plan_from_source(source: &str, source_path: impl Into<String>
 /// Transitional adapter until MessageCatalog / RoutePlan services own those files.
 /// Not a public semantic API — TS must not use this to re-interpret locale policy.
 pub fn author_json5_to_canonical_json(source: &str) -> Result<String, String> {
-    let value: Value = json5::from_str(source).map_err(|e| format!("JSON5 parse error: {e}"))?;
+    let value: Value = vmz_generator::json5::parse(source).map_err(|e| format!("JSON5 parse error: {e}"))?;
     serde_json::to_string(&value).map_err(|e| format!("JSON serialize error: {e}"))
 }
 

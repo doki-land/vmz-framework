@@ -58,9 +58,9 @@ pub fn to_pretty_json<T: Serialize>(value: &T) -> Result<String> {
     Ok(serde_json::to_string_pretty(value)?)
 }
 
-/// JSON5 text (unquoted keys when legal; indented by the `json5` crate).
+/// JSON5 text (unquoted keys when legal; two-space indent).
 pub fn to_json5<T: Serialize>(value: &T) -> Result<String> {
-    Ok(json5::to_string(value)?)
+    Ok(crate::json5::to_string(value)?)
 }
 
 /// YAML text (sole YAML printer).
@@ -253,7 +253,7 @@ mod tests {
     fn json5_omits_quotes_on_simple_keys() {
         let s = to_json5(&sample()).unwrap();
         assert!(s.contains("foo:"), "{s}");
-        let v: Sample = json5::from_str(&s).unwrap();
+        let v: Sample = serde_json::from_value(crate::json5::parse(&s).unwrap()).unwrap();
         assert_eq!(v, sample());
     }
 

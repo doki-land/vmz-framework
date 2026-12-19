@@ -197,7 +197,7 @@ fn is_valid_application_id(id: &str) -> bool {
 fn load_applications_config(path: &Path) -> Result<ApplicationsConfig, ApplicationDiagnostic> {
     let text = fs::read_to_string(path)
         .map_err(|e| error(DIAG_INVALID_CONFIG, path, format!("read failed: {e}"), None))?;
-    let value: Value = json5::from_str(&text)
+    let value: Value = vmz_generator::json5::parse(&text)
         .map_err(|e| error(DIAG_INVALID_CONFIG, path, format!("JSON5 parse error: {e}"), None))?;
     parse_applications_config(value, path, &text)
 }

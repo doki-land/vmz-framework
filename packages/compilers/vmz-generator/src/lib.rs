@@ -11,6 +11,7 @@ pub mod core;
 pub mod css;
 pub mod js;
 pub mod json;
+pub mod json5;
 pub mod lang;
 pub mod markup;
 

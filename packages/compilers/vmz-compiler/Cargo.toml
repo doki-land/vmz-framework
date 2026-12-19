@@ -15,7 +15,6 @@ data-text-typescript.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
-json5.workspace = true
 boost-crypto.workspace = true
 vmz-debugger.workspace = true
 vmz-protocol.workspace = true
