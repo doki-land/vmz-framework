@@ -19,7 +19,12 @@
         { "src": "host/serve/constants.js", "out": "_vmz/host/serve/constants.js" },
         { "src": "host/serve/route-catalog.js", "out": "_vmz/host/serve/route-catalog.js" },
         { "src": "host/serve/state.js", "out": "_vmz/host/serve/state.js" },
-        { "src": "host/serve/paths.js", "out": "_vmz/host/serve/paths.js" }
+        { "src": "host/serve/paths.js", "out": "_vmz/host/serve/paths.js" },
+        { "src": "host/serve/hook-policies.js", "out": "_vmz/host/serve/hook-policies.js" },
+        { "src": "host/serve/module-hooks.js", "out": "_vmz/host/serve/module-hooks.js" },
+        { "src": "host/serve/legacy-loader.js", "out": "_vmz/host/serve/legacy-loader.js" },
+        { "src": "ssr/document-node.js", "out": "_vmz/ssr/document-node.js" },
+        { "src": "ssr/document.js", "out": "_vmz/ssr/document.js" }
     ],
     "launcherStub": {
         "out": "vmz-serve-host.mjs",
