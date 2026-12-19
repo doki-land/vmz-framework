@@ -81,63 +81,69 @@ try {
     const deployment = path.join(fixture, 'dist', 'web-ssr', 'vmz-deployment.json');
     if (!fs.existsSync(deployment)) fail(`build did not emit ${deployment}`);
 
-    const port = 4600 + Math.floor(Math.random() * 300);
-    const child = spawn(process.execPath, [CLI, 'serve', '.', '--port', String(port)], {
-        cwd: fixture,
-        env,
-        stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', (chunk) => {
-        stdout += String(chunk);
-    });
-    child.stderr.on('data', (chunk) => {
-        stderr += String(chunk);
-    });
-
-    let response = null;
-    try {
-        const deadline = Date.now() + 20_000;
-        while (Date.now() < deadline) {
-            if (child.exitCode !== null) break;
-            try {
-                const res = await fetch(`http://127.0.0.1:${port}/`);
-                const body = await res.text();
-                response = { status: res.status, body };
-                break;
-            } catch {
-                await new Promise((resolve) => setTimeout(resolve, 250));
+    async function waitForPage(args, label) {
+        const port = 4600 + Math.floor(Math.random() * 300);
+        const child = spawn(process.execPath, [CLI, ...args, '--port', String(port)], {
+            cwd: fixture,
+            env,
+            stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        let stdout = '';
+        let stderr = '';
+        child.stdout.on('data', (chunk) => {
+            stdout += String(chunk);
+        });
+        child.stderr.on('data', (chunk) => {
+            stderr += String(chunk);
+        });
+        try {
+            const deadline = Date.now() + 25_000;
+            while (Date.now() < deadline) {
+                if (child.exitCode !== null) break;
+                try {
+                    const res = await fetch(`http://127.0.0.1:${port}/`);
+                    const body = await res.text();
+                    if (res.status !== 200) fail(`${label} responded ${res.status}`);
+                    if (!body.includes('node compat smoke')) {
+                        fail(`${label} HTML missing page content: ${body.slice(0, 400)}`);
+                    }
+                    return;
+                } catch (error) {
+                    if (error instanceof Error && error.message.includes('missing page content')) throw error;
+                    await new Promise((resolve) => setTimeout(resolve, 250));
+                }
             }
-        }
-        if (!response) fail(`serve did not answer on ${port}\nstdout:\n${stdout.slice(-1500)}\nstderr:\n${stderr.slice(-1500)}`);
-        if (response.status !== 200) fail(`serve responded ${response.status}`);
-        if (!response.body.includes('node compat smoke')) fail(`SSR HTML missing page content: ${response.body.slice(0, 400)}`);
-    } finally {
-        if (child.exitCode === null) {
-            try {
-                child.kill();
-            } catch {
-                /* already gone */
-            }
-            await new Promise((resolve) => setTimeout(resolve, 200));
+            fail(`${label} did not answer on ${port}\nstdout:\n${stdout.slice(-1500)}\nstderr:\n${stderr.slice(-1500)}`);
+        } finally {
             if (child.exitCode === null) {
                 try {
-                    child.kill('SIGKILL');
+                    child.kill();
                 } catch {
                     /* already gone */
                 }
+                await new Promise((resolve) => setTimeout(resolve, 200));
+                if (child.exitCode === null) {
+                    try {
+                        child.kill('SIGKILL');
+                    } catch {
+                        /* already gone */
+                    }
+                }
             }
-        }
-        // Best-effort cleanup; Windows can briefly hold handles after kill.
-        try {
-            fs.rmSync(fixture, { recursive: true, force: true });
-        } catch {
-            /* temp dir cleanup is not a gate */
         }
     }
 
-    console.log(`node-compat-smoke PASS: node ${process.versions.node} build + serve SSR`);
+    await waitForPage(['serve', '.'], 'serve');
+    await waitForPage(['dev', '.'], 'dev');
+
+    // Best-effort cleanup; Windows can briefly hold handles after kill.
+    try {
+        fs.rmSync(fixture, { recursive: true, force: true });
+    } catch {
+        /* temp dir cleanup is not a gate */
+    }
+
+    console.log(`node-compat-smoke PASS: node ${process.versions.node} build + serve SSR + dev`);
 } catch (error) {
     try {
         fs.rmSync(fixture, { recursive: true, force: true });
