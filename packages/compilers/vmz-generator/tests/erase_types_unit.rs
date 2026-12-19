@@ -127,10 +127,11 @@ fn erases_keyword_named_parameter_and_return_types() {
 }
 
 #[test]
-fn rejects_enums_and_namespaces() {
+fn rejects_enums_and_namespaces_and_erases_ambient_declarations() {
     assert!(erase_types("enum Color {\n  Red,\n}\n").is_err());
     assert!(erase_types("namespace App {\n  export const x = 1;\n}\n").is_err());
-    assert!(erase_types("declare module 'vmz:http' {\n}\n").is_err());
+    let ambient = erase_types("declare module 'vmz:http' {\n}\n").unwrap();
+    assert!(!ambient.contains("declare"), "{ambient}");
 }
 
 #[test]
