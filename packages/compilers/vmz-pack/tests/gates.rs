@@ -284,8 +284,9 @@ fn gate_emitted_files_match_manifest_and_pruned_modules_are_absent() {
     assert_eq!(tree.keys().collect::<Vec<_>>(), expected.iter().collect::<Vec<_>>());
 
     // manifest 与落盘互指：manifest 的 chunk 文件名集合与磁盘一致。
-    let manifest: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+    let manifest =
+        vmz_generator::json5::parse(&fs::read_to_string(out.join("manifest.json")).unwrap())
+            .unwrap();
     assert_eq!(manifest["version"], "v0");
     let manifest_files: BTreeSet<String> = manifest["chunks"]
         .as_array()

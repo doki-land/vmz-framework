@@ -147,9 +147,9 @@ fn source_map_shape_matches_chunk_contract() {
     let chunks = plan_chunks(&graph, &link_plan);
     let plan = plan_emit(&graph, &link_plan, &chunks, &options()).unwrap();
 
-    let manifest: serde_json::Value = serde_json::from_str(&plan.manifest_json).unwrap();
+    let manifest = vmz_generator::json5::parse(&plan.manifest_json).unwrap();
     for (index, artifact) in plan.artifacts.iter().enumerate() {
-        let map: serde_json::Value = serde_json::from_str(&artifact.source_map).unwrap();
+        let map = vmz_generator::json5::parse(&artifact.source_map).unwrap();
         assert_eq!(map["version"], 3, "{}", artifact.file_name);
         assert_eq!(map["file"], artifact.file_name.as_str());
         let sources: Vec<&str> =
@@ -164,7 +164,7 @@ fn source_map_shape_matches_chunk_contract() {
             artifact.code
         );
         assert_eq!(
-            manifest["chunks"][index]["sourceMap"],
+            manifest["chunks"][index]["source_map"],
             format!("{}.map", artifact.file_name).as_str()
         );
     }
@@ -254,7 +254,7 @@ fn source_map_line_mappings_decode_to_module_lines() {
     assert!(artifact.modules[0].ends_with("src/lib.js"));
     assert!(artifact.modules[1].ends_with("src/entry.js"));
 
-    let map: serde_json::Value = serde_json::from_str(&artifact.source_map).unwrap();
+    let map = vmz_generator::json5::parse(&artifact.source_map).unwrap();
     let decoded = decode_mappings(map["mappings"].as_str().unwrap());
     // 装配体 5 行有映射（函数 3 行 + VALUE 1 行 + entry 1 行），
     // 合成 export 行与注释行不产段。切片起点在 `export ` 关键字之后
@@ -316,7 +316,7 @@ fn minified_output_keeps_token_level_map_to_module_lines() {
     assert!(!artifact.code.contains("\n  const doubled"), "{}", artifact.code);
     assert!(artifact.code.contains("const doubled=n*2;"), "{}", artifact.code);
 
-    let map: serde_json::Value = serde_json::from_str(&artifact.source_map).unwrap();
+    let map = vmz_generator::json5::parse(&artifact.source_map).unwrap();
     let decoded = decode_mappings(map["mappings"].as_str().unwrap());
     let segment_at = |needle: &str| {
         let line = body_lines
@@ -2395,9 +2395,7 @@ fn same_chunk_reexport_of_expression_default_materializes_binding() {
     assert!(code.contains("export { __vmz_default_2 as answer }"), "{code}");
     // 行级映射：物化 const 所在生成行回指 lib.js 的 `export default` 行。
     let mappings = decode_mappings(
-        &serde_json::from_str::<serde_json::Value>(&artifact.source_map).unwrap()["mappings"]
-            .as_str()
-            .unwrap(),
+        vmz_generator::json5::parse(&artifact.source_map).unwrap()["mappings"].as_str().unwrap(),
     );
     let lib_index = artifact.modules.iter().position(|m| m.ends_with("src/lib.js")).unwrap() as u32;
     let synth_line =
@@ -2993,7 +2991,7 @@ fn write_emit_lands_files_and_manifest() {
     }
     let manifest_raw = fs::read_to_string(out.join("manifest.json")).unwrap();
     assert_eq!(manifest_raw, plan.manifest_json);
-    let manifest: serde_json::Value = serde_json::from_str(&manifest_raw).unwrap();
+    let manifest = vmz_generator::json5::parse(&manifest_raw).unwrap();
     assert_eq!(manifest["version"], "v0");
     assert_eq!(manifest["chunks"].as_array().unwrap().len(), 3);
     let entries = manifest["entries"].as_array().unwrap();
@@ -3439,7 +3437,7 @@ fn isolated_opaque_module_emits_whole_file() {
         .expect("module_isolated 诊断");
     assert!(diagnostic.message.contains("direct-eval"), "{}", diagnostic.message);
     // 整文件行级映射非空。
-    let map: serde_json::Value = serde_json::from_str(&isolated.source_map).unwrap();
+    let map = vmz_generator::json5::parse(&isolated.source_map).unwrap();
     assert!(!map["mappings"].as_str().unwrap().is_empty(), "{}", isolated.source_map);
 }
 

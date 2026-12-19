@@ -277,9 +277,9 @@ fn graph_change_invalidates_every_cached_chunk() {
             continue;
         }
         let text = fs::read_to_string(&path).unwrap();
-        let mut value: serde_json::Value = serde_json::from_str(&text).unwrap();
-        value["code"] = serde_json::Value::String("__CACHE_LEAK__\n".to_string());
-        fs::write(&path, serde_json::to_string(&value).unwrap()).unwrap();
+        let mut value = vmz_generator::json5::parse(&text).unwrap();
+        value["code"] = vmz_generator::json5::parse("\"__CACHE_LEAK__\\n\"").unwrap();
+        fs::write(&path, vmz_generator::json::to_json(&value).unwrap()).unwrap();
         poisoned += 1;
     }
     assert_eq!(poisoned, 3, "缓存条目数量");

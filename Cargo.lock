@@ -1256,7 +1256,7 @@ version = "0.3.16"
 dependencies = [
  "compiler-bundle",
  "data-text-typescript",
- "serde_json",
+ "vmz-generator",
  "vmz-text-frontend-adapter",
 ]
 
