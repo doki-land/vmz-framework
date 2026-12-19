@@ -65,135 +65,30 @@ pub fn to_json5<T: Serialize>(value: &T) -> Result<String> {
 
 /// YAML text (sole YAML printer).
 ///
-/// Deterministic safe subset over the JSON data model: mapping keys follow
-/// serde_json ordering, strings are emitted as double-quoted scalars (JSON
-/// escapes are valid YAML escapes), block nesting uses two spaces per level.
+/// Formatting is owned by Boost `data.text.yaml`; VMZ only projects its
+/// `serde_json::Value` data model into Boost's neutral data node.
 pub fn to_yaml<T: Serialize>(value: &T) -> Result<String> {
     let value = serde_json::to_value(value)?;
-    let mut out = String::new();
-    write_yaml_node(&value, 0, &mut out);
-    Ok(out)
+    Ok(data_text_yaml::emit::to_yaml_string(&yaml_node(&value)))
 }
 
-fn write_yaml_node(value: &Value, indent: usize, out: &mut String) {
+fn yaml_node(value: &Value) -> data_text_yaml::emit::DataNode {
+    use data_text_yaml::emit::DataNode;
     match value {
-        Value::Object(map) if !map.is_empty() => {
-            for (key, item) in map {
-                push_yaml_indent(out, indent);
-                out.push_str(&yaml_key(key));
-                out.push(':');
-                match item {
-                    Value::Object(inner) if !inner.is_empty() => {
-                        out.push('\n');
-                        write_yaml_node(item, indent + 2, out);
-                    }
-                    Value::Array(items) if !items.is_empty() => {
-                        out.push('\n');
-                        write_yaml_node(item, indent + 2, out);
-                    }
-                    _ => {
-                        out.push(' ');
-                        write_yaml_inline(item, out);
-                        out.push('\n');
-                    }
-                }
+        Value::Null => DataNode::Null,
+        Value::Bool(flag) => DataNode::Bool(*flag),
+        Value::Number(number) => {
+            if let Some(value) = number.as_i64() {
+                DataNode::Integer(value)
+            } else if let Some(value) = number.as_u64() {
+                DataNode::Unsigned(value)
+            } else {
+                DataNode::Float(number.as_f64().unwrap_or(0.0))
             }
         }
-        Value::Array(items) if !items.is_empty() => {
-            for item in items {
-                match item {
-                    Value::Object(map) if !map.is_empty() => {
-                        let mut first = true;
-                        for (key, inner_value) in map {
-                            if first {
-                                push_yaml_indent(out, indent);
-                                out.push_str("- ");
-                                first = false;
-                            } else {
-                                push_yaml_indent(out, indent + 2);
-                            }
-                            out.push_str(&yaml_key(key));
-                            out.push(':');
-                            match inner_value {
-                                Value::Object(inner) if !inner.is_empty() => {
-                                    out.push('\n');
-                                    write_yaml_node(inner_value, indent + 4, out);
-                                }
-                                Value::Array(inner) if !inner.is_empty() => {
-                                    out.push('\n');
-                                    write_yaml_node(inner_value, indent + 4, out);
-                                }
-                                _ => {
-                                    out.push(' ');
-                                    write_yaml_inline(inner_value, out);
-                                    out.push('\n');
-                                }
-                            }
-                        }
-                    }
-                    Value::Array(inner) if !inner.is_empty() => {
-                        push_yaml_indent(out, indent);
-                        out.push_str("-\n");
-                        write_yaml_node(item, indent + 2, out);
-                    }
-                    _ => {
-                        push_yaml_indent(out, indent);
-                        out.push_str("- ");
-                        write_yaml_inline(item, out);
-                        out.push('\n');
-                    }
-                }
-            }
-        }
-        _ => {
-            write_yaml_inline(value, out);
-            out.push('\n');
-        }
-    }
-}
-
-fn push_yaml_indent(out: &mut String, indent: usize) {
-    for _ in 0..indent {
-        out.push(' ');
-    }
-}
-
-fn yaml_key(key: &str) -> String {
-    let simple = !key.is_empty()
-        && key
-            .chars()
-            .enumerate()
-            .all(|(index, ch)| match index {
-                0 => ch.is_ascii_alphabetic() || ch == '_',
-                _ => ch.is_ascii_alphanumeric() || matches!(ch, '_' | '.' | '-'),
-            });
-    let reserved = matches!(
-        key.to_ascii_lowercase().as_str(),
-        "true" | "false" | "null" | "yes" | "no" | "on" | "off" | "~"
-    );
-    if simple && !reserved {
-        key.to_string()
-    } else {
-        serde_json::to_string(key).unwrap_or_else(|_| "\"\"".into())
-    }
-}
-
-fn write_yaml_inline(value: &Value, out: &mut String) {
-    match value {
-        Value::Null => out.push_str("null"),
-        Value::Bool(true) => out.push_str("true"),
-        Value::Bool(false) => out.push_str("false"),
-        Value::Number(number) => out.push_str(&number.to_string()),
-        Value::String(text) => {
-            out.push_str(&serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into()));
-        }
-        Value::Array(items) if items.is_empty() => out.push_str("[]"),
-        Value::Object(map) if map.is_empty() => out.push_str("{}"),
-        // 非空容器由 `write_yaml_node` 的块级路径处理，这里只作兜底。
-        _ => {
-            let nested = serde_json::to_string(value).unwrap_or_else(|_| "null".into());
-            out.push_str(&serde_json::to_string(&nested).unwrap_or_else(|_| "\"\"".into()));
-        }
+        Value::String(text) => DataNode::String(text.clone()),
+        Value::Array(items) => DataNode::Sequence(items.iter().map(yaml_node).collect()),
+        Value::Object(map) => DataNode::Mapping(map.iter().map(|(key, item)| (key.clone(), yaml_node(item))).collect()),
     }
 }
 
