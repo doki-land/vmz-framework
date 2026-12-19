@@ -60,11 +60,16 @@ async function startFixtureServer() {
         '/page1': `<!DOCTYPE html><h1 id="ok">ok</h1>
 <input id="name">
 <select id="pick"><option value="a">a</option><option value="b">b</option></select>
+<input id="file" type="file">
 <button id="btn">go</button>
 <div id="out"></div>
+<div id="filename"></div>
 <script>
 document.getElementById('pick').addEventListener('change', (event) => {
     window.__changed = event.target.value;
+});
+document.getElementById('file').addEventListener('change', (event) => {
+    document.getElementById('filename').textContent = event.target.files[0]?.name || '';
 });
 document.getElementById('btn').addEventListener('click', () => {
     document.getElementById('out').textContent =
@@ -133,12 +138,34 @@ async function exercise(browser, label) {
         );
 
         await page.focus('#name');
-        await page.keyboard.type('abc');
+        await page.keyboard.type('a');
+        await page.click('#name');
+        await page.keyboard.type('bc');
         assertSmoke((await page.$eval('#name', (el) => el.value)) === 'abc', 'keyboard typing');
 
         const selected = await page.select('#pick', 'b');
         assertSmoke(selected.length === 1 && selected[0] === 'b', `select returned: ${JSON.stringify(selected)}`);
         assertSmoke((await page.evaluate(() => window.__changed)) === 'b', 'select change event');
+
+        const fileInput = await page.$('#file');
+        assertSmoke(Boolean(fileInput), 'element handle query');
+        const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vmz-upload-'));
+        const uploadPath = path.join(uploadDir, 'sample.txt');
+        fs.writeFileSync(uploadPath, 'upload smoke');
+        try {
+            await fileInput.uploadFile(uploadPath);
+            await page.waitForFunction(
+                () => document.getElementById('filename')?.textContent === 'sample.txt',
+                { timeout: 5000 },
+            );
+        } finally {
+            try {
+                fs.rmSync(uploadDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+            } catch {
+                /* Chrome may still hold the file briefly on Windows; the temp dir is disposable */
+            }
+        }
+        assertSmoke(!(await page.$('#missing')), 'missing element handle query');
 
         const rect = await page.$eval('#btn', (el) => {
             const box = el.getBoundingClientRect();
@@ -152,6 +179,8 @@ async function exercise(browser, label) {
         await page.touchscreen.tap(rect.x, rect.y);
         await sleep(50);
         assertSmoke(await page.evaluate(() => window.__touched === true), 'touchscreen tap');
+        await page.setViewport({ width: 640, height: 480, hasTouch: false });
+        assertSmoke(page.viewport().hasTouch === false, 'touch disable');
 
         await page.goto(`${fixture.baseUrl}/page2`, { waitUntil: 'load' });
         await page.waitForSelector('#page2');
@@ -210,7 +239,11 @@ async function tryConnectRemote(label, extraArgs = []) {
             /* ignore */
         }
         await sleep(50);
-        fs.rmSync(dir, { recursive: true, force: true });
+        try {
+            fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+        } catch {
+            /* Chrome may still hold a profile file on Windows; the temp dir is disposable */
+        }
         if (exitCode != null && exitCode !== 0) {
             console.error(`chrome-smoke: ${label} chrome exit=${exitCode}`);
         }
@@ -235,7 +268,11 @@ async function tryLaunch(label, opts) {
         await exercise(browser, label);
     } finally {
         await browser.close().catch(() => {});
-        fs.rmSync(dir, { recursive: true, force: true });
+        try {
+            fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+        } catch {
+            /* Chrome may still hold a profile file on Windows; the temp dir is disposable */
+        }
     }
 }
 
