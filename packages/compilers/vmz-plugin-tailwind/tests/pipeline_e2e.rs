@@ -70,18 +70,9 @@ fn loads_engine_native_theme_entries() {
     let theme = load_theme_from_designs(&stub).expect("engine-native theme should load");
     assert_eq!(theme.entries.len(), 4, "entries={:?}", theme.entries);
     assert_eq!(theme.entries[0].key.path, ["colors", "action"]);
-    assert_eq!(
-        theme.entries[0].value,
-        ThemeValue::Color(ColorValue { css: "#3366ff".into() })
-    );
+    assert_eq!(theme.entries[0].value, ThemeValue::Color(ColorValue { css: "#3366ff".into() }));
     assert_eq!(theme.entries[1].key.path, ["spacing", "4"]);
-    assert_eq!(
-        theme.entries[1].value,
-        ThemeValue::Length(LengthValue { css: "2rem".into() })
-    );
-    assert_eq!(
-        theme.entries[2].value,
-        ThemeValue::Keyword("system-ui".into())
-    );
+    assert_eq!(theme.entries[1].value, ThemeValue::Length(LengthValue { css: "2rem".into() }));
+    assert_eq!(theme.entries[2].value, ThemeValue::Keyword("system-ui".into()));
     assert_eq!(theme.entries[3].value, ThemeValue::Number("0.25".into()));
 }

@@ -2,7 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use compiler_style::tailwind::{ColorValue, LengthValue, ThemeEntry, ThemeInput, ThemeKey, ThemeValue};
+use compiler_style::tailwind::{
+    ColorValue, LengthValue, ThemeEntry, ThemeInput, ThemeKey, ThemeValue,
+};
 
 /// What the experimental adapter saw under a project's `designs/` directory.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -95,8 +97,10 @@ pub fn load_theme_from_designs(stub: &DesignsStub) -> Result<ThemeInput, ThemeLo
         }
         let text = std::fs::read_to_string(path)
             .map_err(|source| ThemeLoadError::Io { path: path.clone(), source })?;
-        let value = data_text_json::json5::parse(&text)
-            .map_err(|source| ThemeLoadError::Json { path: path.clone(), source: source.to_string() })?;
+        let value = data_text_json::json5::parse(&text).map_err(|source| ThemeLoadError::Json {
+            path: path.clone(),
+            source: source.to_string(),
+        })?;
         if let Some(raw_entries) = value.get("entries").and_then(|v| v.as_array()) {
             let invalid_json = |source: String| ThemeLoadError::Json { path: path.clone(), source };
             for (index, entry) in raw_entries.iter().enumerate() {
@@ -104,22 +108,23 @@ pub fn load_theme_from_designs(stub: &DesignsStub) -> Result<ThemeInput, ThemeLo
                     .get("key")
                     .and_then(|v| v.get("path"))
                     .and_then(|v| v.as_array())
-                    .ok_or_else(|| invalid_json(format!("entries[{index}].key.path must be an array")))?;
+                    .ok_or_else(|| {
+                        invalid_json(format!("entries[{index}].key.path must be an array"))
+                    })?;
                 let mut parts = Vec::with_capacity(segments.len());
                 for segment in segments {
-                    let text = segment
-                        .as_str()
-                        .ok_or_else(|| invalid_json(format!("entries[{index}].key.path must contain strings")))?;
+                    let text = segment.as_str().ok_or_else(|| {
+                        invalid_json(format!("entries[{index}].key.path must contain strings"))
+                    })?;
                     parts.push(text.to_string());
                 }
-                let value_object = entry
-                    .get("value")
-                    .and_then(|v| v.as_object())
-                    .ok_or_else(|| invalid_json(format!("entries[{index}].value must be an object")))?;
-                let kind = value_object
-                    .get("kind")
-                    .and_then(|v| v.as_str())
-                    .ok_or_else(|| invalid_json(format!("entries[{index}].value.kind must be a string")))?;
+                let value_object =
+                    entry.get("value").and_then(|v| v.as_object()).ok_or_else(|| {
+                        invalid_json(format!("entries[{index}].value must be an object"))
+                    })?;
+                let kind = value_object.get("kind").and_then(|v| v.as_str()).ok_or_else(|| {
+                    invalid_json(format!("entries[{index}].value.kind must be a string"))
+                })?;
                 let data = value_object.get("data");
                 let theme_value = match kind {
                     "Color" => ThemeValue::Color(ColorValue {
@@ -128,7 +133,9 @@ pub fn load_theme_from_designs(stub: &DesignsStub) -> Result<ThemeInput, ThemeLo
                             .and_then(|v| v.as_str())
                             .map(str::to_string)
                             .ok_or_else(|| {
-                                invalid_json(format!("entries[{index}].value.data.css must be a string"))
+                                invalid_json(format!(
+                                    "entries[{index}].value.data.css must be a string"
+                                ))
                             })?,
                     }),
                     "Length" => ThemeValue::Length(LengthValue {
@@ -137,27 +144,25 @@ pub fn load_theme_from_designs(stub: &DesignsStub) -> Result<ThemeInput, ThemeLo
                             .and_then(|v| v.as_str())
                             .map(str::to_string)
                             .ok_or_else(|| {
-                                invalid_json(format!("entries[{index}].value.data.css must be a string"))
+                                invalid_json(format!(
+                                    "entries[{index}].value.data.css must be a string"
+                                ))
                             })?,
                     }),
                     "Keyword" => ThemeValue::Keyword(
-                        data.and_then(|v| v.as_str())
-                            .map(str::to_string)
-                            .ok_or_else(|| {
-                                invalid_json(format!("entries[{index}].value.data must be a string"))
-                            })?,
+                        data.and_then(|v| v.as_str()).map(str::to_string).ok_or_else(|| {
+                            invalid_json(format!("entries[{index}].value.data must be a string"))
+                        })?,
                     ),
                     "Number" => ThemeValue::Number(
-                        data.and_then(|v| v.as_str())
-                            .map(str::to_string)
-                            .ok_or_else(|| {
-                                invalid_json(format!("entries[{index}].value.data must be a string"))
-                            })?,
+                        data.and_then(|v| v.as_str()).map(str::to_string).ok_or_else(|| {
+                            invalid_json(format!("entries[{index}].value.data must be a string"))
+                        })?,
                     ),
                     other => {
                         return Err(invalid_json(format!(
                             "entries[{index}].value.kind unsupported: {other}"
-                        )))
+                        )));
                     }
                 };
                 entries.push(ThemeEntry { key: ThemeKey { path: parts }, value: theme_value });
@@ -177,7 +182,10 @@ pub fn load_theme_from_designs(stub: &DesignsStub) -> Result<ThemeInput, ThemeLo
                 let tv = if let Some(s) = raw.as_str() {
                     if s.starts_with('#') || s.starts_with("rgb") || s.starts_with("hsl") {
                         Some(ThemeValue::Color(ColorValue { css: s.to_string() }))
-                    } else if s.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '.' || c == '-')
+                    } else if s
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_digit() || c == '.' || c == '-')
                         || s.ends_with("rem")
                         || s.ends_with("px")
                         || s.ends_with('%')
