@@ -103,7 +103,7 @@ console.log('locale-none: build none fixture…');
 const builtNone = runVmz(['build', noneExample]);
 if (builtNone.status !== 0) fail(`build none failed\n${builtNone.stdout}\n${builtNone.stderr}`);
 
-const noneDist = path.join(noneExample, 'dist');
+const noneDist = path.join(noneExample, 'dist', 'web-ssr');
 const commonPath = path.join(noneDist, 'locales', 'common.js');
 if (!fs.existsSync(commonPath)) fail(`missing ${commonPath} after vmz build`);
 const commonJs = fs.readFileSync(commonPath, 'utf8');
@@ -144,7 +144,7 @@ console.log('locale-none: prefix regression (URL beats stale cookie)…');
 const builtPrefix = runVmz(['build', prefixExample]);
 if (builtPrefix.status !== 0) fail(`build prefix failed\n${builtPrefix.stdout}\n${builtPrefix.stderr}`);
 
-const prefixDist = path.join(prefixExample, 'dist');
+const prefixDist = path.join(prefixExample, 'dist', 'web-ssr');
 await withServe(prefixDist, 18782, async () => {
     const en = await fetchText(18782, '/en-us/', { cookie: 'vmz.locale=zh-hans' });
     if (en.status !== 200) fail(`prefix GET status=${en.status}`);
