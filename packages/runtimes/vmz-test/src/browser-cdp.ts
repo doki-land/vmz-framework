@@ -320,6 +320,10 @@ class CdpPage {
     private handlers = new Map<string, Set<EventHandler>>();
     private methodWaiters = new Map<string, Array<{ resolve: (value: any) => void; reject: (error: Error) => void }>>();
     private requests = new Map<string, { url: string; type: string }>();
+    private mouseX = 0;
+    private mouseY = 0;
+    private mouseButtons = 0;
+    private mouseButton = 'none';
     defaultTimeout = 30000;
 
     constructor(browser: CdpBrowser, connection: CdpConnection, sessionId: string, targetId: string) {
@@ -510,6 +514,232 @@ class CdpPage {
             functionText,
             args,
         );
+    }
+
+    async setViewport(viewport: {
+        width: number;
+        height: number;
+        deviceScaleFactor?: number;
+        hasTouch?: boolean;
+        isMobile?: boolean;
+    }): Promise<void> {
+        const width = Math.max(1, Math.round(viewport.width));
+        const height = Math.max(1, Math.round(viewport.height));
+        const deviceScaleFactor = viewport.deviceScaleFactor ?? 1;
+        const mobile = Boolean(viewport.isMobile || viewport.hasTouch);
+        await this.send('Emulation.setDeviceMetricsOverride', {
+            width,
+            height,
+            deviceScaleFactor,
+            mobile,
+            screenWidth: width,
+            screenHeight: height,
+        });
+        if (viewport.hasTouch !== undefined) {
+            await this.send('Emulation.setTouchEmulationEnabled', {
+                enabled: Boolean(viewport.hasTouch),
+                maxTouchPoints: viewport.hasTouch ? 1 : 0,
+            });
+        }
+    }
+
+    async emulateMediaFeatures(features: Array<{ name: string; value: string }>): Promise<void> {
+        await this.send('Emulation.setEmulatedMedia', {
+            features: (features || []).map((feature) => ({ name: String(feature.name), value: String(feature.value) })),
+        });
+    }
+
+    async setJavaScriptEnabled(enabled: boolean): Promise<void> {
+        await this.send('Emulation.setScriptExecutionDisabled', { value: !enabled });
+    }
+
+    get mouse(): {
+        move: (x: number, y: number, options?: { steps?: number }) => Promise<void>;
+        down: (options?: { button?: string; clickCount?: number }) => Promise<void>;
+        up: (options?: { button?: string; clickCount?: number }) => Promise<void>;
+        click: (x: number, y: number, options?: { button?: string; clickCount?: number }) => Promise<void>;
+        wheel: (options: { deltaX?: number; deltaY?: number }) => Promise<void>;
+    } {
+        return {
+            move: (x, y, options = {}) => this.mouseMove(x, y, options),
+            down: (options = {}) => this.mouseDown(options),
+            up: (options = {}) => this.mouseUp(options),
+            click: (x, y, options = {}) => this.mouseClick(x, y, options),
+            wheel: (options) => this.mouseWheel(options),
+        };
+    }
+
+    get keyboard(): {
+        press: (key: string) => Promise<void>;
+        down: (key: string) => Promise<void>;
+        up: (key: string) => Promise<void>;
+        type: (text: string) => Promise<void>;
+    } {
+        return {
+            press: (key) => this.keyPress(key),
+            down: (key) => this.keyEvent('keyDown', key),
+            up: (key) => this.keyEvent('keyUp', key),
+            type: async (text) => {
+                for (const char of String(text)) await this.keyPress(char);
+            },
+        };
+    }
+
+    get touchscreen(): {
+        tap: (x: number, y: number) => Promise<void>;
+        touchStart: (x: number, y: number) => Promise<void>;
+        touchMove: (x: number, y: number) => Promise<void>;
+        touchEnd: () => Promise<void>;
+    } {
+        return {
+            tap: async (x, y) => {
+                await this.dispatchTouch('touchStart', [{ x, y, id: 1 }]);
+                await this.dispatchTouch('touchEnd', []);
+            },
+            touchStart: (x, y) => this.dispatchTouch('touchStart', [{ x, y, id: 1 }]),
+            touchMove: (x, y) => this.dispatchTouch('touchMove', [{ x, y, id: 1 }]),
+            touchEnd: () => this.dispatchTouch('touchEnd', []),
+        };
+    }
+
+    private buttonMask(button: string): number {
+        if (button === 'left') return 1;
+        if (button === 'right') return 2;
+        if (button === 'middle') return 4;
+        return 0;
+    }
+
+    private async dispatchMouse(
+        type: string,
+        x: number,
+        y: number,
+        button: string,
+        buttons: number,
+        clickCount = 0,
+        extra: Record<string, unknown> = {},
+    ): Promise<void> {
+        await this.send('Input.dispatchMouseEvent', {
+            type,
+            x,
+            y,
+            button,
+            buttons,
+            clickCount,
+            ...extra,
+        });
+    }
+
+    private async mouseMove(x: number, y: number, options: { steps?: number } = {}): Promise<void> {
+        const steps = Math.max(1, Math.floor(Number(options.steps) || 1));
+        const startX = this.mouseX;
+        const startY = this.mouseY;
+        for (let step = 1; step <= steps; step += 1) {
+            const nextX = startX + ((x - startX) * step) / steps;
+            const nextY = startY + ((y - startY) * step) / steps;
+            this.mouseX = nextX;
+            this.mouseY = nextY;
+            await this.dispatchMouse('mouseMoved', nextX, nextY, this.mouseButtons ? this.mouseButton : 'none', this.mouseButtons);
+        }
+    }
+
+    private async mouseDown(options: { button?: string; clickCount?: number } = {}): Promise<void> {
+        const button = options.button || 'left';
+        this.mouseButton = button;
+        this.mouseButtons |= this.buttonMask(button);
+        await this.dispatchMouse('mousePressed', this.mouseX, this.mouseY, button, this.mouseButtons, options.clickCount ?? 1);
+    }
+
+    private async mouseUp(options: { button?: string; clickCount?: number } = {}): Promise<void> {
+        const button = options.button || 'left';
+        this.mouseButtons &= ~this.buttonMask(button);
+        await this.dispatchMouse('mouseReleased', this.mouseX, this.mouseY, button, this.mouseButtons, options.clickCount ?? 1);
+        if (!this.mouseButtons) this.mouseButton = 'none';
+    }
+
+    private async mouseClick(x: number, y: number, options: { button?: string; clickCount?: number } = {}): Promise<void> {
+        await this.mouseMove(x, y);
+        await this.mouseDown(options);
+        await this.mouseUp(options);
+    }
+
+    private async mouseWheel(options: { deltaX?: number; deltaY?: number }): Promise<void> {
+        await this.dispatchMouse('mouseWheel', this.mouseX, this.mouseY, 'none', this.mouseButtons, 0, {
+            deltaX: options.deltaX ?? 0,
+            deltaY: options.deltaY ?? 0,
+        });
+    }
+
+    private keyDescriptor(key: string): {
+        key: string;
+        code: string;
+        windowsVirtualKeyCode: number;
+        text?: string;
+    } {
+        switch (key) {
+            case 'ArrowLeft':
+                return { key, code: key, windowsVirtualKeyCode: 37 };
+            case 'ArrowUp':
+                return { key, code: key, windowsVirtualKeyCode: 38 };
+            case 'ArrowRight':
+                return { key, code: key, windowsVirtualKeyCode: 39 };
+            case 'ArrowDown':
+                return { key, code: key, windowsVirtualKeyCode: 40 };
+            case 'Enter':
+                return { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' };
+            case 'Escape':
+                return { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 };
+            case 'Backspace':
+                return { key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 };
+            case 'Tab':
+                return { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 };
+            case 'Home':
+                return { key: 'Home', code: 'Home', windowsVirtualKeyCode: 36 };
+            case 'End':
+                return { key: 'End', code: 'End', windowsVirtualKeyCode: 35 };
+            case 'Space':
+                return { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' };
+            case 'Delete':
+                return { key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 };
+            default: {
+                if (key.length === 1) {
+                    const upper = key.toUpperCase();
+                    const printable = key >= ' ' && key !== '\u007f';
+                    const code = /^[A-Z]$/.test(upper) ? `Key${upper}` : /^[0-9]$/.test(key) ? `Digit${key}` : key === ' ' ? 'Space' : '';
+                    return {
+                        key,
+                        code,
+                        windowsVirtualKeyCode: upper.charCodeAt(0),
+                        text: printable ? key : undefined,
+                    };
+                }
+                return { key, code: key, windowsVirtualKeyCode: 0 };
+            }
+        }
+    }
+
+    private async keyEvent(type: 'keyDown' | 'keyUp', key: string): Promise<void> {
+        const descriptor = this.keyDescriptor(key);
+        const params: Record<string, unknown> = {
+            type,
+            key: descriptor.key,
+            code: descriptor.code,
+            windowsVirtualKeyCode: descriptor.windowsVirtualKeyCode,
+            nativeVirtualKeyCode: descriptor.windowsVirtualKeyCode,
+        };
+        if (type === 'keyDown' && descriptor.text !== undefined) params.text = descriptor.text;
+        await this.send('Input.dispatchKeyEvent', params);
+    }
+
+    private async keyPress(key: string): Promise<void> {
+        await this.keyEvent('keyDown', key);
+        await this.keyEvent('keyUp', key);
+    }
+
+    private async dispatchTouch(type: string, points: Array<{ x: number; y: number; id: number }>): Promise<void> {
+        await this.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: points.map((point) => ({ x: point.x, y: point.y, id: point.id, radiusX: 1, radiusY: 1, force: 1 })),
+        });
     }
 
     async click(selector: string): Promise<void> {

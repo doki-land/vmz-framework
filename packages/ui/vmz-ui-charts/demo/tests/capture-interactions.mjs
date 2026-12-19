@@ -1,12 +1,11 @@
 // Interaction evidence capture for `@vmz/ui-charts` on the built bench.
 // Saves DPR=2 screenshots to E:\zzz 中转站\charts-shots\interactions\.
 // Usage: `node tests/capture-interactions.mjs [baseUrl]`.
-import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { launch } from '../../../../runtimes/vmz-test/dist/browser-cdp.js';
+import { resolveBrowserExecutable } from '../../../../runtimes/vmz-test/dist/browser.js';
 
-const require = createRequire('E:/vmz 全栈开发/vmz-framework/packages/runtimes/vmz-test/package.json');
-const puppeteer = require('puppeteer-core');
-const { resolveBrowserExecutable } = require('E:/vmz 全栈开发/vmz-framework/packages/runtimes/vmz-test/dist/index.js');
+const puppeteer = { launch };
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4280/';
 const OUT = 'E:/zzz 中转站/charts-shots/interactions';

@@ -2,11 +2,10 @@
 // Usage: build the bench (`vmz build . --profile static` in demo/), serve
 // dist/static, then `node tests/interactions.mjs [baseUrl]`.
 // Every section prints PASS/FAIL lines; exit code is non-zero on any FAIL.
-import { createRequire } from 'node:module';
+import { launch } from '../../../../runtimes/vmz-test/dist/browser-cdp.js';
+import { resolveBrowserExecutable } from '../../../../runtimes/vmz-test/dist/browser.js';
 
-const require = createRequire('E:/vmz 全栈开发/vmz-framework/packages/runtimes/vmz-test/package.json');
-const puppeteer = require('puppeteer-core');
-const { resolveBrowserExecutable } = require('E:/vmz 全栈开发/vmz-framework/packages/runtimes/vmz-test/dist/index.js');
+const puppeteer = { launch };
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4280/';
 const results = [];

@@ -74,9 +74,10 @@ function ensureBuild() {
 }
 
 async function loadBrowser() {
-    const requireFromTest = createRequire(path.join(ROOT, 'packages', 'runtimes', 'vmz-test', 'package.json'));
-    const mod = requireFromTest('puppeteer-core');
-    const puppeteer = mod?.default ?? mod;
+    const { launch } = await import(
+        pathToFileURL(path.join(ROOT, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser-cdp.js')).href
+    );
+    const puppeteer = { launch };
     const { resolveBrowserExecutable } = await import(
         pathToFileURL(path.join(ROOT, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser.js')).href
     );
