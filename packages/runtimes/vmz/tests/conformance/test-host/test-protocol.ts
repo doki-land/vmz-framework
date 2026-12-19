@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { repoRoot } from '../_lib/repo-root.ts';
 import { EXECUTION_PLAN_REF_SCHEMA, TEST_ACTION_SCHEMA, TEST_ASSERTION_SCHEMA, TEST_MANIFEST_SCHEMA, TEST_REPORT_SCHEMA } from '@vmz/protocol';
 
@@ -21,7 +21,7 @@ function fail(msg) {
     process.exit(1);
 }
 
-const protocol = await import(pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz', 'dist', 'test-protocol.js')).href);
+const protocol = await import('@vmz/test/protocol');
 
 const wantSchemas = {
     TEST_MANIFEST_SCHEMA,
