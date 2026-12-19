@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use boost_net::Url;
 use boost_net::http::{HttpTransport, Method, Request, Transport};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 /// Whether the monitor returns as soon as it resolves a run or waits for completion.
@@ -92,7 +93,7 @@ pub enum MonitorError {
     /// Transport-level request failure.
     Request(boost_net::NetError),
     /// Response body that did not match the expected REST shape.
-    Serde(serde_json::Error),
+    Json(String),
 }
 
 impl std::fmt::Display for MonitorError {
@@ -100,7 +101,7 @@ impl std::fmt::Display for MonitorError {
         match self {
             Self::Message(message) => f.write_str(message),
             Self::Request(error) => error.fmt(f),
-            Self::Serde(error) => error.fmt(f),
+            Self::Json(error) => f.write_str(error),
         }
     }
 }
@@ -109,8 +110,7 @@ impl std::error::Error for MonitorError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Request(error) => Some(error),
-            Self::Serde(error) => Some(error),
-            Self::Message(_) => None,
+            Self::Json(_) | Self::Message(_) => None,
         }
     }
 }
@@ -118,12 +118,6 @@ impl std::error::Error for MonitorError {
 impl From<boost_net::NetError> for MonitorError {
     fn from(error: boost_net::NetError) -> Self {
         Self::Request(error)
-    }
-}
-
-impl From<serde_json::Error> for MonitorError {
-    fn from(error: serde_json::Error) -> Self {
-        Self::Serde(error)
     }
 }
 
@@ -201,8 +195,7 @@ fn resolve_run(
         }
     }
 
-    let body = get_json(transport, request.token.as_deref(), url)?;
-    let page: RunsJson = serde_json::from_value(body)?;
+    let page: RunsJson = get_json(transport, request.token.as_deref(), url)?;
     let mut runs = page.workflow_runs;
     if let Some(sha) = request.head_sha.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         let sha_lower = sha.to_ascii_lowercase();
@@ -226,8 +219,7 @@ fn fetch_run(
 ) -> Result<MonitorResult, MonitorError> {
     let run_id = run_id.to_string();
     let url = api_url(&["repos", &request.owner, &request.repo, "actions", "runs", &run_id])?;
-    let body = get_json(transport, request.token.as_deref(), url)?;
-    let run: RunJson = serde_json::from_value(body)?;
+    let run: RunJson = get_json(transport, request.token.as_deref(), url)?;
     Ok(map_workflow_run(&run))
 }
 
@@ -240,11 +232,11 @@ fn api_url(segments: &[&str]) -> Result<Url, MonitorError> {
     Ok(url)
 }
 
-fn get_json(
+fn get_json<T: DeserializeOwned>(
     transport: &HttpTransport,
     token: Option<&str>,
     url: Url,
-) -> Result<serde_json::Value, MonitorError> {
+) -> Result<T, MonitorError> {
     let mut request = Request::new(Method::Get, url)
         .with_header("Accept", "application/vnd.github+json")
         .with_header("User-Agent", "vmz-github");
@@ -259,7 +251,9 @@ fn get_json(
             String::from_utf8_lossy(&response.body)
         )));
     }
-    serde_json::from_slice(&response.body).map_err(MonitorError::Serde)
+    let body = std::str::from_utf8(&response.body)
+        .map_err(|error| MonitorError::Json(format!("response is not UTF-8: {error}")))?;
+    data_text_json::from_str(body).map_err(|error| MonitorError::Json(error.to_string()))
 }
 
 #[derive(Debug, Deserialize)]
@@ -293,6 +287,14 @@ fn status_completed(status: &str) -> bool {
     status.eq_ignore_ascii_case("completed")
 }
 
+/// Run the monitor from a JSON request and return the JSON result string.
+pub fn monitor_from_json(request_json: &str) -> Result<String, String> {
+    let request: MonitorRequest =
+        data_text_json::from_str(request_json).map_err(|error| error.to_string())?;
+    let result = monitor_blocking(request).map_err(|error| error.to_string())?;
+    data_text_json::to_string(&result).map_err(|error| error.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -312,8 +314,8 @@ mod tests {
             interval_secs: 5,
             required_conclusion: "success".into(),
         };
-        let s = serde_json::to_string(&req).unwrap();
-        let back: MonitorRequest = serde_json::from_str(&s).unwrap();
+        let s = data_text_json::to_string(&req).unwrap();
+        let back: MonitorRequest = data_text_json::from_str(&s).unwrap();
         assert_eq!(back.mode, MonitorMode::Status);
         assert_eq!(back.workflow.as_deref(), Some("ci.yml"));
         assert_eq!(back.timeout_secs, 60);
@@ -321,7 +323,7 @@ mod tests {
 
     #[test]
     fn maps_a_workflow_run_payload() {
-        let run: RunJson = serde_json::from_str(
+        let run: RunJson = data_text_json::from_str(
             r#"{"id":7,"status":"completed","conclusion":"success","html_url":"https://github.com/o/r/actions/runs/7","name":"CI","head_sha":"abc"}"#,
         )
         .unwrap();
