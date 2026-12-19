@@ -22,7 +22,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { repoRoot, vmzBin } from '../_lib/repo-root.ts';
 import { serveHostChildEnv, serveHostProjectEnv } from '../_lib/serve-host-env.ts';
@@ -48,8 +47,7 @@ if (build.status !== 0) fail(`build failed\n${build.stdout}\n${build.stderr}`);
 const hostJs = path.join(dist, 'vmz-serve-host.mjs');
 if (!fs.existsSync(hostJs)) fail(`missing ${hostJs}`);
 
-const requireFromTest = createRequire(path.join(root, 'packages', 'runtimes', 'vmz-test', 'package.json'));
-const puppeteer = requireFromTest('puppeteer-core');
+const puppeteer = await import(pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser-cdp.js')).href);
 const { resolveBrowserExecutable } = await import(
     pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser.js')).href
 );

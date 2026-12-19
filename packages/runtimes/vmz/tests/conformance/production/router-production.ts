@@ -8,7 +8,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { addLimitation, readProof, runVmzBuild, upsertCheck, writeProof } from '../_lib/production-proof.ts';
@@ -419,13 +418,12 @@ console.log(
     'router-production PASS: routes + Link + load/access/action + nav-cancel + layout + SPA takeover + SPA layout retention + scroll/focus + locale',
 );
 async function loadPuppeteerCore(): Promise<any> {
-    // Resolve via @vmz/test (owns puppeteer-core as CDP transport). Bare import fails from this package.
-    const requireFromTest = createRequire(path.join(root, 'packages', 'runtimes', 'vmz-test', 'package.json'));
+    // Resolve the in-tree CDP transport shipped by @vmz/test (bare import fails from this package).
     try {
-        const mod = requireFromTest('puppeteer-core');
+        const mod = await import(pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser-cdp.js')).href);
         return mod?.default ?? mod;
     } catch (err) {
-        throw new Error(`puppeteer-core required for SPA proof (via @vmz/test). ${err instanceof Error ? err.message : err}`);
+        throw new Error(`in-tree CDP browser transport required for SPA proof (via @vmz/test). ${err instanceof Error ? err.message : err}`);
     }
 }
 

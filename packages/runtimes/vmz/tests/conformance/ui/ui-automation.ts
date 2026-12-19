@@ -489,7 +489,6 @@ console.log(
 );
 
 async function proveUi1FocusOverlay() {
-    const { createRequire } = await import('node:module');
     const { pathToFileURL } = await import('node:url');
     const { spawn } = await import('node:child_process');
 
@@ -499,13 +498,12 @@ async function proveUi1FocusOverlay() {
     const hostJs = path.join(dist, 'vmz-serve-host.mjs');
     if (!fs.existsSync(hostJs)) fail('homepage missing dist/web-ssr/vmz-serve-host.mjs');
 
-    const requireFromTest = createRequire(path.join(root, 'packages', 'runtimes', 'vmz-test', 'package.json'));
     let puppeteer;
     try {
-        const mod = requireFromTest('puppeteer-core');
+        const mod = await import(pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser-cdp.js')).href);
         puppeteer = mod?.default ?? mod;
     } catch (err) {
-        fail(`puppeteer-core via @vmz/test required for UI1 browser proof: ${err instanceof Error ? err.message : err}`);
+        fail(`in-tree CDP browser transport via @vmz/test required for UI1 browser proof: ${err instanceof Error ? err.message : err}`);
     }
     const { resolveBrowserExecutable } = await import(
         pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser.js')).href
@@ -724,7 +722,7 @@ async function proveUi1FocusOverlay() {
 
 /**
  * UI2 Form & Disclosure browser proof (same /ui session as UI1).
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveUi2InPage(page, PORT) {
     console.log('ui-automation: UI2 Checkbox/Switch/Tabs/Menu/Drawer/Popover…');
@@ -944,7 +942,7 @@ async function proveUi2InPage(page, PORT) {
 
 /**
  * Commercial composition thin proof — one ordinary page, not single-component screenshots.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveCommercialComposition(page, PORT) {
     console.log('ui-automation: Commercial AppShell task-surface composition…');
@@ -1046,7 +1044,7 @@ async function proveCommercialComposition(page, PORT) {
 /**
  * Form depth — Form controls + Autocomplete / Tooltip / DatePicker (calendar overlay) /
  * Upload all-in-one (component-owned server multipart; page must not hand-roll XHR).
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveFormDepth(page, PORT) {
     console.log('ui-automation: Form depth (+ Autocomplete/Tooltip/DatePicker overlay/Upload all-in-one)…');
@@ -1513,7 +1511,7 @@ async function proveFormDepth(page, PORT) {
 
 /**
  * Upload destination matrix thin proof — client (tool-site) + object (presign PUT).
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveUploadDestinations(page) {
     console.log('ui-automation: Upload destinations client + object…');
@@ -1639,7 +1637,7 @@ async function proveUploadDestinations(page) {
 
 /**
  * Upload selection constraints — multiple (server items[]) + directory mode (client FileList).
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveUploadSelectionConstraints(page) {
     console.log('ui-automation: Upload selection multiple + directory…');
@@ -1761,7 +1759,7 @@ async function proveUploadSelectionConstraints(page) {
 
 /**
  * Upload resumable thin proof — chunkSize>0 init/chunk/complete + pause→resume same session.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveUploadResumable(page) {
     console.log('ui-automation: Upload resumable pause/resume…');
@@ -1924,7 +1922,7 @@ async function proveUploadResumable(page) {
 
 /**
  * Console composition thin proof — Sidebar/Filter/Table/Bulk/Pagination/detail.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveConsoleComposition(page, PORT) {
     console.log('ui-automation: Console ConsoleShell/FilterBar/Table composition…');
@@ -2115,7 +2113,7 @@ async function proveConsoleComposition(page, PORT) {
 
 /**
  * Motion continuity thin proof — tokens + immediate feedback + overlay enter/exit + interrupt cancel + reduced-motion + list identity.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveMotionContinuity(page) {
     console.log('ui-automation: Motion control/overlay continuity…');
@@ -2416,7 +2414,7 @@ async function proveMotionContinuity(page) {
 
 /**
  * UI4 Commercial Surface — status tone matrix + density tokens + Notification/Result.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveUi4Surface(page) {
     console.log('ui-automation: UI4 status/density/Notification/Result…');
@@ -2523,7 +2521,7 @@ async function proveUi4Surface(page) {
 
 /**
  * UI5 Console Surface — Breadcrumb / QueryForm / Skeleton / sort / permission / Timeline.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveUi5Console(page) {
     console.log('ui-automation: UI5 Console Breadcrumb/QueryForm/Skeleton/Timeline…');
@@ -2617,7 +2615,7 @@ async function proveUi5Console(page) {
 
 /**
  * Document/Product composition — Prose / Toc / Callout / CodeBlock + locale/version/search/copy.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveDocumentProduct(page) {
     console.log('ui-automation: Document/Product Prose/Toc/Callout/CodeBlock composition…');
@@ -2696,7 +2694,7 @@ async function proveDocumentProduct(page) {
 
 /**
  * UI6 Density / RTL / Preset — web-surface preset materialize + comfortable/compact/dense + RTL + high-contrast.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveUi6DensityRtlPreset(page) {
     console.log('ui-automation: UI6 Density/RTL/Preset…');
@@ -2881,7 +2879,7 @@ async function proveUi6DensityRtlPreset(page) {
 
 /**
  * Structure composition — Accordion / Steps / List / Tree (parent-owned state).
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveStructureComposition(page) {
     console.log('ui-automation: Structure Accordion/Steps/List/Tree…');
@@ -3004,7 +3002,7 @@ async function proveStructureComposition(page) {
 
 /**
  * Choice / disclosure — Segmented / Dropdown / Collapse / Tag.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveChoiceDisclosure(page) {
     console.log('ui-automation: Choice Segmented/Dropdown/Collapse/Tag…');
@@ -3109,7 +3107,7 @@ async function proveChoiceDisclosure(page) {
 
 /**
  * Multilayer overlay stacking — stackLevel z-order + Escape closes topmost only.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveOverlayStacking(page) {
     console.log('ui-automation: Overlay stacking Drawer/Dialog/Popover…');
@@ -3232,7 +3230,7 @@ async function proveOverlayStacking(page) {
 
 /**
  * DataTable thin gate — parent-owned selection + sticky header + sort (not ui-data-grid).
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveDataTable(page) {
     console.log('ui-automation: DataTable selection/sticky/sort…');
@@ -3335,7 +3333,7 @@ async function proveDataTable(page) {
 
 /**
  * Documents + panel density/RTL fixture — Style Theme density + inspector panel surface.
- * @param {import('puppeteer-core').Page} page
+ * @param {any} page
  */
 async function proveDocumentsPanelDensity(page) {
     console.log('ui-automation: documents/panel density/RTL fixture…');

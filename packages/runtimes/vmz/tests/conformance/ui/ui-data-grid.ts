@@ -281,7 +281,6 @@ console.log('ui-data-grid PASS: package + /datagrid virtual/pinned/group/tree/ed
  * @param {string} dist
  */
 async function proveBrowser(dist) {
-    const { createRequire } = await import('node:module');
     const { pathToFileURL } = await import('node:url');
     const { spawn } = await import('node:child_process');
     const { serveHostProjectEnv } = await import('../_lib/serve-host-env.ts');
@@ -289,13 +288,12 @@ async function proveBrowser(dist) {
     const hostJs = path.join(dist, 'vmz-serve-host.mjs');
     if (!fs.existsSync(hostJs)) fail('homepage missing vmz-serve-host.mjs');
 
-    const requireFromTest = createRequire(path.join(root, 'packages', 'runtimes', 'vmz-test', 'package.json'));
     let puppeteer;
     try {
-        const mod = requireFromTest('puppeteer-core');
+        const mod = await import(pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser-cdp.js')).href);
         puppeteer = mod?.default ?? mod;
     } catch (err) {
-        fail(`puppeteer-core via @vmz/test required: ${err instanceof Error ? err.message : err}`);
+        fail(`in-tree CDP browser transport via @vmz/test required: ${err instanceof Error ? err.message : err}`);
     }
     const { resolveBrowserExecutable } = await import(
         pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser.js')).href

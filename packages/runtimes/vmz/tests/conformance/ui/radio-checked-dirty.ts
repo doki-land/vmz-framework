@@ -9,7 +9,6 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { repoRoot } from '../_lib/repo-root.ts';
 
@@ -71,8 +70,7 @@ const server = http.createServer((req, res) => {
 await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 const port = (server.address() as { port: number }).port;
 
-const requireFromTest = createRequire(path.join(root, 'packages', 'runtimes', 'vmz-test', 'package.json'));
-const puppeteer = requireFromTest('puppeteer-core');
+const puppeteer = await import(pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser-cdp.js')).href);
 const { resolveBrowserExecutable } = await import(
     pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser.js')).href
 );

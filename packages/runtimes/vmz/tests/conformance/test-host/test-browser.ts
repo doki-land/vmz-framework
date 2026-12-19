@@ -1,6 +1,6 @@
 /**
  * Browser Host gate: U0–U2 on real Chrome (CDP).
- * Not Playwright test model — puppeteer-core is CDP transport only.
+ * Not Playwright test model — the in-tree CDP transport is used directly.
  */
 
 import { spawnSync } from 'node:child_process';

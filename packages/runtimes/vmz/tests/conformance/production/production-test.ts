@@ -10,7 +10,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -501,12 +500,11 @@ console.log(
 console.log('production-test NOTE: network.json / accessible-tree still open (screenshot+timing thin slice wired)');
 
 async function loadPuppeteerCore(): Promise<any> {
-    const requireFromTest = createRequire(path.join(root, 'packages', 'runtimes', 'vmz-test', 'package.json'));
     try {
-        const mod = requireFromTest('puppeteer-core');
+        const mod = await import(pathToFileURL(path.join(root, 'packages', 'runtimes', 'vmz-test', 'dist', 'browser-cdp.js')).href);
         return mod?.default ?? mod;
     } catch (err) {
-        throw new Error(`puppeteer-core via @vmz/test required: ${err instanceof Error ? err.message : err}`);
+        throw new Error(`in-tree CDP browser transport via @vmz/test required: ${err instanceof Error ? err.message : err}`);
     }
 }
 
