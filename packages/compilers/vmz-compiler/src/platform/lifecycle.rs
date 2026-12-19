@@ -197,32 +197,88 @@ pub fn validate_lifecycle_scenario(scenario: &LifecycleScenario, out: &mut Vec<P
     }
 }
 
-fn load_json<T: serde::de::DeserializeOwned>(
+/// Loads a lifecycle scenario with tolerant `persistenceWindow` validation.
+///
+/// `PersistenceWindow` is a closed enum, so serde would reject an invalid wire
+/// label with a generic JSON error before semantic validation runs. Pre-scan the
+/// raw JSON, report every invalid label as `DIAG_PERSISTENCE_WINDOW_INVALID`, and
+/// normalize it to `none` so the remaining contract checks can still run.
+fn load_lifecycle_scenario(
     path: &Path,
     label: &str,
     diags: &mut Vec<ProfileDiagnostic>,
-) -> Option<T> {
+) -> Option<LifecycleScenario> {
     if !path.is_file() {
         return None;
     }
-    match fs::read_to_string(path) {
-        Ok(text) => match serde_json::from_str::<T>(&text) {
-            Ok(v) => Some(v),
-            Err(e) => {
-                diags.push(diag(
-                    label,
-                    vmz_protocol::Severity::Error,
-                    format!("invalid JSON: {e}"),
-                    DIAG_LIFECYCLE_UNPROVEN,
-                ));
-                None
-            }
-        },
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
         Err(e) => {
             diags.push(diag(
                 label,
                 vmz_protocol::Severity::Error,
                 format!("cannot read: {e}"),
+                DIAG_LIFECYCLE_UNPROVEN,
+            ));
+            return None;
+        }
+    };
+    let mut value: serde_json::Value = match serde_json::from_str(&text) {
+        Ok(value) => value,
+        Err(e) => {
+            diags.push(diag(
+                label,
+                vmz_protocol::Severity::Error,
+                format!("invalid JSON: {e}"),
+                DIAG_LIFECYCLE_UNPROVEN,
+            ));
+            return None;
+        }
+    };
+    let allowed = PersistenceWindow::ALL
+        .iter()
+        .map(|window| window.as_str())
+        .collect::<Vec<_>>();
+    let mut invalid_paths = Vec::new();
+    if let Some(hosts) = value.get_mut("hosts").and_then(|hosts| hosts.as_array_mut()) {
+        for (host_index, host) in hosts.iter_mut().enumerate() {
+            let Some(lifecycle) = host.get_mut("lifecycle").and_then(|items| items.as_array_mut())
+            else {
+                continue;
+            };
+            for (binding_index, binding) in lifecycle.iter_mut().enumerate() {
+                let Some(window) = binding.get_mut("persistenceWindow") else {
+                    continue;
+                };
+                let label_text = window.as_str().unwrap_or("").to_string();
+                if !allowed.contains(&label_text.as_str()) {
+                    invalid_paths.push((
+                        format!("{label}: hosts[{host_index}].lifecycle[{binding_index}].persistenceWindow"),
+                        label_text,
+                    ));
+                    *window = serde_json::Value::String(PersistenceWindow::None.as_str().to_string());
+                }
+            }
+        }
+    }
+    for (path_label, raw) in invalid_paths {
+        diags.push(diag(
+            &path_label,
+            vmz_protocol::Severity::Error,
+            format!(
+                "persistenceWindow `{raw}` is invalid; expected one of {}",
+                allowed.join(" | ")
+            ),
+            DIAG_PERSISTENCE_WINDOW_INVALID,
+        ));
+    }
+    match serde_json::from_value::<LifecycleScenario>(value) {
+        Ok(scenario) => Some(scenario),
+        Err(e) => {
+            diags.push(diag(
+                label,
+                vmz_protocol::Severity::Error,
+                format!("invalid JSON: {e}"),
                 DIAG_LIFECYCLE_UNPROVEN,
             ));
             None
@@ -237,7 +293,7 @@ fn load_json<T: serde::de::DeserializeOwned>(
 pub fn check_lifecycle_recovery(root: &Path) -> LifecycleRecoveryCheckReport {
     let mut diagnostics = Vec::new();
     let catalog = ProfileProtocolCatalog::v0();
-    let scenario = load_json::<LifecycleScenario>(
+    let scenario = load_lifecycle_scenario(
         &root.join("lifecycle-scenario.json"),
         "lifecycle-scenario.json",
         &mut diagnostics,
@@ -246,7 +302,7 @@ pub fn check_lifecycle_recovery(root: &Path) -> LifecycleRecoveryCheckReport {
 
     validate_lifecycle_scenario(&scenario, &mut diagnostics);
 
-    if let Some(foul) = load_json::<LifecycleScenario>(
+    if let Some(foul) = load_lifecycle_scenario(
         &root.join("lifecycle-scenario.foul.json"),
         "lifecycle-scenario.foul.json",
         &mut diagnostics,
