@@ -50,7 +50,7 @@ data-text-core = { git = "https://github.com/oovm/rust-boost", rev = "6773a7c1d3
 data-text-vue = { git = "https://github.com/oovm/rust-boost", rev = "6773a7c1d3151bc2d5a2b4c54be887d2f8cba33c", default-features = false }
 data-text-typescript = { git = "https://github.com/oovm/rust-boost", rev = "6773a7c1d3151bc2d5a2b4c54be887d2f8cba33c", default-features = false }
 data-text-yaml = { git = "https://github.com/oovm/rust-boost", rev = "6773a7c1d3151bc2d5a2b4c54be887d2f8cba33c", default-features = false }
-data-text-json = { git = "https://github.com/oovm/rust-boost", rev = "6773a7c1d3151bc2d5a2b4c54be887d2f8cba33c" }
+data-text-json = { git = "https://github.com/oovm/rust-boost", rev = "6773a7c1d3151bc2d5a2b4c54be887d2f8cba33c", default-features = false }
 
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"

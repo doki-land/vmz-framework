@@ -407,8 +407,6 @@ dependencies = [
  "data-text-core",
  "data-text-pretty",
  "language-macro",
- "serde",
- "serde_json",
 ]
 
 [[package]]
