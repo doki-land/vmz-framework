@@ -34,7 +34,7 @@ line:column at display time.
 | Soft/hard inspect profiles (`vmz check` / `lint`) | [`vmz-inspector`](../vmz-inspector/)              |
 | Author `.vmz` format (`vmz format`)               | [`vmz-formatter`](../vmz-formatter/)              |
 | Causal explain, trace, LSP/MCP protocol           | [`vmz-debugger`](../vmz-debugger/)                |
-| Tailwind / SCSS engine implementation             | `vmz-plugin-tailwind`, `vmz-plugin-sasso`         |
+| Tailwind / SCSS engine implementation             | `vmz-plugin-tailwind`, `vmz-plugin-style`         |
 | Competing semantic IRs                            | Out of scope — one Program Graph / Execution Plan |
 
 Style engines plug in through `TwCompiler` / `ScssCompiler` handles at the host boundary; this crate does not depend on

@@ -21,7 +21,7 @@ vmz-napi  ────────────────────┴── 
 vmz-github ── GitHub Actions monitor (GitHub REST) → N-API → `vmz github-actions`
 
 vmz-plugin-tailwind ──┐
-vmz-plugin-sasso ─────┴── style engines (hook into compiler; never reverse-dep)
+vmz-plugin-style ─────┴── style engines (hook into compiler; never reverse-dep)
 ```
 
 | Crate                                           | Role                                          |
@@ -33,8 +33,8 @@ vmz-plugin-sasso ─────┴── style engines (hook into compiler; nev
 | [`vmz-debugger`](./vmz-debugger/)               | Causal explain + LSP/MCP **library** (no bin) |
 | [`vmz-napi`](./vmz-napi/)                       | N-API cdylib for Node                         |
 | [`vmz-github`](./vmz-github/)                   | GitHub Actions monitor via GitHub REST        |
-| [`vmz-plugin-tailwind`](./vmz-plugin-tailwind/) | Tailwind style engine                         |
-| [`vmz-plugin-sasso`](./vmz-plugin-sasso/)       | SCSS style engine (sasso)                     |
+| [`vmz-plugin-tailwind`](./vmz-plugin-tailwind/) | Tailwind utility engine (Boost `compiler.style`) |
+| [`vmz-plugin-style`](./vmz-plugin-style/)       | SCSS style engine (Boost `compiler.style`)       |
 
 ### Inspector vs debugger
 

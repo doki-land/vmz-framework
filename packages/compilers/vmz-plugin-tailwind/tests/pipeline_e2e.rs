@@ -1,4 +1,4 @@
-//! Full pipeline against git `tailwind-rs` `dev`.
+//! Full pipeline against Boost `compiler.style::tailwind`.
 
 use std::path::PathBuf;
 

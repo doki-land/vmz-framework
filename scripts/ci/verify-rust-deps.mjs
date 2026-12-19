@@ -168,7 +168,6 @@ export const DEBT_OWNER_BY_GROUP = {
     iris: 'C2:iris-vos-dejavu',
     napi: 'E:binding',
     tailwind: 'D1:styles',
-    sasso: 'D1:styles',
     serde: 'D2:data-protocol',
     other: 'unassigned',
 };
@@ -642,7 +641,6 @@ export function buildBaseline(metadata, options = {}) {
 function entryGroupFor(pkg, cls) {
     if (cls.repo === 'boost' || cls.kind === 'boost-git') return 'boost';
     if (cls.repo === 'tailwind' || pkg.name === 'tailwind' || pkg.name.startsWith('tailwind')) return 'tailwind';
-    if (pkg.name === 'sasso') return 'sasso';
     if (cls.repo === 'iris' || cls.repo === 'vos' || cls.repo === 'dejavu' || cls.repo === 'oaks') return 'iris';
     if (pkg.name === 'napi' || pkg.name === 'napi-build' || pkg.name === 'napi-derive' || pkg.name.startsWith('napi-') || pkg.name.startsWith('napi_')) return 'napi';
     if (pkg.name === 'serde' || pkg.name === 'serde_json' || pkg.name === 'schemars' || pkg.name.startsWith('serde_')) return 'serde';
