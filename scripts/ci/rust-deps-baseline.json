@@ -42,7 +42,6 @@
         "0.10.4"
       ],
       "owners": [
-        "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
       ]
     },
@@ -85,12 +84,10 @@
         "crates.io"
       ],
       "versions": [
-        "0.10.2",
-        "0.9.6"
+        "0.10.2"
       ],
       "owners": [
-        "C1:boost-upgrade",
-        "C2:iris-vos-dejavu"
+        "C1:boost-upgrade"
       ]
     },
     "cpufeatures": {
@@ -212,7 +209,6 @@
         "crates.io"
       ],
       "versions": [
-        "0.7.10",
         "0.8.3"
       ],
       "owners": [
@@ -307,7 +303,6 @@
         "0.14.7"
       ],
       "owners": [
-        "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
       ]
     },
@@ -320,7 +315,6 @@
         "0.4.3"
       ],
       "owners": [
-        "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
       ]
     },
@@ -513,17 +507,6 @@
         "C1:boost-upgrade"
       ]
     },
-    "lazy_static": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.5.1"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
     "libc": {
       "sources": [
         "crates.io"
@@ -534,17 +517,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
-      ]
-    },
-    "libm": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.2.16"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
       ]
     },
     "litemap": {
@@ -604,39 +576,6 @@
         "C1:boost-upgrade"
       ]
     },
-    "num-bigint-dig": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.8.6"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
-    "num-integer": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.1.47"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
-    "num-iter": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.1.46"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
     "num-traits": {
       "sources": [
         "crates.io"
@@ -681,17 +620,6 @@
         "C2:iris-vos-dejavu"
       ]
     },
-    "pem-rfc7468": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.7.0"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
     "percent-encoding": {
       "sources": [
         "crates.io"
@@ -703,23 +631,11 @@
         "C1:boost-upgrade"
       ]
     },
-    "pkcs1": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.7.5"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
     "pkcs8": {
       "sources": [
         "crates.io"
       ],
       "versions": [
-        "0.10.2",
         "0.11.0"
       ],
       "owners": [
@@ -732,17 +648,6 @@
       ],
       "versions": [
         "0.1.6"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
-    "ppv-lite86": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.2.21"
       ],
       "owners": [
         "C1:boost-upgrade"
@@ -781,23 +686,10 @@
         "crates.io"
       ],
       "versions": [
-        "0.10.3",
-        "0.8.8"
+        "0.10.3"
       ],
       "owners": [
-        "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
-      ]
-    },
-    "rand_chacha": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.3.1"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
       ]
     },
     "rand_core": {
@@ -805,23 +697,11 @@
         "crates.io"
       ],
       "versions": [
-        "0.10.1",
-        "0.6.4"
+        "0.10.1"
       ],
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
-      ]
-    },
-    "rsa": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.9.10"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
       ]
     },
     "rustc-hash": {
@@ -900,17 +780,6 @@
         "D2:data-protocol"
       ]
     },
-    "sha1": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.10.7"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
     "sha2": {
       "sources": [
         "crates.io"
@@ -919,7 +788,6 @@
         "0.10.9"
       ],
       "owners": [
-        "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
       ]
     },
@@ -945,17 +813,6 @@
         "C1:boost-upgrade"
       ]
     },
-    "signature": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "2.2.0"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
     "smallvec": {
       "sources": [
         "crates.io"
@@ -968,23 +825,11 @@
         "C2:iris-vos-dejavu"
       ]
     },
-    "spin": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.9.9"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
     "spki": {
       "sources": [
         "crates.io"
       ],
       "versions": [
-        "0.7.3",
         "0.8.1"
       ],
       "owners": [
@@ -1012,17 +857,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
-      ]
-    },
-    "subtle": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "2.6.1"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
       ]
     },
     "syn": {
@@ -1232,7 +1066,6 @@
         "0.9.5"
       ],
       "owners": [
-        "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
       ]
     },
@@ -1313,17 +1146,6 @@
       "owners": [
         "C1:boost-upgrade",
         "C2:iris-vos-dejavu"
-      ]
-    },
-    "zerocopy": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.8.63"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
       ]
     },
     "zerofrom": {
