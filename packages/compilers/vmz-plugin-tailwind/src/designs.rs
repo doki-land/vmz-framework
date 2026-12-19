@@ -3,7 +3,6 @@
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use compiler_style::tailwind::{ColorValue, LengthValue, ThemeEntry, ThemeInput, ThemeKey, ThemeValue};
 
 /// What the experimental adapter saw under a project's `designs/` directory.
@@ -37,8 +36,8 @@ pub enum ThemeLoadError {
     Json {
         /// Path that failed to parse.
         path: PathBuf,
-        /// Underlying JSON error.
-        source: serde_json::Error,
+        /// Underlying JSON error text.
+        source: String,
     },
     /// JSON shape is present but not a supported ThemeInput fragment.
     Invalid {
@@ -63,8 +62,7 @@ impl std::error::Error for ThemeLoadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Io { source, .. } => Some(source),
-            Self::Json { source, .. } => Some(source),
-            Self::Invalid { .. } => None,
+            Self::Json { .. } | Self::Invalid { .. } => None,
         }
     }
 }
@@ -98,66 +96,51 @@ pub fn load_theme_from_designs(stub: &DesignsStub) -> Result<ThemeInput, ThemeLo
         }
         let text = std::fs::read_to_string(path)
             .map_err(|source| ThemeLoadError::Io { path: path.clone(), source })?;
-        let value: Value = serde_json::from_str(&text)
-            .map_err(|source| ThemeLoadError::Json { path: path.clone(), source })?;
-        merge_theme_json(path, &value, &mut entries)?;
-    }
-    Ok(ThemeInput { entries })
-}
-
-fn merge_theme_json(
-    path: &Path,
-    value: &Value,
-    out: &mut Vec<ThemeEntry>,
-) -> Result<(), ThemeLoadError> {
-    if value.get("entries").and_then(|v| v.as_array()).is_some() {
-        // Native ThemeInput fragment.
-        let fragment: ThemeInput = serde_json::from_value(value.clone())
-            .map_err(|source| ThemeLoadError::Json { path: path.to_path_buf(), source })?;
-        out.extend(fragment.entries);
-        return Ok(());
-    }
-
-    let obj = value.as_object().ok_or_else(|| ThemeLoadError::Invalid {
-        path: path.to_path_buf(),
-        message: "expected object root".into(),
-    })?;
-
-    for (ns, ns_val) in obj {
-        let Some(map) = ns_val.as_object() else {
+        let value = data_text_json::json5::parse(&text)
+            .map_err(|source| ThemeLoadError::Json { path: path.clone(), source: source.to_string() })?;
+        if value.get("entries").and_then(|v| v.as_array()).is_some() {
+            let fragment: ThemeInput = data_text_json::from_str(&text)
+                .map_err(|source| ThemeLoadError::Json { path: path.clone(), source: source.to_string() })?;
+            entries.extend(fragment.entries);
             continue;
-        };
-        for (token, raw) in map {
-            let key = ThemeKey::from_path([ns.as_str(), token.as_str()]);
-            let tv = infer_theme_value(raw).ok_or_else(|| ThemeLoadError::Invalid {
-                path: path.to_path_buf(),
-                message: format!("unsupported value for `{ns}.{token}`"),
-            })?;
-            out.push(ThemeEntry { key, value: tv });
         }
-    }
-    Ok(())
-}
-
-fn infer_theme_value(v: &Value) -> Option<ThemeValue> {
-    match v {
-        Value::String(s) => {
-            if s.starts_with('#') || s.starts_with("rgb") || s.starts_with("hsl") {
-                Some(ThemeValue::Color(ColorValue { css: s.clone() }))
-            } else if s.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '.' || c == '-')
-                || s.ends_with("rem")
-                || s.ends_with("px")
-                || s.ends_with('%')
-                || s.ends_with("em")
-            {
-                Some(ThemeValue::Length(LengthValue { css: s.clone() }))
-            } else {
-                Some(ThemeValue::Keyword(s.clone()))
+        let obj = value.as_object().ok_or_else(|| ThemeLoadError::Invalid {
+            path: path.clone(),
+            message: "expected object root".into(),
+        })?;
+        for (ns, ns_val) in obj {
+            let Some(map) = ns_val.as_object() else {
+                continue;
+            };
+            for (token, raw) in map {
+                let key = ThemeKey::from_path([ns.as_str(), token.as_str()]);
+                let tv = if let Some(s) = raw.as_str() {
+                    if s.starts_with('#') || s.starts_with("rgb") || s.starts_with("hsl") {
+                        Some(ThemeValue::Color(ColorValue { css: s.to_string() }))
+                    } else if s.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '.' || c == '-')
+                        || s.ends_with("rem")
+                        || s.ends_with("px")
+                        || s.ends_with('%')
+                        || s.ends_with("em")
+                    {
+                        Some(ThemeValue::Length(LengthValue { css: s.to_string() }))
+                    } else {
+                        Some(ThemeValue::Keyword(s.to_string()))
+                    }
+                } else if raw.is_number() {
+                    Some(ThemeValue::Number(raw.to_string()))
+                } else {
+                    None
+                };
+                let tv = tv.ok_or_else(|| ThemeLoadError::Invalid {
+                    path: path.clone(),
+                    message: format!("unsupported value for `{ns}.{token}`"),
+                })?;
+                entries.push(ThemeEntry { key, value: tv });
             }
         }
-        Value::Number(n) => Some(ThemeValue::Number(n.to_string())),
-        _ => None,
     }
+    Ok(ThemeInput { entries })
 }
 
 fn list_files(dir: &Path) -> Vec<PathBuf> {

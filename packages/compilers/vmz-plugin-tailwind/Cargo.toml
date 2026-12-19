@@ -10,6 +10,6 @@ publish = false
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
-serde_json.workspace = true
+data-text-json.workspace = true
 vmz-compiler.workspace = true
 compiler-style.workspace = true

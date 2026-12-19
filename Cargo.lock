@@ -1273,8 +1273,8 @@ name = "vmz-plugin-tailwind"
 version = "0.3.16"
 dependencies = [
  "compiler-style",
+ "data-text-json",
  "serde",
- "serde_json",
  "vmz-compiler",
 ]
 
