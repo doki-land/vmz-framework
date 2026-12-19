@@ -33,8 +33,7 @@
     },
     "dependencies": {
         "@vmz/core": "workspace:*",
-        "@vmz/protocol": "workspace:*",
-        "puppeteer-core": "^24.11.2"
+        "@vmz/protocol": "workspace:*"
     },
     "engines": {
         "node": "^18.20.8 || ^20.19.0 || ^22.14.0 || >=24.12.0"

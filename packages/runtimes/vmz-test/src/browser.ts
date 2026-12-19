@@ -1,9 +1,9 @@
 /**
  * Browser Host for `vmz test --mode browser` (U0–U2 thin).
  *
- * Real Chromium/Chrome via CDP. Transport may use puppeteer-core as a CDP
- * client — that is NOT the Playwright/Puppeteer *test model*. Manifest actions
- * and assertions remain the VMZ Browser Host protocol.
+ * Real Chromium/Chrome via CDP. Transport is the in-tree CDP client
+ * (`browser-cdp.ts`) — that is NOT the Playwright/Puppeteer *test model*.
+ * Manifest actions and assertions remain the VMZ Browser Host protocol.
  *
  * U0: Locator / Action / Expectation dispatcher (browser-protocol.ts).
  * U1: role/label/text/testId; click/fill/press/select; actionability + auto-wait.
@@ -21,6 +21,7 @@ import { resolveComponentEntries } from '@vmz/core/component-registry';
 import { resolveChunkArtifacts } from './compile.js';
 import { packHarnessComponents } from './browser-pack.js';
 import { createArtifactsDir, writeFailureEvidence, writeTimingOnly, type BrowserTiming, type StepTiming } from './browser-evidence.js';
+import { connect as connectCdpBrowser, launch as launchCdpBrowser } from './browser-cdp.js';
 import { isServeHostManifest, resolveRoutePath, startServeHost, type ServeHostHandle } from './browser-serve.js';
 import { resolveDeliveryServeRoot } from './delivery-serve-root.js';
 import {
@@ -125,27 +126,6 @@ function startStaticServer(rootDir: string): Promise<{ port: number; close: () =
     });
 }
 
-async function loadPuppeteerCore(): Promise<{
-    launch: (...args: any[]) => Promise<any>;
-    connect: (...args: any[]) => Promise<any>;
-}> {
-    try {
-        const mod: any = await import('puppeteer-core');
-        const puppeteer = mod?.default ?? mod;
-        if (typeof puppeteer?.launch !== 'function') {
-            throw new Error('puppeteer-core.launch missing');
-        }
-        if (typeof puppeteer?.connect !== 'function') {
-            throw new Error('puppeteer-core.connect missing');
-        }
-        return puppeteer;
-    } catch (err) {
-        throw new Error(
-            `puppeteer-core required for browser mode (CDP transport). Install in @vmz/test or set workspace dep. (${err instanceof Error ? err.message : err})`,
-        );
-    }
-}
-
 function waitLocalPort(port: number, ms = 20_000): Promise<void> {
     const start = Date.now();
     return new Promise((resolve, reject) => {
@@ -163,9 +143,8 @@ function waitLocalPort(port: number, ms = 20_000): Promise<void> {
     });
 }
 
-/** Spawn Chrome with remote debugging and connect — more reliable on GHA than puppeteer.launch. */
+/** Spawn Chrome with remote debugging and connect — more reliable on GHA than a one-shot launch. */
 async function connectChromeViaDebugPort(
-    puppeteer: { connect: (...args: any[]) => Promise<any> },
     chromePath: string,
     args: string[],
 ): Promise<{ browser: any; child: ChildProcess; profileDir: string }> {
@@ -183,7 +162,7 @@ async function connectChromeViaDebugPort(
     child.stdout?.on('data', () => {});
     try {
         await waitLocalPort(port);
-        const browser = await puppeteer.connect({
+        const browser = await connectCdpBrowser({
             browserURL: `http://127.0.0.1:${port}`,
             protocolTimeout: 60_000,
         });
@@ -267,7 +246,6 @@ export async function runBrowserManifest(
     };
 
     try {
-        const puppeteer = await loadPuppeteerCore();
         let origin: string;
         if (useServe) {
             serveHost = await startServeHost(outDir);
@@ -294,7 +272,7 @@ export async function runBrowserManifest(
                 if (process.env.VMZ_BROWSER_DEBUG === '1') {
                     console.error(`[vmz-test browser] chrome=${chrome} try=spawn+connect`);
                 }
-                const connected = await connectChromeViaDebugPort(puppeteer, chrome, [...commonArgs, '--headless=new']);
+                const connected = await connectChromeViaDebugPort(chrome, [...commonArgs, '--headless=new']);
                 browser = connected.browser;
                 chromeChild = connected.child;
                 profileDir = connected.profileDir;
@@ -323,10 +301,9 @@ export async function runBrowserManifest(
                     if (ci || process.env.VMZ_BROWSER_DEBUG === '1') {
                         console.error(`[vmz-test browser] chrome=${chrome} try=${attempt.label} args=${attempt.args.join(' ')}`);
                     }
-                    browser = await puppeteer.launch({
+                    browser = await launchCdpBrowser({
                         executablePath: chrome,
                         headless: true,
-                        pipe: attempt.pipe,
                         protocolTimeout: 60_000,
                         dumpio: process.env.VMZ_BROWSER_DEBUG === '1',
                         args: [...attempt.args, `--user-data-dir=${profileDir}`, '--no-first-run'],
