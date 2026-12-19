@@ -1,5 +1,5 @@
 /**
- * Minimal puppeteer-core + system Chrome smoke for CI.
+ * Minimal in-tree CDP transport + system Chrome smoke for CI.
  * Usage: CHROME_PATH=/path/to/chrome node scripts/chrome-smoke.mjs
  */
 import { spawn } from 'node:child_process';
@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { connect, launch } from '../dist/browser-cdp.js';
 
 const chrome = process.env.CHROME_PATH || process.env.VMZ_BROWSER || process.env.PUPPETEER_EXECUTABLE_PATH;
 if (!chrome) {
@@ -14,12 +15,7 @@ if (!chrome) {
     process.exit(2);
 }
 
-const mod = await import('puppeteer-core');
-const puppeteer = mod.default ?? mod;
-if (typeof puppeteer?.launch !== 'function' || typeof puppeteer?.connect !== 'function') {
-    console.error('chrome-smoke: puppeteer-core.launch/connect missing');
-    process.exit(2);
-}
+const puppeteer = { launch, connect };
 
 const baseArgs = [
     '--no-sandbox',
@@ -65,7 +61,7 @@ async function exercise(browser, label) {
     page.setDefaultTimeout(20_000);
     await page.setContent('<!DOCTYPE html><h1 id="ok">ok</h1>', { waitUntil: 'domcontentloaded' });
     const text = await page.$eval('#ok', (el) => el.textContent);
-    console.log(`puppeteer smoke ok (${label}) version=${version} text=${text}`);
+    console.log(`chrome smoke ok (${label}) version=${version} text=${text}`);
 }
 
 function gha(kind, message) {

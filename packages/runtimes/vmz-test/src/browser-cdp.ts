@@ -422,6 +422,8 @@ class CdpPage {
                     type: String(params.type || ''),
                 });
             }
+        } else if (method === 'Network.loadingFinished') {
+            this.requests.delete(String(params.requestId || ''));
         } else if (method === 'Network.loadingFailed') {
             const id = String(params.requestId || '');
             const info = this.requests.get(id);
@@ -451,7 +453,107 @@ class CdpPage {
         }
         await domContent;
         if (loaded) await loaded;
+        if (waitUntil === 'networkidle0' || waitUntil === 'networkidle2') {
+            const maxInflight = waitUntil === 'networkidle0' ? 0 : 2;
+            await this.waitForNetworkIdle(maxInflight, timeout);
+        }
         return { url: () => url };
+    }
+
+    private async waitForNetworkIdle(maxInflight: number, timeout: number): Promise<void> {
+        const deadline = Date.now() + timeout;
+        let idleSince = Date.now();
+        while (Date.now() < deadline) {
+            if (this.requests.size <= maxInflight) {
+                if (Date.now() - idleSince >= 500) return;
+            } else {
+                idleSince = Date.now();
+            }
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        throw new Error(`timed out waiting for network idle (${this.requests.size} inflight)`);
+    }
+
+    async setContent(html: string, _options: { waitUntil?: string; timeout?: number } = {}): Promise<void> {
+        await this.evaluate((markup: string) => {
+            document.open();
+            document.write(markup);
+            document.close();
+        }, html);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    async $eval(selector: string, pageFunction: any, ...args: any[]): Promise<any> {
+        const functionText = typeof pageFunction === 'function' ? pageFunction.toString() : String(pageFunction);
+        return await this.evaluate(
+            (query: string, fnSource: string, rest: any[]) => {
+                const element = document.querySelector(query);
+                if (!element) throw new Error(`No element found for selector: ${query}`);
+                const fn = (0, eval)(`(${fnSource})`);
+                return fn(element, ...rest);
+            },
+            selector,
+            functionText,
+            args,
+        );
+    }
+
+    async $$eval(selector: string, pageFunction: any, ...args: any[]): Promise<any> {
+        const functionText = typeof pageFunction === 'function' ? pageFunction.toString() : String(pageFunction);
+        return await this.evaluate(
+            (query: string, fnSource: string, rest: any[]) => {
+                const elements = Array.from(document.querySelectorAll(query));
+                const fn = (0, eval)(`(${fnSource})`);
+                return fn(elements, ...rest);
+            },
+            selector,
+            functionText,
+            args,
+        );
+    }
+
+    async click(selector: string): Promise<void> {
+        const clicked = await this.evaluate((query: string) => {
+            const element = document.querySelector(query);
+            if (!element) return false;
+            (element as HTMLElement).click();
+            return true;
+        }, selector);
+        if (!clicked) throw new Error(`No element found for selector: ${selector}`);
+    }
+
+    async waitForSelector(selector: string, options: { timeout?: number } = {}): Promise<any> {
+        const timeout = Number.isFinite(options?.timeout) ? Number(options?.timeout) : this.defaultTimeout;
+        const deadline = Date.now() + timeout;
+        while (Date.now() < deadline) {
+            const found = await this.evaluate((query: string) => Boolean(document.querySelector(query)), selector);
+            if (found) {
+                return {
+                    click: async () => this.click(selector),
+                    evaluate: async (fn: any, ...args: any[]) => this.$eval(selector, fn, ...args),
+                    dispose: async () => {},
+                };
+            }
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        throw new Error(`timed out waiting for selector: ${selector}`);
+    }
+
+    async waitForFunction(pageFunction: any, options?: any, ...args: any[]): Promise<any> {
+        let timeout = this.defaultTimeout;
+        let callArgs = args;
+        if (options && typeof options === 'object' && !Array.isArray(options) && !(options instanceof RegExp)) {
+            if (Number.isFinite(options.timeout)) timeout = Number(options.timeout);
+        } else if (options !== undefined) {
+            callArgs = [options, ...args];
+        }
+        const deadline = Date.now() + timeout;
+        while (Date.now() < deadline) {
+            const result = await this.evaluate(pageFunction, ...callArgs);
+            if (result) return result;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        throw new Error('timed out waiting for page function');
     }
 
     async evaluate(pageFunction: any, ...args: any[]): Promise<any> {
@@ -551,6 +653,11 @@ export class CdpBrowser {
 
     forgetPage(sessionId: string): void {
         this.pages.delete(sessionId);
+    }
+
+    async version(): Promise<string> {
+        const info = await this.connection.send('Browser.getVersion');
+        return String(info?.product || '');
     }
 
     async newPage(): Promise<CdpPage> {

@@ -1,9 +1,5 @@
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import { resolveBrowserExecutable } from '../../packages/runtimes/vmz-test/dist/browser.js';
-
-const requireFromTest = createRequire(fileURLToPath(new URL('../../packages/runtimes/vmz-test/package.json', import.meta.url)));
-const puppeteer = requireFromTest('puppeteer-core');
+import { launch } from '../../packages/runtimes/vmz-test/dist/browser-cdp.js';
 
 const PORT = process.env.VMZ_PORT || '18782';
 const chrome = resolveBrowserExecutable();
@@ -11,7 +7,7 @@ if (!chrome) {
     console.error('no chrome');
     process.exit(1);
 }
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox'] });
+const browser = await launch({ executablePath: chrome, headless: true, args: ['--no-sandbox'] });
 const page = await browser.newPage();
 try {
     await page.goto(`http://127.0.0.1:${PORT}/ui`, { waitUntil: 'networkidle0', timeout: 20000 });
