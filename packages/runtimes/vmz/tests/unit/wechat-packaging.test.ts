@@ -59,7 +59,11 @@ test('prepare evaluates config once and leaves a stable snapshot for the sync pa
         JSON.parse(fs.readFileSync(path.join(dir, WECHAT_PACKAGING_REL), 'utf8')).appId,
         'wx-from-config',
     );
-    // Node ESM caches evaluated config modules; re-evaluation requires a fresh process
-    // (the dev session restarts its config build process instead of adding URL timestamps).
-    assert.equal((await prepareWechatPackaging(dir)).appId, 'wx-from-config');
+    // Compiled config artifacts are content-addressed, so an explicit prepare after a
+    // source change imports the new generation; unchanged sources reuse the cached ESM.
+    assert.equal((await prepareWechatPackaging(dir)).appId, 'wx-mutated-after-prepare');
+    assert.equal(
+        JSON.parse(fs.readFileSync(path.join(dir, WECHAT_PACKAGING_REL), 'utf8')).appId,
+        'wx-mutated-after-prepare',
+    );
 });
