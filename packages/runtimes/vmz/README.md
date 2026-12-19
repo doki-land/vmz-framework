@@ -1,7 +1,8 @@
 # `@vmz/vmz` (bin: `vmz`)
 
-Requires Node `>=24.12.0`. Project `vmz.config.ts|mts` loads through native ESM (erasable TypeScript only, no runtime
-transpiler).
+Requires Node `^18.20.8 || ^20.19.0 || ^22.14.0 || >=24.12.0`. Project `vmz.config.ts|mts` and local TS plugins are
+precompiled to plain ESM by the native TypeScript compiler, so every supported Node runs the same artifact without a
+runtime transpiler or experimental flags.
 
 CLI / N-API toolchain host. Runtime mental entry is **`@vmz/core`**; optional official UI is **`@vmz/ui`**; plugins are
 **`@vmz/plugin-*`**. Shelved umbrella name: `@vmz/vmz`.
