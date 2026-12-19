@@ -64,7 +64,6 @@ napi = { version = "3.12.1", default-features = true, features = ["napi4"] }
 napi-derive = "3.6.3"
 sasso = "0.8.1"
 tailwind = { git = "https://github.com/oovm/tailwind-rs.git", rev = "0ea043f3194e4abf02759d05f64a978b0042727a" }
-tailwind-css = { git = "https://github.com/oovm/tailwind-rs.git", rev = "0ea043f3194e4abf02759d05f64a978b0042727a" }
 
 [profile.release]
 lto = true

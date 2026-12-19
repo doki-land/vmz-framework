@@ -14,4 +14,3 @@ serde_json.workspace = true
 vmz-compiler.workspace = true
 # Neutral TW engine from tailwind-rs `dev` (not a path checkout).
 tailwind.workspace = true
-tailwind-css.workspace = true

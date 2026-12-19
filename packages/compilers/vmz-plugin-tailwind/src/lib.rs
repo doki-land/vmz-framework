@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod collect;
+mod css_serialize;
 mod designs;
 mod engine_bridge;
 mod pipeline;

@@ -1981,14 +1981,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tailwind-css"
-version = "0.1.0"
-source = "git+https://github.com/oovm/tailwind-rs.git?rev=0ea043f3194e4abf02759d05f64a978b0042727a#0ea043f3194e4abf02759d05f64a978b0042727a"
-dependencies = [
- "tailwind-types",
-]
-
-[[package]]
 name = "tailwind-parser"
 version = "0.1.0"
 source = "git+https://github.com/oovm/tailwind-rs.git?rev=0ea043f3194e4abf02759d05f64a978b0042727a#0ea043f3194e4abf02759d05f64a978b0042727a"
@@ -2441,7 +2433,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tailwind",
- "tailwind-css",
  "vmz-compiler",
 ]
 

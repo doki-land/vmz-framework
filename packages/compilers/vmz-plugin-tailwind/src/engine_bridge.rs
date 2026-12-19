@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use tailwind::{
     CandidateInput, CompileRequest, CompileResponse, Engine, EngineOptions, SourceRef, ThemeInput,
 };
-use tailwind_css::serialize_module;
+use crate::css_serialize::serialize_module;
 use vmz_compiler::ReportedDiagnostic;
 use vmz_compiler::Severity;
 
