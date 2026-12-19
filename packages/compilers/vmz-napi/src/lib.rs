@@ -626,7 +626,7 @@ impl JsWorkspace {
                 root,
                 out_dir,
                 tw: has_style_inputs.then(vmz_plugin_tailwind::default_tw_compiler),
-                scss: has_style_inputs.then(vmz_plugin_sasso::default_scss_compiler),
+                scss: has_style_inputs.then(vmz_plugin_style::default_scss_compiler),
                 runtime_dist: options.runtime_dist.map(PathBuf::from),
             })),
         })

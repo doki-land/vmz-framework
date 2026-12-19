@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use vmz_compiler::{ScssCompiler, ScssEmitRequest};
-use vmz_plugin_sasso::ProductionScssCompiler;
+use vmz_plugin_style::ProductionScssCompiler;
 
 #[test]
 fn emits_nested_scss_from_style_block() {

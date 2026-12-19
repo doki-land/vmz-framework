@@ -1185,17 +1185,6 @@
         "E:binding"
       ]
     },
-    "sasso": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "0.8.1"
-      ],
-      "owners": [
-        "D1:styles"
-      ]
-    },
     "schemars": {
       "sources": [
         "crates.io"

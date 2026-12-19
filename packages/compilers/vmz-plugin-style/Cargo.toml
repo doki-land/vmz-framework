@@ -1,13 +1,13 @@
 [package]
-name = "vmz-plugin-sasso"
+name = "vmz-plugin-style"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
 rust-version.workspace = true
-description = "VMZ SCSS style plugin: <style> → sasso → CSS (compiler-side)"
+description = "VMZ SCSS style plugin: <style> → Boost compiler.style → CSS (compiler-side)"
 publish = false
 
 [dependencies]
-sasso.workspace = true
+compiler-style.workspace = true
 vmz-compiler.workspace = true

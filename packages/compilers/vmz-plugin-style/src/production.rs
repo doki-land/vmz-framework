@@ -1,9 +1,9 @@
-//! Production [`ScssCompiler`] backed by [`sasso`].
+//! Production [`ScssCompiler`] backed by Boost `compiler.style`.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use sasso::{FsImporter, Options, OutputStyle, compile};
+use compiler_style::{FsImporter, compile_scss_with_id};
 use vmz_compiler::{
     ReportedDiagnostic, ScssCompiler, ScssCompilerHandle, ScssEmitRequest, ScssEmitResult,
     StyleLanguage, parse_vmz,
@@ -109,15 +109,17 @@ fn compile_file(path: &Path, project_root: &Path, designs_styles: &Path) -> Resu
     if lang == StyleLanguage::Css {
         return Ok(text);
     }
-    let load_paths = vec![designs_styles.to_path_buf(), project_root.to_path_buf()];
-    let importer = FsImporter::new(load_paths);
-    let opts = Options::default().with_style(OutputStyle::Expanded).with_importer(&importer);
-    // sasso treats path-less compile as SCSS; indented sass needs path hint if API supports it.
-    // Current public API is compile(source, options) — SCSS syntax.
     if lang == StyleLanguage::Sass {
         return Err("indented `.sass` in designs/styles is not supported yet; use `.scss`".into());
     }
-    compile(&text, &opts).map_err(|e| e.to_string())
+    let load_paths = vec![designs_styles.to_path_buf(), project_root.to_path_buf()];
+    let importer = FsImporter::new(load_paths);
+    let id = path
+        .canonicalize()
+        .unwrap_or_else(|_| path.to_path_buf())
+        .to_string_lossy()
+        .into_owned();
+    compile_scss_with_id(&text, Some(&id), &importer).map_err(|e| e.to_string())
 }
 
 /// Compile a single style source string (used by production emit and unit tests).
@@ -137,9 +139,7 @@ pub fn compile_source(
             let designs_styles = project_root.join("designs").join("styles");
             let load_paths = vec![designs_styles, project_root.to_path_buf()];
             let importer = FsImporter::new(load_paths);
-            let opts =
-                Options::default().with_style(OutputStyle::Expanded).with_importer(&importer);
-            compile(&source, &opts).map_err(|e| e.to_string())
+            compile_scss_with_id(&source, None, &importer).map_err(|e| e.to_string())
         }
     }
 }

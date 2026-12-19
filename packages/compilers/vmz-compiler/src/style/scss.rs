@@ -1,4 +1,4 @@
-//! Compiler-side SCSS style plugin hook (`vmz-plugin-sasso`).
+//! Compiler-side SCSS style plugin hook (`vmz-plugin-style`).
 
 use std::path::PathBuf;
 use std::sync::Arc;

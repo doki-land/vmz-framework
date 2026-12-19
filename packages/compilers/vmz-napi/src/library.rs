@@ -98,7 +98,7 @@ fn run(request_json: &str) -> Result<ResponseWire, Vec<DiagnosticWire>> {
         out_dir: PathBuf::from(&request.out_dir),
         release: request.release,
         tw: None,
-        scss: Some(vmz_plugin_sasso::default_scss_compiler()),
+        scss: Some(vmz_plugin_style::default_scss_compiler()),
         runtime_dist: request.runtime_dist.map(PathBuf::from),
     };
 

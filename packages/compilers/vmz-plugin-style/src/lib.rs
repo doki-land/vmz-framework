@@ -1,4 +1,4 @@
-//! VMZ SCSS style plugin: `<style>` (default SCSS) → sasso → CSS.
+//! VMZ SCSS style plugin: `<style>` (default SCSS) → Boost `compiler.style` → CSS.
 //!
 //! Compiler-side style plugin (not an ecosystem `@vmz/plugin-*`). Linked into the
 //! single `vmz` binary; never ships a second CLI.
