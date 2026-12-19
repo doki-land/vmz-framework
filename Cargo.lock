@@ -241,9 +241,6 @@ source = "git+https://github.com/oovm/rust-boost?rev=46bc3130281164dc3fa1c3481ba
 name = "compiler-style"
 version = "0.1.0"
 source = "git+https://github.com/oovm/rust-boost?rev=46bc3130281164dc3fa1c3481ba5267a1536997d#46bc3130281164dc3fa1c3481ba5267a1536997d"
-dependencies = [
- "serde",
-]
 
 [[package]]
 name = "compiler-target"

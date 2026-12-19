@@ -60,7 +60,7 @@ boost-crypto = { git = "https://github.com/oovm/rust-boost", rev = "46bc31302811
 boost-fs = { git = "https://github.com/oovm/rust-boost", rev = "46bc3130281164dc3fa1c3481ba5267a1536997d" }
 boost-net = { git = "https://github.com/oovm/rust-boost", rev = "46bc3130281164dc3fa1c3481ba5267a1536997d" }
 media-svg = { git = "https://github.com/oovm/rust-boost", rev = "46bc3130281164dc3fa1c3481ba5267a1536997d" }
-compiler-style = { git = "https://github.com/oovm/rust-boost", rev = "46bc3130281164dc3fa1c3481ba5267a1536997d", features = ["serde"] }
+compiler-style = { git = "https://github.com/oovm/rust-boost", rev = "46bc3130281164dc3fa1c3481ba5267a1536997d" }
 language-format = { git = "https://github.com/oovm/rust-boost", rev = "46bc3130281164dc3fa1c3481ba5267a1536997d" }
 language-typescript = { git = "https://github.com/oovm/rust-boost", rev = "46bc3130281164dc3fa1c3481ba5267a1536997d" }
 compiler-bundle = { git = "https://github.com/oovm/rust-boost", rev = "46bc3130281164dc3fa1c3481ba5267a1536997d" }
