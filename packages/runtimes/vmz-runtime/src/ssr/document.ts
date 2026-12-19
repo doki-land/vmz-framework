@@ -27,16 +27,14 @@ import { createUnknownComponentElement, markUnknownComponentHost, serializeUnkno
 
 export let _ssrDocumentLastError = null;
 
-/** @type {(() => any) | null} */
-let injectedDocumentFactory = null;
+let injectedDocumentFactory: (() => any) | null = null;
 
 /**
  * Node-only entry points register their document factory here
  * (`ssr/document-node.ts`). Keeps `node:*` imports out of browser graphs and
  * works on Node releases without `process.getBuiltinModule`.
- * @param {() => any} factory
  */
-export function setSsrDocumentFactory(factory) {
+export function setSsrDocumentFactory(factory: (() => any) | null): void {
     injectedDocumentFactory = typeof factory === 'function' ? factory : null;
 }
 
