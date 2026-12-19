@@ -5,7 +5,6 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use sha2::{Digest, Sha256};
 
 use crate::error::ArtifactError;
 
@@ -431,9 +430,7 @@ pub fn canonical_json(value: &Value) -> String {
 }
 
 fn sha256_hex(text: &str) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(text.as_bytes());
-    let dig = hasher.finalize();
+    let dig = boost_crypto::hash::sha256(text.as_bytes());
     let mut out = String::with_capacity(dig.len() * 2);
     for b in dig {
         out.push_str(&format!("{b:02x}"));

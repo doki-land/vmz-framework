@@ -2430,9 +2430,9 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 name = "vmz-artifacts"
 version = "0.3.16"
 dependencies = [
+ "boost-crypto",
  "serde",
  "serde_json",
- "sha2 0.11.1",
  "thiserror 2.0.21",
  "vmz-compiler",
  "vmz-protocol",
@@ -2442,6 +2442,7 @@ dependencies = [
 name = "vmz-compiler"
 version = "0.3.16"
 dependencies = [
+ "boost-crypto",
  "boost-fs",
  "data-text-core",
  "data-text-typescript",
@@ -2451,7 +2452,6 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
- "sha2 0.11.1",
  "thiserror 2.0.21",
  "vmz-debugger",
  "vmz-generator",
@@ -2488,12 +2488,12 @@ dependencies = [
 name = "vmz-generator"
 version = "0.3.16"
 dependencies = [
+ "boost-crypto",
  "data-text-core",
  "data-text-typescript",
  "json5",
  "serde",
  "serde_json",
- "sha2 0.11.1",
  "thiserror 2.0.21",
  "vmz-protocol",
  "vmz-text-frontend-adapter",

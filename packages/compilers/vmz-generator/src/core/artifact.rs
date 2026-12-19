@@ -2,8 +2,6 @@
 
 use std::path::{Path, PathBuf};
 
-use sha2::{Digest, Sha256};
-
 /// Logical content kind for an emitted file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContentType {
@@ -79,10 +77,8 @@ impl EmittedArtifact {
     }
 }
 
-/// SHA-256 hex digest of raw bytes.
+/// 原始字节的 SHA-256 小写十六进制摘要（Boost Crypto）。
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    let mut h = Sha256::new();
-    h.update(bytes);
-    let dig = h.finalize();
+    let dig = boost_crypto::hash::sha256(bytes);
     dig.iter().map(|b| format!("{b:02x}")).collect()
 }

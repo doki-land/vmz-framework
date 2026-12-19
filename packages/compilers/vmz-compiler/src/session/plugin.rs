@@ -535,10 +535,9 @@ fn sandbox_join(root: &Path, rel: &Path) -> crate::Result<PathBuf> {
     Ok(root.join(rel))
 }
 
-/// Lowercase hex SHA-256 (`sha2`).
+/// 小写十六进制 SHA-256 摘要（Boost Crypto）。
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    use sha2::{Digest, Sha256};
-    let digest = Sha256::digest(bytes);
+    let digest = boost_crypto::hash::sha256(bytes);
     let mut out = String::with_capacity(64);
     for b in digest {
         out.push_str(&format!("{b:02x}"));
