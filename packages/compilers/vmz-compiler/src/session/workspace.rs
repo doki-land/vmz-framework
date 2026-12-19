@@ -105,15 +105,24 @@ pub struct BuildRequest {
 }
 
 /// Host/core protocol handshake failure.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum HandshakeError {
     /// Host versions differ from the locked [`PROTOCOL`] constants.
-    #[error("protocol mismatch: host={host:?}")]
     Mismatch {
         /// Versions the host offered.
         host: ProtocolVersionsOwned,
     },
 }
+
+impl std::fmt::Display for HandshakeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Mismatch { host } => write!(f, "protocol mismatch: host={host:?}"),
+        }
+    }
+}
+
+impl std::error::Error for HandshakeError {}
 
 /// Owned copy of protocol version strings (e.g. from N-API / JSON).
 #[derive(Debug, Clone, PartialEq, Eq)]

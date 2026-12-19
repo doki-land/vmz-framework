@@ -2433,7 +2433,6 @@ dependencies = [
  "boost-crypto",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
  "vmz-compiler",
  "vmz-protocol",
 ]
@@ -2452,7 +2451,6 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
  "vmz-debugger",
  "vmz-generator",
  "vmz-protocol",
@@ -2494,7 +2492,6 @@ dependencies = [
  "json5",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
  "vmz-protocol",
  "vmz-text-frontend-adapter",
  "vmz-types",
@@ -2508,7 +2505,6 @@ dependencies = [
  "boost-net",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2575,7 +2571,6 @@ dependencies = [
  "serde_json",
  "tailwind",
  "tailwind-css",
- "thiserror 2.0.21",
  "vmz-compiler",
 ]
 
@@ -2595,7 +2590,6 @@ dependencies = [
  "data-text-core",
  "data-text-typescript",
  "data-text-vue",
- "thiserror 2.0.21",
  "vmz-compiler",
 ]
 

@@ -3,10 +3,9 @@
 //! **Forbidden:** `anyhow` (or other erased error bags) as the public `Result` error type.
 //! Prefer this module's [`Error`] / [`Result`], or a domain-local `thiserror` enum.
 
+use std::fmt;
 use std::io;
 use std::path::PathBuf;
-
-use thiserror::Error;
 
 use crate::sfc::SfcError;
 
@@ -14,26 +13,21 @@ use crate::sfc::SfcError;
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// Structured error for IO / JSON / SFC / CLI messaging.
-#[derive(Debug, Error)]
+#[derive(Debug)]
 pub enum Error {
     /// Filesystem or process IO.
-    #[error(transparent)]
-    Io(#[from] io::Error),
+    Io(io::Error),
 
     /// JSON encode/decode.
-    #[error(transparent)]
-    Json(#[from] serde_json::Error),
+    Json(serde_json::Error),
 
     /// `.vmz` SFC split / structure.
-    #[error(transparent)]
-    Sfc(#[from] SfcError),
+    Sfc(SfcError),
 
     /// Ad-hoc message (CLI / guardrails). Prefer a typed variant when a case stabilizes.
-    #[error("{0}")]
     Msg(String),
 
     /// Path-associated message.
-    #[error("{path}: {message}")]
     Path {
         /// Path the error refers to.
         path: PathBuf,
@@ -42,14 +36,55 @@ pub enum Error {
     },
 
     /// Wrap with caller context (replacement for `anyhow::Context`).
-    #[error("{context}: {source}")]
     Context {
         /// Outer context label.
         context: String,
         /// Inner error.
-        #[source]
         source: Box<Error>,
     },
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io(error) => error.fmt(f),
+            Self::Json(error) => error.fmt(f),
+            Self::Sfc(error) => error.fmt(f),
+            Self::Msg(message) => f.write_str(message),
+            Self::Path { path, message } => write!(f, "{}: {message}", path.display()),
+            Self::Context { context, source } => write!(f, "{context}: {source}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io(error) => Some(error),
+            Self::Json(error) => Some(error),
+            Self::Sfc(error) => Some(error),
+            Self::Context { source, .. } => Some(source.as_ref()),
+            Self::Msg(_) | Self::Path { .. } => None,
+        }
+    }
+}
+
+impl From<io::Error> for Error {
+    fn from(error: io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+
+impl From<serde_json::Error> for Error {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Json(error)
+    }
+}
+
+impl From<SfcError> for Error {
+    fn from(error: SfcError) -> Self {
+        Self::Sfc(error)
+    }
 }
 
 impl Error {

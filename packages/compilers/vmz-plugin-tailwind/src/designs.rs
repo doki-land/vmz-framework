@@ -24,10 +24,9 @@ pub struct DesignsStub {
 }
 
 /// Errors while loading ThemeInput from designs JSON.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum ThemeLoadError {
     /// Filesystem read failed.
-    #[error("read {path}: {source}")]
     Io {
         /// Path that failed to read.
         path: PathBuf,
@@ -35,7 +34,6 @@ pub enum ThemeLoadError {
         source: std::io::Error,
     },
     /// JSON parse failed.
-    #[error("parse {path}: {source}")]
     Json {
         /// Path that failed to parse.
         path: PathBuf,
@@ -43,13 +41,32 @@ pub enum ThemeLoadError {
         source: serde_json::Error,
     },
     /// JSON shape is present but not a supported ThemeInput fragment.
-    #[error("{path}: {message}")]
     Invalid {
         /// Path with the invalid document.
         path: PathBuf,
         /// Human-readable reason.
         message: String,
     },
+}
+
+impl std::fmt::Display for ThemeLoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Io { path, source } => write!(f, "read {}: {source}", path.display()),
+            Self::Json { path, source } => write!(f, "parse {}: {source}", path.display()),
+            Self::Invalid { path, message } => write!(f, "{}: {message}", path.display()),
+        }
+    }
+}
+
+impl std::error::Error for ThemeLoadError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io { source, .. } => Some(source),
+            Self::Json { source, .. } => Some(source),
+            Self::Invalid { .. } => None,
+        }
+    }
 }
 
 /// Scan `<project>/designs/{tokens,themes,styles}` if present.

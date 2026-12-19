@@ -1,15 +1,37 @@
-use thiserror::Error;
+use std::fmt;
 
 /// Artifact parse / validate failures (stable for N-API → JS mapping).
-#[derive(Debug, Error)]
+#[derive(Debug)]
 pub enum ArtifactError {
     /// JSON could not be deserialized.
-    #[error("invalid deployment JSON: {0}")]
-    Json(#[from] serde_json::Error),
+    Json(serde_json::Error),
     /// `schema` field is not the expected wire id.
-    #[error("unsupported artifact schema {0}")]
     Schema(String),
     /// Semantic / normalize failure with a stable message.
-    #[error("{0}")]
     Message(String),
+}
+
+impl fmt::Display for ArtifactError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Json(error) => write!(f, "invalid deployment JSON: {error}"),
+            Self::Schema(schema) => write!(f, "unsupported artifact schema {schema}"),
+            Self::Message(message) => f.write_str(message),
+        }
+    }
+}
+
+impl std::error::Error for ArtifactError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Json(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+impl From<serde_json::Error> for ArtifactError {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Json(error)
+    }
 }

@@ -7,7 +7,6 @@ use std::time::{Duration, Instant};
 use boost_net::Url;
 use boost_net::http::{HttpTransport, Method, Request, Transport};
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 
 /// Whether the monitor returns as soon as it resolves a run or waits for completion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,17 +85,46 @@ pub struct MonitorResult {
 }
 
 /// Failure modes of a monitor call.
-#[derive(Debug, Error)]
+#[derive(Debug)]
 pub enum MonitorError {
     /// Caller-facing message, including a missing token or an unmatched run.
-    #[error("{0}")]
     Message(String),
     /// Transport-level request failure.
-    #[error(transparent)]
-    Request(#[from] boost_net::NetError),
+    Request(boost_net::NetError),
     /// Response body that did not match the expected REST shape.
-    #[error(transparent)]
-    Serde(#[from] serde_json::Error),
+    Serde(serde_json::Error),
+}
+
+impl std::fmt::Display for MonitorError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Message(message) => f.write_str(message),
+            Self::Request(error) => error.fmt(f),
+            Self::Serde(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for MonitorError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Request(error) => Some(error),
+            Self::Serde(error) => Some(error),
+            Self::Message(_) => None,
+        }
+    }
+}
+
+impl From<boost_net::NetError> for MonitorError {
+    fn from(error: boost_net::NetError) -> Self {
+        Self::Request(error)
+    }
+}
+
+impl From<serde_json::Error> for MonitorError {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Serde(error)
+    }
 }
 
 impl MonitorError {

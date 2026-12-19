@@ -5,13 +5,10 @@
 
 use std::path::{Path, PathBuf};
 
-use thiserror::Error;
-
 /// Failure while splitting a `.vmz` into ordered SFC blocks.
-#[derive(Debug, Error)]
+#[derive(Debug)]
 pub enum SfcError {
     /// Source failed structural or ordering rules for this path.
-    #[error("{path}: {message}")]
     Invalid {
         /// File path used in the error message.
         path: PathBuf,
@@ -23,6 +20,16 @@ pub enum SfcError {
         span_end: u32,
     },
 }
+
+impl std::fmt::Display for SfcError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Invalid { path, message, .. } => write!(f, "{}: {message}", path.display()),
+        }
+    }
+}
+
+impl std::error::Error for SfcError {}
 
 impl SfcError {
     /// Absolute file span when the parser recorded tag offsets.
