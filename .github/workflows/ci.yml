@@ -548,3 +548,51 @@ jobs:
 
       - name: Slim + runtime-quality-baseline (keep-going)
         run: pnpm verify:ci-runtime-gates
+
+  node-compat:
+    name: Node ${{ matrix.node }} compatibility smoke
+    needs: [build-native]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['18.20.8', '20.19.6', '22.14.0', '24.12.0']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node ${{ matrix.node }}
+        uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Download runtime artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: runtime-build
+          path: .
+
+      - name: Restore runtime artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -xzf runtime-build.tar.gz
+          test -f packages/runtimes/vmz/dist/cli/cli.js
+          ls packages/runtimes/vmz-linux-x64/vmz.*.node
+
+      - name: Run published Node compatibility smoke
+        env:
+          VMZ_SKIP_NATIVE_BUILD: '1'
+          VMZ_NODE: node
+        run: |
+          set -euo pipefail
+          export VMZ_NATIVE_NODE="$PWD/packages/runtimes/vmz-linux-x64/vmz.linux-x64-gnu.node"
+          node scripts/ci/node-compat-smoke.mjs
