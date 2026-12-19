@@ -26,13 +26,18 @@ const build = spawnSync(process.execPath, [vmzBin, 'build', counter], {
 });
 if (build.status !== 0) fail(`build failed\n${build.stdout}\n${build.stderr}`);
 
-const dist = path.join(counter, 'dist');
+// Delivery profiles nest under `dist/<profile>` (default `web-ssr`); prefer that
+// root over a legacy flat `dist/` when present.
+const distRoot = path.join(counter, 'dist');
+const dist = fs.existsSync(path.join(distRoot, 'web-ssr'))
+    ? path.join(distRoot, 'web-ssr')
+    : distRoot;
 const clientJs = fs.readFileSync(path.join(dist, 'components', 'CounterButton.client.js'), 'utf8');
 if (!clientJs.includes('__vmzRunTask(this, "softLoad"') && !clientJs.includes("__vmzRunTask(this, 'softLoad'")) {
     fail('CounterButton.client.js missing __vmzRunTask wrap for softLoad');
 }
-if (!/from\s+['"].*vmz-dom/.test(clientJs)) {
-    fail('CounterButton.client.js must import __vmzRunTask from vmz-dom');
+if (!/from\s+['"].*(?:vmz-dom|dom-core)/.test(clientJs)) {
+    fail('CounterButton.client.js must import __vmzRunTask from the browser runtime (vmz-dom or dom-core)');
 }
 
 const program = JSON.parse(fs.readFileSync(path.join(dist, 'components', 'CounterButton.program.json'), 'utf8'));
