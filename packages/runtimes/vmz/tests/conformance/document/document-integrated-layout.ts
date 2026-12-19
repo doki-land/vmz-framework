@@ -68,7 +68,14 @@ for (const part of [header, footer]) {
 }
 if (!html.includes('class="site site--docs"')) fail('integrated document HTML missing DocumentLayout shell');
 if (!html.includes('aria-label="Documents"')) fail('integrated document HTML missing doc subnav');
-if (/<script[\s>]/i.test(html)) fail('integrated document index must remain no-script readable (island-only)');
+// The only permitted script is the deferred framework enhancement module
+// (search + copy) shared with standalone documents; page content must stay
+// readable without JavaScript.
+const scriptTags = html.match(/<script[^>]*>/gi) || [];
+const foreignScripts = scriptTags.filter((tag) => !/\/assets\/vmz-document\.js/.test(tag));
+if (foreignScripts.length) {
+    fail(`integrated document index must remain no-script readable (island-only): ${foreignScripts.join(' ')}`);
+}
 
 console.log('document-integrated-layout GATE OK');
 console.log(' compiled DocumentLayout · no regex chrome · /d host shell SSR');
