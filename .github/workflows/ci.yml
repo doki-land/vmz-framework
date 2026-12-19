@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Release gate and publish preflight fixtures
-        run: node --test scripts/ci/require-ci-success.test.mjs scripts/ci/preflight-publish.test.mjs scripts/ci/rust-toolchain.test.mjs scripts/ci/verify-native-abi.test.mjs scripts/ci/verify-native-tarball.test.mjs scripts/ci/node-policy.test.mjs scripts/ci/verify-rust-deps.test.mjs
+        run: node --test scripts/ci/require-ci-success.test.mjs scripts/ci/preflight-publish.test.mjs scripts/ci/rust-toolchain.test.mjs scripts/ci/verify-native-abi.test.mjs scripts/ci/verify-native-tarball.test.mjs scripts/ci/node-policy.test.mjs scripts/ci/verify-rust-deps.test.mjs scripts/ci/verify-js-deps.test.mjs
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -83,6 +83,9 @@ jobs:
 
       - name: Verify third-party dependency allowlist
         run: node scripts/ci/verify-rust-deps.mjs
+
+      - name: Verify JavaScript dependency closure
+        run: node scripts/ci/verify-js-deps.mjs
 
       - name: Cache glibc sysroot Cargo home
         uses: actions/cache@v4
