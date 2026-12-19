@@ -17,6 +17,12 @@
 Mermaid, ECharts, and Iconify differ too much in capability — use the concrete tags; no
 `<Editor>` / `<Diagram>` / `<Chart>` / `<Icon>` facades.
 
+**External engines are explicit peer dependencies.** Plugin packages do not bundle third-party implementations;
+interop adapters require the application to install the matching peer: `katex`, `@mathjax/src`, `shiki`
+(with `@shikijs/langs` / `@shikijs/themes`), `monaco-editor`, `codemirror` (with `@codemirror/view` /
+`@codemirror/state`), `mermaid`, `echarts`, and `@iconify/utils`. Markdown is rendered by the in-tree engine in
+`@vmz/plugin-markdown-it`; no extra parser dependency is needed.
+
 **vs DaVinci:** ECharts / Mermaid are VMZ media components. DaVinci is parallel and not production-ready; prefer
 `<Echarts>` for shipping charts.
 

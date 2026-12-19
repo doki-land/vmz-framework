@@ -18,6 +18,11 @@
 **引擎槽仅 math / code：** 只有公式与代码高亮合同够同质，才 materialize `<Math>` / `<Code>`。Monaco、Mermaid、ECharts、Iconify
 能力参差大，直接用组件名，不做 `<Editor>` / `<Diagram>` / `<Chart>` / `<Icon>` facade。
 
+**外部引擎走显式 peer 依赖：** 插件包本身不打包第三方实现；需要外部产品的互操作扩展由应用自行安装对应
+peer：`katex`、`@mathjax/src`、`shiki`（含 `@shikijs/langs` / `@shikijs/themes`）、`monaco-editor`、
+`codemirror`（含 `@codemirror/view` / `@codemirror/state`）、`mermaid`、`echarts`、`@iconify/utils`。
+Markdown 由 `@vmz/plugin-markdown-it` 的内建引擎渲染，不需要额外 parser 依赖。
+
 **与 DaVinci：** ECharts / Mermaid 是 VMZ 媒体组件；DaVinci 平行且未稳，产品图表优先 `<Echarts>`。
 
 ```ts
