@@ -119,13 +119,13 @@ if (!report.sessions.sessions.every((s) => s.independent === true)) {
 if (report.affected.schema !== APPLICATION_AFFECTED_SCHEMA) fail('affected schema');
 const rebuilt = report.affected.units.map((u) => u.applicationId);
 if (JSON.stringify(rebuilt) !== JSON.stringify(['alpha'])) {
-    fail(`child_source must rebuild only alpha, got ${JSON.stringify(rebuilt)}`);
+    fail(`child-source must rebuild only alpha, got ${JSON.stringify(rebuilt)}`);
 }
 if (!report.affected.notRebuilt.includes('beta')) {
     fail('beta must be in notRebuilt');
 }
-if (!report.affected.units.every((u) => u.reason === 'child_source')) {
-    fail('expected child_source reason');
+if (!report.affected.units.every((u) => u.reason === 'child-source')) {
+    fail(`expected child-source reason, got ${JSON.stringify(report.affected.units)}`);
 }
 
 if (report.proxy.schema !== APPLICATION_PROXY_DISPATCH_SCHEMA) fail('proxy schema');
