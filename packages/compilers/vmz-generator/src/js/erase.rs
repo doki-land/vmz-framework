@@ -1053,6 +1053,7 @@ impl<'a> Eraser<'a> {
                                 | T::Comma
                                 | T::LeftParen
                                 | T::Question
+                                | T::Arrow
                         );
                     if !continues && depth_zero {
                         break;
@@ -1647,5 +1648,17 @@ mod tests {
         assert!(js.contains("`\\${notExpr} ${(v)}`"), "{js}");
         assert_eq!(deletions.len(), 1);
         assert_eq!(&source[deletions[0].0..deletions[0].1], " as number");
+    }
+
+    #[test]
+    fn erases_function_type_aliases_with_object_return_types() {
+        let js = erase_types(
+            "type ParseHtml = (html: string) => { document: any };\ntype G = () => { a: number };\nconst keep = 1;\nexport { keep };\n",
+        )
+        .unwrap();
+        assert!(!js.contains("ParseHtml"), "{js}");
+        assert!(!js.contains("document: any"), "{js}");
+        assert!(!js.contains("a: number"), "{js}");
+        assert!(js.contains("const keep = 1;"), "{js}");
     }
 }
