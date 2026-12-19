@@ -40,7 +40,7 @@ function emitJson(args: ParsedOptions, json: string, printHuman?: (data: any) =>
 
 function cmdSchemas(): number {
     const native = loadNative();
-    console.log(native.queryApplicationProtocolCatalog);
+    console.log(native.queryApplicationProtocolCatalog());
     return 0;
 }
 
