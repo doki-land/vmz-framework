@@ -4,15 +4,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use boost_fs::walk::{Filter, Walker};
-use serde::{Deserialize, Serialize};
 use vmz_compiler::{ReportedDiagnostic, parse_vmz};
 
 use crate::document::VmzDocument;
 use crate::editorconfig::{EditorSettings, resolve_for_path};
 
 /// Options for [`format_path`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default)]
 pub struct FormatOptions {
     /// When true, report files that would change instead of writing them.
     pub check: bool,

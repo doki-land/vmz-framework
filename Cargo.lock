@@ -1182,11 +1182,10 @@ name = "vmz-formatter"
 version = "0.3.16"
 dependencies = [
  "boost-fs",
+ "data-text-json",
  "data-text-typescript",
  "language-format",
  "language-typescript",
- "serde",
- "serde_json",
  "vmz-compiler",
  "vmz-generator",
  "vmz-text-frontend-adapter",

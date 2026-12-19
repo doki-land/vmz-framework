@@ -114,7 +114,7 @@ fn format_data_body(
         return Ok(indent_block(body, settings));
     }
     let relative = normalize_relative_lines(body).join("\n");
-    let value: serde_json::Value = vmz_generator::json5::parse(&relative)
+    let value = vmz_generator::json5::parse(&relative)
         .map_err(|e| format!("invalid JSON5 in `<{lang}>` block: {e}"))?;
     let canonical = vmz_generator::json5::to_string(&value).map_err(|e| e.to_string())?;
     Ok(indent_block(canonical.trim(), settings))
