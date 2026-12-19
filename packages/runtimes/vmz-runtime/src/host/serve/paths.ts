@@ -1,7 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { createRequire, registerHooks } from 'node:module';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createAppResolveState } from './hook-policies.js';
+import { installModuleHooks } from './module-hooks.js';
 import { serveState } from './state.js';
 
 const require = createRequire(import.meta.url);
@@ -22,52 +23,5 @@ export function appPackageRequireResolve() {
 }
 
 export function installAppModuleResolveHooks() {
-    registerHooks({
-        resolve(specifier, context, nextResolve) {
-            if (
-                !specifier ||
-                specifier.startsWith('.') ||
-                specifier.startsWith('node:') ||
-                specifier.startsWith('file:') ||
-                specifier.startsWith('#')
-            ) {
-                return nextResolve(specifier, context);
-            }
-            if (context.parentURL?.startsWith('file:')) {
-                try {
-                    const parentPath = fileURLToPath(context.parentURL);
-                    if (!parentPath.startsWith(serveState.distDir + path.sep)) return nextResolve(specifier, context);
-                } catch {
-                    return nextResolve(specifier, context);
-                }
-            }
-            try {
-                const appParent = pathToFileURL(path.join(projectRootForResolve(), 'package.json')).href;
-                return nextResolve(specifier, { ...context, parentURL: appParent });
-            } catch {
-                // Some legacy packages expose only a CommonJS entry.
-            }
-            try {
-                const resolved = appPackageRequireResolve().resolve(specifier);
-                return { url: pathToFileURL(resolved).href, shortCircuit: true };
-            } catch {
-                return nextResolve(specifier, context);
-            }
-        },
-        load(url, context, nextLoad) {
-            const pathOnly = url.split('?')[0].split('#')[0];
-            if (!pathOnly.endsWith('.json')) return nextLoad(url, context);
-            try {
-                const filePath = fileURLToPath(pathOnly);
-                const raw = readFileSync(filePath, 'utf8');
-                return {
-                    format: 'module',
-                    shortCircuit: true,
-                    source: `export default ${raw}`,
-                };
-            } catch {
-                return nextLoad(url, context);
-            }
-        },
-    });
+    installModuleHooks(createAppResolveState(projectRootForResolve(), serveState.distDir));
 }

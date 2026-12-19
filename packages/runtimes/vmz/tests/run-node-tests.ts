@@ -22,6 +22,8 @@ const files = [
     'plugin.test.ts',
     'plugin-surface.test.ts',
     'config-host.test.ts',
+    'config-compile.test.ts',
+    'dev-module-hooks.test.ts',
     'init-design.test.ts',
     'wechat-packaging.test.ts',
     'dev-config-restart.test.ts',

@@ -26,6 +26,19 @@ import { createUnknownComponentElement, markUnknownComponentHost, serializeUnkno
 
 export let _ssrDocumentLastError = null;
 
+/** @type {(() => any) | null} */
+let injectedDocumentFactory = null;
+
+/**
+ * Node-only entry points register their document factory here
+ * (`ssr/document-node.ts`). Keeps `node:*` imports out of browser graphs and
+ * works on Node releases without `process.getBuiltinModule`.
+ * @param {() => any} factory
+ */
+export function setSsrDocumentFactory(factory) {
+    injectedDocumentFactory = typeof factory === 'function' ? factory : null;
+}
+
 export function ensureSsrDocument() {
     if (typeof globalThis.document !== 'undefined' && typeof globalThis.document.createElement === 'function') {
         return true;
@@ -33,6 +46,20 @@ export function ensureSsrDocument() {
     const proc = globalThis.process;
     if (!proc?.versions?.node) {
         _ssrDocumentLastError = new Error('vmz:dom SSR document: not running on Node');
+        return false;
+    }
+    if (typeof injectedDocumentFactory === 'function') {
+        try {
+            const document = injectedDocumentFactory();
+            if (document && typeof document.createElement === 'function') {
+                globalThis.document = document;
+                _ssrDocumentLastError = null;
+                return true;
+            }
+            _ssrDocumentLastError = new Error('vmz:dom SSR document: injected factory returned no document');
+        } catch (err) {
+            _ssrDocumentLastError = err instanceof Error ? err : new Error(String(err));
+        }
         return false;
     }
     try {

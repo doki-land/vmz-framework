@@ -6,6 +6,7 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BootstrapComponentRegistryOpts } from '../../shared/host.types.js';
+import { installNodeSsrDocument } from '../../ssr/document-node.js';
 import {
     bootstrapComponentRegistry,
     collectDependsOnClosure,
@@ -13,6 +14,9 @@ import {
     loadComponentEntries,
     readDeploymentDocument,
 } from '../deployment/deployment-registry.js';
+
+// 所有 Node SSR 宿主的统一入口：在任何 renderToString/stream 之前注入 document 工厂。
+installNodeSsrDocument();
 
 export async function createRenderHost(distDir: string, opts: Record<string, unknown> = {}) {
     const strict = opts.strictDeployment === true || opts.strict === true;

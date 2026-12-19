@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
+import { createDevTokenState } from './hook-policies.js';
+import { installModuleHooks } from './module-hooks.js';
 import { listClientComponents } from '../list-client-components.js';
 import { LOCALE_LINK_PLAN_SCHEMA, linkRouteAliasesFromUnits } from '../localize-body-links.js';
 import { loadNativeAddon } from '../native-addon.js';
@@ -17,32 +18,7 @@ import { serveState } from './state.js';
 
 export function installDevImportTokenHooks() {
     if (!serveState.isDev) return;
-    const distUrlPrefix = pathToFileURL(serveState.distDir.endsWith(path.sep) ? serveState.distDir : `${serveState.distDir}${path.sep}`).href;
-    registerHooks({
-        resolve(specifier, context, nextResolve) {
-            const result = nextResolve(specifier, context);
-            if (!specifier.startsWith('.') || !context.parentURL || !result?.url) return result;
-            let token = '';
-            try {
-                token = new URL(context.parentURL).searchParams.get('t') || '';
-            } catch {
-                return result;
-            }
-            if (!token) return result;
-            if (!result.url.startsWith('file:')) return result;
-            if (!result.url.startsWith(distUrlPrefix)) {
-                try {
-                    if (!fileURLToPath(result.url).startsWith(serveState.distDir)) return result;
-                } catch {
-                    return result;
-                }
-            }
-            const u = new URL(result.url);
-            if (u.searchParams.get('t') === token) return result;
-            u.searchParams.set('t', token);
-            return { ...result, url: u.href, shortCircuit: true };
-        },
-    });
+    installModuleHooks(createDevTokenState(serveState.distDir));
 }
 
 function attachLinkRouteAliases(artifact: unknown, dir: string) {
