@@ -127,8 +127,8 @@ const shell = {
     ],
     logging: { level: 'info', redactSensitive: true },
     adapters: [
-        { platform: 'ios', kind: 'webview_shell', shellSchema: NATIVE_HOST_SHELL_SCHEMA },
-        { platform: 'android', kind: 'webview_shell', shellSchema: NATIVE_HOST_SHELL_SCHEMA },
+        { platform: 'ios', kind: 'webview-shell', shellSchema: NATIVE_HOST_SHELL_SCHEMA },
+        { platform: 'android', kind: 'webview-shell', shellSchema: NATIVE_HOST_SHELL_SCHEMA },
     ],
 };
 fs.writeFileSync(path.join(dir, 'native-shell.json'), JSON.stringify(shell, null, 2));
@@ -173,10 +173,10 @@ if (!(hookReport.diagnostics || []).some((d) => d.code === NATIVE_HOST_DIAG_MISS
 console.log('native gate: reject platform schema fork…');
 const forked = structuredClone(shell);
 forked.adapters = [
-    { platform: 'ios', kind: 'webview_shell', shellSchema: NATIVE_HOST_SHELL_SCHEMA },
+    { platform: 'ios', kind: 'webview-shell', shellSchema: NATIVE_HOST_SHELL_SCHEMA },
     {
         platform: 'android',
-        kind: 'webview_shell',
+        kind: 'webview-shell',
         shellSchema: 'com.vendor.android.private.shell',
     },
 ];

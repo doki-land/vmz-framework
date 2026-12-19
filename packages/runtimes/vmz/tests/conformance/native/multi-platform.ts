@@ -178,7 +178,6 @@ if (!(missFail.diagnostics || []).some((d) => d.code === NATIVE_HOST_DIAG_MISSIN
 console.log('native gate: reject adapter as semantic core…');
 const core = structuredClone(manifest);
 for (const a of core.adapters) {
-    a.kind = 'xcode_project';
     a.packagingOnly = false;
     a.isSemanticTruthSource = true;
 }

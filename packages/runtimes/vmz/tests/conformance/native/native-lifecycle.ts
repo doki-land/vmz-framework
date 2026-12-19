@@ -97,17 +97,17 @@ const policy = {
     persistence: {
         schema: 'vmz.native_host.persistence.v0',
         enabled: true,
-        mode: 'capability_backed',
+        mode: 'capability-backed',
         reauthOnRestore: true,
     },
     update: {
         schema: 'vmz.native_host.update_policy.v0',
         channel: 'store',
-        rollback: 'previous_bundle',
+        rollback: 'previous-bundle',
     },
     offline: {
         schema: 'vmz.native_host.offline_policy.v0',
-        mode: 'bundled_only',
+        mode: 'bundled-only',
     },
 };
 fs.writeFileSync(path.join(dir, 'native-lifecycle.json'), JSON.stringify(policy, null, 2));
@@ -121,7 +121,7 @@ if (report.lifecycle.backgroundEqualsDestroy !== false) fail('backgroundEqualsDe
 if (report.lifecycle.crashRestoreAssumesJsHeap !== false) fail('crashRestoreAssumesJsHeap');
 if (!report.lifecycle.persistence?.enabled) fail('persistence');
 if (!report.lifecycle.update?.rollback) fail('update.rollback');
-if (report.lifecycle.offline?.mode !== 'bundled_only') fail('offline.mode');
+if (report.lifecycle.offline?.mode !== 'bundled-only') fail('offline.mode');
 
 const wsReport = JSON.parse(ws.checkNativeLifecycleContract());
 if (wsReport.schema !== NATIVE_HOST_LIFECYCLE_CHECK_SCHEMA || wsReport.status !== 'ready') {

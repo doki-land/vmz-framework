@@ -278,7 +278,7 @@ export const NATIVE_HOST_DIAG_MISSING_PLATFORM_ADAPTER = 'vmz::native_host::miss
 export const NATIVE_HOST_DIAG_PLATFORM_PRIVATE_SCHEMA = 'vmz::native_host::platform_private_schema';
 export const NATIVE_HOST_DIAG_ADAPTER_IS_SEMANTIC_CORE = 'vmz::native_host::adapter_is_semantic_core';
 export const NATIVE_HOST_REQUIRED_MULTI_PLATFORMS = ['ios', 'android'];
-export const NATIVE_HOST_MULTI_PLATFORM_ADAPTER_KIND = 'packaging_stub';
+export const NATIVE_HOST_MULTI_PLATFORM_ADAPTER_KIND = 'packaging-stub';
 
 export const PLUGIN_PROTOCOL = '0.1.0';
 

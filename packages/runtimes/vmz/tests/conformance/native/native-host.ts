@@ -118,7 +118,7 @@ if (dep.reusesBrowserLowering !== true) fail('reusesBrowserLowering must be true
 if (dep.planSchema !== 'vmz.plan.v0') fail(`planSchema ${dep.planSchema}`);
 if (dep.assetMode !== 'local') fail(`assetMode should be local for native example, got ${dep.assetMode}`);
 if (!dep.identity?.applicationId || !dep.identity?.origin) fail('missing identity');
-if (dep.bridge?.mode !== 'typed_capability') fail('bridge.mode');
+if (dep.bridge?.mode !== 'typed-capability') fail('bridge.mode');
 if (!Array.isArray(dep.capabilities) || !dep.capabilities.some((c) => c.id === 'camera.capture')) {
     fail('expected camera.capture NativeBacked capability');
 }

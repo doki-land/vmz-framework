@@ -105,7 +105,7 @@ const profile = {
     },
     network: {
         schema: 'vmz.native_host.network_policy.v0',
-        mode: 'https_only',
+        mode: 'https-only',
         allowCleartext: false,
     },
     deliveryAssetMode: 'local',
