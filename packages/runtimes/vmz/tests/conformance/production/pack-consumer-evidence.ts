@@ -83,9 +83,16 @@ if (homepageWebHybrid.status === 0) {
 }
 
 // --- vmz-official (sibling repo, local only) ---------------------------------
+const vmzOfficialDeps = [
+    path.join(VMZ_OFFICIAL, 'node_modules', '@vmz', 'vmz'),
+    path.join(path.dirname(VMZ_OFFICIAL), '..', 'node_modules', '@vmz', 'vmz'),
+];
 if (!fs.existsSync(VMZ_OFFICIAL)) {
     notes.push('vmz-official not present locally — skipped (CI never has the sibling checkout)');
     console.log('pack-consumer-evidence: vmz-official absent, skipped');
+} else if (!vmzOfficialDeps.some((dir) => fs.existsSync(dir))) {
+    notes.push('vmz-official source checkout has no installed @vmz/vmz — skipped (install the sibling first)');
+    console.log('pack-consumer-evidence: vmz-official dependencies not installed, skipped');
 } else {
     // The site pins a single `static` profile whose `name` is `pages`
     // (artifacts land in `dist/pages`); a cdn profile does not exist
