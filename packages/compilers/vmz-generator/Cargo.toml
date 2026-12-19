@@ -18,6 +18,7 @@ vmz-text-frontend-adapter.workspace = true
 data-text-core.workspace = true
 data-text-typescript.workspace = true
 data-text-yaml.workspace = true
+data-text-json.workspace = true
 
 [dev-dependencies]
 serde = { workspace = true, features = ["derive"] }
