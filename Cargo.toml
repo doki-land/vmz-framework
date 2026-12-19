@@ -46,24 +46,24 @@ vmz-pack = { path = "packages/compilers/vmz-pack" }
 # `data.text` frontend (Vue SFC / CST). Git deps are pinned to a fixed `rev` so CI and
 # local resolve the exact same commit.
 # Overlaid by local path `.cargo/config.toml` (git ignored).
-data-text-core = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
-data-text-vue = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
-data-text-typescript = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
-data-text-yaml = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
-data-text-json = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
+data-text-core = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
+data-text-vue = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
+data-text-typescript = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
+data-text-yaml = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
+data-text-json = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
 
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 
-boost-crypto = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
+boost-crypto = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
 # Overlaid by local path `.cargo/config.toml` (git ignored).
-boost-fs = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
-boost-net = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
-media-svg = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
-compiler-style = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944", features = ["serde"] }
-language-format = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
-language-typescript = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
-compiler-bundle = { git = "https://github.com/oovm/rust-boost", rev = "8cbdb0c983e124c18cfa8665b285d38e43a3c944" }
+boost-fs = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
+boost-net = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
+media-svg = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
+compiler-style = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b", features = ["serde"] }
+language-format = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
+language-typescript = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
+compiler-bundle = { git = "https://github.com/oovm/rust-boost", rev = "1b4a7aa6a6848dbce04d3e60f206106ce293c21b" }
 
 binding-node = { git = "https://github.com/oovm/boost-binding.rs", rev = "6c7972d506afd4e9ae0dd48ea92bf07ff11ab4fe" }
 
