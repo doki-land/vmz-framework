@@ -9,7 +9,6 @@ description = "VMZ authoring formatter: .vmz SFC + `data.text` TypeScript and CS
 publish = false
 
 [dependencies]
-editorconfig.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -49,7 +49,6 @@ vmz-pack = { path = "packages/compilers/vmz-pack" }
 data-text-core = { git = "https://github.com/oovm/rust-boost", rev = "dbe77e10c92ba79bb9ca1dc13ee3783c543023dd" }
 data-text-vue = { git = "https://github.com/oovm/rust-boost", rev = "dbe77e10c92ba79bb9ca1dc13ee3783c543023dd" }
 data-text-typescript = { git = "https://github.com/oovm/rust-boost", rev = "dbe77e10c92ba79bb9ca1dc13ee3783c543023dd" }
-editorconfig = "1.0.0"
 
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"

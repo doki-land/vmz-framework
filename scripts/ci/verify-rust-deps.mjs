@@ -24,7 +24,6 @@ export const INTERNAL_CRATE = /^(vmz-|boost-|data-text-|compiler-|odm-)/;
  * Adding a name here requires a removal owner and acceptance case.
  */
 export const ALLOWED_THIRD_PARTY = new Set([
-    'editorconfig',
     'iris-generator',
     'json5',
     'napi',
@@ -40,7 +39,7 @@ export const ALLOWED_THIRD_PARTY = new Set([
 ]);
 
 /** Deps already cleared by this branch: re-adding them must fail. */
-export const REMOVED_THIRD_PARTY = ['clap', 'sha2', 'thiserror', 'tokio', 'yaml_serde'];
+export const REMOVED_THIRD_PARTY = ['clap', 'editorconfig', 'sha2', 'thiserror', 'tokio', 'yaml_serde'];
 
 /** Evaluates cargo metadata for direct external dependencies of workspace members. */
 export function evaluateRustDependencies(metadata) {
