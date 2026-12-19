@@ -22,3 +22,4 @@ vmz-types.workspace = true
 vmz-generator.workspace = true
 vmz-text-frontend-adapter.workspace = true
 boost-fs.workspace = true
+media-svg.workspace = true

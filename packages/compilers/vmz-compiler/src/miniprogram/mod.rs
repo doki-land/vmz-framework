@@ -7,7 +7,6 @@ pub mod multi_adapter;
 pub mod route_server_style;
 pub mod static_slice;
 pub mod structure;
-mod svg_raster;
 pub mod target;
 pub mod tooling_deploy;
 pub mod wechat_pack;

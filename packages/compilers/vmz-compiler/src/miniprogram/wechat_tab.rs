@@ -25,10 +25,8 @@ fn resolve_asset(root: &Path, rel: &str) -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
-/// Rasterize SVG markup to a square PNG.
-pub fn rasterize_svg_png(svg: &str, px: u32) -> Result<Vec<u8>, String> {
-    super::svg_raster::rasterize_svg_png(svg, px)
-}
+/// SVG 光栅化与 PNG 编码归 Boost `media.svg`；这里只保留微信小程序适配。
+pub use media_svg::rasterize_svg_png;
 
 fn is_ext(path: &Path, ext: &str) -> bool {
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case(ext))

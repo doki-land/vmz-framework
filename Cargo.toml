@@ -46,19 +46,20 @@ vmz-pack = { path = "packages/compilers/vmz-pack" }
 # `data.text` frontend (Vue SFC / CST). Git deps are pinned to a fixed `rev` so CI and
 # local resolve the exact same commit.
 # Overlaid by local path `.cargo/config.toml` (git ignored).
-data-text-core = { git = "https://github.com/oovm/rust-boost", rev = "53577942259940ff6ae9993a64a8e6195c16d539" }
-data-text-vue = { git = "https://github.com/oovm/rust-boost", rev = "53577942259940ff6ae9993a64a8e6195c16d539" }
-data-text-typescript = { git = "https://github.com/oovm/rust-boost", rev = "53577942259940ff6ae9993a64a8e6195c16d539" }
+data-text-core = { git = "https://github.com/oovm/rust-boost", rev = "244a07e294bb2219867a56fa83e30bf6a1c32a4c" }
+data-text-vue = { git = "https://github.com/oovm/rust-boost", rev = "244a07e294bb2219867a56fa83e30bf6a1c32a4c" }
+data-text-typescript = { git = "https://github.com/oovm/rust-boost", rev = "244a07e294bb2219867a56fa83e30bf6a1c32a4c" }
 
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 schemars = { version = "1.2.2", features = ["derive"] }
 
-boost-crypto = { git = "https://github.com/oovm/rust-boost", rev = "53577942259940ff6ae9993a64a8e6195c16d539" }
+boost-crypto = { git = "https://github.com/oovm/rust-boost", rev = "244a07e294bb2219867a56fa83e30bf6a1c32a4c" }
 # Overlaid by local path `.cargo/config.toml` (git ignored).
-boost-fs = { git = "https://github.com/oovm/rust-boost", rev = "53577942259940ff6ae9993a64a8e6195c16d539" }
-boost-net = { git = "https://github.com/oovm/rust-boost", rev = "53577942259940ff6ae9993a64a8e6195c16d539" }
-compiler-bundle = { git = "https://github.com/oovm/rust-boost", rev = "53577942259940ff6ae9993a64a8e6195c16d539" }
+boost-fs = { git = "https://github.com/oovm/rust-boost", rev = "244a07e294bb2219867a56fa83e30bf6a1c32a4c" }
+boost-net = { git = "https://github.com/oovm/rust-boost", rev = "244a07e294bb2219867a56fa83e30bf6a1c32a4c" }
+media-svg = { git = "https://github.com/oovm/rust-boost", rev = "244a07e294bb2219867a56fa83e30bf6a1c32a4c" }
+compiler-bundle = { git = "https://github.com/oovm/rust-boost", rev = "244a07e294bb2219867a56fa83e30bf6a1c32a4c" }
 
 napi = { version = "3.12.1", default-features = true, features = ["napi4"] }
 napi-derive = "3.6.3"
