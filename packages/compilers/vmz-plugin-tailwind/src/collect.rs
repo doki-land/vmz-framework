@@ -3,14 +3,12 @@
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
 use vmz_compiler::{
     AttrValue, ParsedVmz, ReportedDiagnostic, TemplateNode, parse_template, parse_vmz,
 };
 
 /// Kind of TW entry found in source.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TwTokenKind {
     /// Element attribute `style:tw="…"`.
     StyleTw,
@@ -19,38 +17,22 @@ pub enum TwTokenKind {
 }
 
 /// One utility / class token after whitespace split (static only).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TwTokenHit {
     /// Utility class text (e.g. `px-4`).
     pub token: String,
     /// Byte span in the original `.vmz` file.
-    #[serde(with = "span_serde")]
     pub span: Range<u32>,
 }
 
-mod span_serde {
-    use serde::{Deserialize, Deserializer, Serialize, Serializer};
-    use std::ops::Range;
-
-    pub fn serialize<S: Serializer>(span: &Range<u32>, serializer: S) -> Result<S::Ok, S::Error> {
-        (span.start, span.end).serialize(serializer)
-    }
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Range<u32>, D::Error> {
-        let (start, end) = <(u32, u32)>::deserialize(deserializer)?;
-        Ok(start..end)
-    }
-}
-
 /// One TW site (attribute or at-rule block).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TwSite {
     /// Whether this site is `style:tw` or `@tailwind`.
     pub kind: TwTokenKind,
     /// Source `.vmz` path.
     pub path: PathBuf,
     /// Byte span covering the site in the source file.
-    #[serde(with = "span_serde")]
     pub span: Range<u32>,
     /// Static tokens when the value is a string literal / block body.
     pub tokens: Vec<TwTokenHit>,
@@ -61,7 +43,7 @@ pub struct TwSite {
 }
 
 /// Collection result for one `.vmz` file (or in-memory source).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TwCollection {
     /// Source path (or synthetic path for registration-only compiles).
     pub path: PathBuf,

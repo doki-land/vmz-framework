@@ -2,7 +2,6 @@
 
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
 use compiler_style::tailwind::ThemeInput;
 use vmz_compiler::ReportedDiagnostic;
 
@@ -18,7 +17,7 @@ pub struct PipelineOptions {
 }
 
 /// Full experimental result: collection + designs + engine module/CSS + diagnostics.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug)]
 pub struct PipelineResult {
     /// Static TW sites collected from the `.vmz` source.
     pub collection: TwCollection,
@@ -29,7 +28,6 @@ pub struct PipelineResult {
     /// Engine compile response + reference CSS.
     pub lowering: EngineLowering,
     /// Collect advice/errors plus mapped engine diagnostics.
-    #[serde(skip)]
     pub diagnostics: Vec<ReportedDiagnostic>,
 }
 

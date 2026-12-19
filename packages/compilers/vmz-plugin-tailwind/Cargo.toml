@@ -9,7 +9,6 @@ description = "VMZ TW style plugin: style:tw / designs → Boost compiler.style 
 publish = false
 
 [dependencies]
-serde = { workspace = true, features = ["derive"] }
 data-text-json.workspace = true
 vmz-compiler.workspace = true
 compiler-style.workspace = true

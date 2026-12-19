@@ -1,6 +1,5 @@
 //! Bridge to Boost `compiler.style::tailwind`: Canonical Style Module + reference CSS.
 
-use serde::{Deserialize, Serialize};
 use compiler_style::tailwind::{
     CandidateInput, CompileRequest, CompileResponse, Engine, EngineOptions, SourceRef, ThemeInput,
 };
@@ -12,7 +11,7 @@ use crate::TwCollection;
 use std::ops::Range;
 
 /// Result of lowering a collection through the neutral TW engine.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug)]
 pub struct EngineLowering {
     /// Raw engine compile response (candidates → module).
     pub response: CompileResponse,
