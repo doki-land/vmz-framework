@@ -27,7 +27,19 @@ console.log('ui-author-surface: build homepage (official @vmz/ui dogfood)…');
 // Build into a scratch dir: `packages/homepage/dist` is incremental, so a stale
 // vendored `@vmz/ui-icons` copy there would silently test old registry code.
 const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vmz-author-surface-'));
+// Built modules live outside the workspace, so link the homepage dependency
+// directory next to the scratch output to keep bare `@vmz/*` imports resolvable.
+fs.symlinkSync(
+    path.join(homepage, 'node_modules'),
+    path.join(outDir, 'node_modules'),
+    process.platform === 'win32' ? 'junction' : 'dir',
+);
 process.on('exit', () => {
+    try {
+        fs.unlinkSync(path.join(outDir, 'node_modules'));
+    } catch {
+        /* ignore */
+    }
     try {
         fs.rmSync(outDir, { recursive: true, force: true });
     } catch {
