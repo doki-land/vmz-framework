@@ -41,7 +41,7 @@ fs.mkdirSync(path.join(dir, 'src', 'pages'), { recursive: true });
 fs.writeFileSync(
     path.join(dir, 'src', 'components', 'Card.vmz'),
     `<template>
-  <p>{n}</p>
+  <p>{{ n }}</p>
   <button @click="increment">+</button>
 </template>
 <script client>
