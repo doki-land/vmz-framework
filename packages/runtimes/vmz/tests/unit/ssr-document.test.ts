@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, it } from 'node:test';
 import { expect } from '../../../../../scripts/test/expect.mjs';
-import { createSsrDocument } from '../../../vmz-runtime/src/ssr/ssr-dom.js';
+import { createSsrDocument, createSsrWindow } from '../../../vmz-runtime/src/ssr/ssr-dom.js';
 import { ensureSsrDocument } from '../../../vmz-runtime/src/ssr/document.js';
 
 afterEach(() => {
@@ -127,5 +127,48 @@ describe('SSR document', () => {
         expect(typeof globalThis.document.createElement).toBe('function');
         expect(typeof (globalThis as any).window).toBe('undefined');
         expect(ensureSsrDocument()).toBe(true);
+    });
+
+    it('supports custom elements with shadow roots and mutation observers', async () => {
+        const document = createSsrDocument();
+        const window = createSsrWindow(document);
+        const HTMLElement = window.HTMLElement;
+        const changes: string[] = [];
+        const mutations: string[] = [];
+        class SampleWidget extends HTMLElement {
+            static observedAttributes = ['label'];
+            root: any;
+            observer: any;
+            constructor() {
+                super();
+                this.root = this.attachShadow({ mode: 'open' });
+                this.observer = new window.MutationObserver((records: any[]) => {
+                    mutations.push(...records.map((record) => record.type));
+                });
+            }
+            connectedCallback() {
+                this.observer.observe(this, { childList: true, characterData: true, subtree: true });
+                this.root.innerHTML = '<pre part="code"></pre>';
+            }
+            disconnectedCallback() {
+                this.observer.disconnect();
+            }
+            attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
+                changes.push(`${name}:${oldValue}->${newValue}`);
+            }
+        }
+        window.customElements.define('sample-widget', SampleWidget);
+        const element: any = document.createElement('sample-widget');
+        element.setAttribute('label', 'a');
+        element.textContent = 'hello';
+        document.body.appendChild(element);
+        expect(element.tagName).toBe('SAMPLE-WIDGET');
+        expect(element.shadowRoot.innerHTML).toBe('<pre part="code"></pre>');
+        expect(changes).toEqual(['label:null->a']);
+        element.setAttribute('label', 'b');
+        expect(changes).toEqual(['label:null->a', 'label:a->b']);
+        element.textContent = 'changed';
+        await Promise.resolve();
+        expect(mutations.length).toBeGreaterThan(0);
     });
 });

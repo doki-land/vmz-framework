@@ -90,6 +90,108 @@ function toKebabCase(property: string): string {
     return property.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase()).replace(/^ms-/, '-ms-');
 }
 
+interface MutationObservation {
+    target: any;
+    options: any;
+}
+
+const activeMutationObservers = new Set<any>();
+const pendingMutationRecords = new Map<any, any[]>();
+let mutationFlushScheduled = false;
+
+function isAncestorNode(ancestor: any, node: any): boolean {
+    let current = node?.parentNode;
+    while (current) {
+        if (current === ancestor) return true;
+        current = current.parentNode;
+    }
+    return false;
+}
+
+function notifyDomMutation(
+    target: any,
+    type: 'childList' | 'characterData' | 'attributes',
+    attributeName?: string,
+): void {
+    if (activeMutationObservers.size === 0) return;
+    for (const observer of activeMutationObservers) {
+        for (const observation of observer._observations as MutationObservation[]) {
+            const related =
+                observation.target === target ||
+                (observation.options?.subtree && isAncestorNode(observation.target, target));
+            if (!related) continue;
+            const enabled =
+                (type === 'childList' && observation.options?.childList) ||
+                (type === 'characterData' && observation.options?.characterData) ||
+                (type === 'attributes' && observation.options?.attributes);
+            if (!enabled) continue;
+            if (
+                type === 'attributes' &&
+                Array.isArray(observation.options?.attributeFilter) &&
+                !observation.options.attributeFilter.includes(attributeName)
+            ) {
+                continue;
+            }
+            let records = pendingMutationRecords.get(observer);
+            if (!records) {
+                records = [];
+                pendingMutationRecords.set(observer, records);
+            }
+            records.push({ type, target, attributeName: attributeName ?? null });
+        }
+    }
+    if (pendingMutationRecords.size > 0 && !mutationFlushScheduled) {
+        mutationFlushScheduled = true;
+        const flush = () => {
+            mutationFlushScheduled = false;
+            const entries = [...pendingMutationRecords.entries()];
+            pendingMutationRecords.clear();
+            for (const [observer, records] of entries) {
+                if (!observer._active) continue;
+                try {
+                    observer._callback(records, observer);
+                } catch {
+                    /* observer errors must not break DOM mutations */
+                }
+            }
+        };
+        const scheduler = (globalThis as any).queueMicrotask;
+        if (typeof scheduler === 'function') scheduler(flush);
+        else Promise.resolve().then(flush);
+    }
+}
+
+class MiniMutationObserver {
+    private _callback: Function;
+    _observations: MutationObservation[] = [];
+    _active = false;
+
+    constructor(callback: Function) {
+        this._callback = typeof callback === 'function' ? callback : () => {};
+    }
+
+    observe(target: any, options: any = {}): void {
+        if (!target) return;
+        this._observations = this._observations.filter((item) => item.target !== target);
+        this._observations.push({ target, options: options || {} });
+        this._active = true;
+        activeMutationObservers.add(this);
+    }
+
+    disconnect(): void {
+        this._observations = [];
+        this._active = false;
+        activeMutationObservers.delete(this);
+        pendingMutationRecords.delete(this);
+    }
+
+    takeRecords(): any[] {
+        const records = pendingMutationRecords.get(this) || [];
+        pendingMutationRecords.delete(this);
+        return records;
+    }
+}
+
 class MiniNode {
     nodeType: number;
     nodeName = '';
@@ -183,6 +285,14 @@ class MiniNode {
         if (referenceIndex >= 0) this.childNodes.splice(referenceIndex, 0, node);
         else this.childNodes.push(node);
         node.parentNode = this;
+        if (typeof node.connectedCallback === 'function') {
+            try {
+                node.connectedCallback();
+            } catch {
+                /* custom element errors must not break DOM insertion */
+            }
+        }
+        notifyDomMutation(this, 'childList');
         return node;
     }
 
@@ -191,6 +301,14 @@ class MiniNode {
         if (index >= 0) {
             this.childNodes.splice(index, 1);
             node.parentNode = null;
+            if (typeof node.disconnectedCallback === 'function') {
+                try {
+                    node.disconnectedCallback();
+                } catch {
+                    /* custom element errors must not break DOM removal */
+                }
+            }
+            notifyDomMutation(this, 'childList');
         }
         return node;
     }
@@ -336,6 +454,7 @@ class MiniTextNode extends MiniNode {
 
     set nodeValue(value: any) {
         this.data = value === null || value === undefined ? '' : String(value);
+        notifyDomMutation(this, 'characterData');
     }
 
     get textContent(): string {
@@ -344,6 +463,7 @@ class MiniTextNode extends MiniNode {
 
     set textContent(value: any) {
         this.data = value === null || value === undefined ? '' : String(value);
+        notifyDomMutation(this, 'characterData');
     }
 
     get length(): number {
@@ -391,6 +511,15 @@ class MiniCommentNode extends MiniNode {
 class MiniDocumentFragment extends MiniNode {
     constructor() {
         super(DOCUMENT_FRAGMENT_NODE, '#document-fragment');
+    }
+
+    get innerHTML(): string {
+        return serializeChildren(this);
+    }
+
+    set innerHTML(value: any) {
+        for (const child of this.childNodes.slice()) this.removeChild(child);
+        parseHtmlFragment(String(value ?? ''), this.ownerDocument, this);
     }
 
     get children(): any[] {
@@ -644,24 +773,44 @@ function createDataset(element: MiniElement): any {
     );
 }
 
+class MiniShadowRoot extends MiniDocumentFragment {
+    host: any;
+    mode: 'open' | 'closed';
+
+    constructor(host: any, mode: 'open' | 'closed') {
+        super();
+        this.host = host;
+        this.mode = mode;
+        this.ownerDocument = host?.ownerDocument;
+    }
+}
+
 class MiniElement extends MiniNode {
-    namespaceURI: string;
-    localName: string;
+    namespaceURI: string = HTML_NS;
+    localName = '';
     content: MiniDocumentFragment | null = null;
     _attrs: Map<string, string> = new Map();
     _classList: any = null;
     _style: { proxy: any; reload: () => void } | null = null;
     _dataset: any = null;
     _value: string | null = null;
+    _shadowRoot: any = null;
+    _shadowMode: 'open' | 'closed' = 'open';
 
-    constructor(ownerDocument: any, namespaceURI: string | null, localName: string) {
+    constructor(ownerDocument: any = null, namespaceURI: string | null = null, localName = '') {
+        super(ELEMENT_NODE, '');
+        this._initElement(ownerDocument, namespaceURI, localName);
+    }
+
+    _initElement(ownerDocument: any, namespaceURI: string | null, localName: string): void {
         const ns = namespaceURI || HTML_NS;
-        const qualified = String(localName);
+        const qualified = localName === null || localName === undefined ? '' : String(localName);
         const normalized = ns === HTML_NS ? qualified.toLowerCase() : qualified;
-        super(ELEMENT_NODE, ns === HTML_NS ? normalized.toUpperCase() : normalized);
         this.ownerDocument = ownerDocument;
         this.namespaceURI = ns;
         this.localName = normalized;
+        this.nodeName = ns === HTML_NS ? normalized.toUpperCase() : normalized;
+        if (this._shadowRoot) this._shadowRoot.ownerDocument = ownerDocument;
         if (ns === HTML_NS && normalized === 'template') {
             const fragment = new MiniDocumentFragment();
             fragment.ownerDocument = ownerDocument;
@@ -671,6 +820,17 @@ class MiniElement extends MiniNode {
 
     get tagName(): string {
         return this.namespaceURI === HTML_NS ? this.localName.toUpperCase() : this.localName;
+    }
+
+    attachShadow(init: any = {}): any {
+        if (this._shadowRoot) throw new Error('Shadow root already attached');
+        this._shadowMode = init?.mode === 'closed' ? 'closed' : 'open';
+        this._shadowRoot = new MiniShadowRoot(this, this._shadowMode);
+        return this._shadowRoot;
+    }
+
+    get shadowRoot(): any {
+        return this._shadowRoot && this._shadowMode === 'open' ? this._shadowRoot : null;
     }
 
     get id(): string {
@@ -855,8 +1015,22 @@ class MiniElement extends MiniNode {
     setAttribute(name: string, value: any): void {
         const key = normalizeAttributeName(this, name);
         const text = value === null || value === undefined ? '' : String(value);
+        const oldValue = this._attrs.has(key) ? (this._attrs.get(key) as string) : null;
         this._attrs.set(key, text);
         if (key === 'style' && this._style) this._style.reload();
+        if (oldValue !== text) {
+            const observed: any = (this.constructor as any)?.observedAttributes;
+            if (Array.isArray(observed) && observed.some((item) => String(item).toLowerCase() === key)) {
+                if (typeof (this as any).attributeChangedCallback === 'function') {
+                    try {
+                        (this as any).attributeChangedCallback(key, oldValue, text);
+                    } catch {
+                        /* custom element errors must not break DOM writes */
+                    }
+                }
+            }
+            notifyDomMutation(this, 'attributes', key);
+        }
     }
 
     setAttributeNS(_namespaceURI: string | null, qualifiedName: string, value: any): void {
@@ -882,8 +1056,22 @@ class MiniElement extends MiniNode {
 
     removeAttribute(name: string): void {
         const key = normalizeAttributeName(this, name);
+        const oldValue = this._attrs.has(key) ? (this._attrs.get(key) as string) : null;
         this._attrs.delete(key);
         if (key === 'style' && this._style) this._style.reload();
+        if (oldValue !== null) {
+            const observed: any = (this.constructor as any)?.observedAttributes;
+            if (Array.isArray(observed) && observed.some((item) => String(item).toLowerCase() === key)) {
+                if (typeof (this as any).attributeChangedCallback === 'function') {
+                    try {
+                        (this as any).attributeChangedCallback(key, oldValue, null);
+                    } catch {
+                        /* custom element errors must not break DOM writes */
+                    }
+                }
+            }
+            notifyDomMutation(this, 'attributes', key);
+        }
     }
 
     toggleAttribute(name: string, force?: boolean): boolean {
@@ -1484,10 +1672,12 @@ class MiniDocument extends MiniNode {
     documentElement: any;
     head: any;
     body: any;
+    _customElements: Map<string, any> = new Map();
 
     constructor() {
         super(DOCUMENT_NODE, '#document');
         this.ownerDocument = null;
+        this._customElements = new Map();
         const html = new MiniElement(this, HTML_NS, 'html');
         const head = new MiniElement(this, HTML_NS, 'head');
         const body = new MiniElement(this, HTML_NS, 'body');
@@ -1526,11 +1716,55 @@ class MiniDocument extends MiniNode {
     }
 
     createElement(tagName: string): MiniElement {
-        return new MiniElement(this, HTML_NS, String(tagName).toLowerCase());
+        const lower = String(tagName).toLowerCase();
+        const custom = this._customElements.get(lower);
+        if (typeof custom === 'function') {
+            let element: any = null;
+            try {
+                element = new custom();
+            } catch {
+                element = null;
+            }
+            if (element && element.nodeType === ELEMENT_NODE) {
+                if (!element.localName) element._initElement(this, HTML_NS, lower);
+                else {
+                    element.ownerDocument = this;
+                    element.namespaceURI = HTML_NS;
+                    element.localName = lower;
+                    element.nodeName = lower.toUpperCase();
+                }
+                if (element._shadowRoot) element._shadowRoot.ownerDocument = this;
+                return element;
+            }
+        }
+        return new MiniElement(this, HTML_NS, lower);
     }
 
     createElementNS(namespaceURI: string | null, qualifiedName: string): MiniElement {
-        return new MiniElement(this, namespaceURI || HTML_NS, String(qualifiedName));
+        const ns = namespaceURI || HTML_NS;
+        const name = ns === HTML_NS ? String(qualifiedName).toLowerCase() : String(qualifiedName);
+        if (ns === HTML_NS) {
+            const custom = this._customElements.get(name);
+            if (typeof custom === 'function') {
+                try {
+                    const element: any = new custom();
+                    if (element && element.nodeType === ELEMENT_NODE) {
+                        if (!element.localName) element._initElement(this, HTML_NS, name);
+                        else {
+                            element.ownerDocument = this;
+                            element.namespaceURI = HTML_NS;
+                            element.localName = name;
+                            element.nodeName = name.toUpperCase();
+                        }
+                        if (element._shadowRoot) element._shadowRoot.ownerDocument = this;
+                        return element;
+                    }
+                } catch {
+                    /* fall through to a plain element */
+                }
+            }
+        }
+        return new MiniElement(this, ns, String(qualifiedName));
     }
 
     createTextNode(data: any): MiniTextNode {
@@ -1632,6 +1866,24 @@ export function createSsrDocument(): any {
  * `typeof window` still sees a headless DOM environment.
  */
 export function createSsrWindow(document: any): any {
+    const registry: Map<string, any> =
+        document && document._customElements instanceof Map ? document._customElements : new Map();
+    if (document && !(document._customElements instanceof Map)) document._customElements = registry;
+    const customElements = {
+        define(name: string, constructor: any): void {
+            const key = String(name).toLowerCase();
+            registry.set(key, constructor);
+        },
+        get(name: string): any {
+            return registry.get(String(name).toLowerCase());
+        },
+        whenDefined(name: string): Promise<any> {
+            return Promise.resolve(registry.get(String(name).toLowerCase()));
+        },
+        upgrade(_root: any): void {
+            /* existing elements are created through document.createElement */
+        },
+    };
     const window: any = {
         document,
         HTMLElement: MiniElement,
@@ -1643,6 +1895,8 @@ export function createSsrWindow(document: any): any {
         Document: MiniDocument,
         Event: MiniEvent,
         CustomEvent: MiniEvent,
+        MutationObserver: MiniMutationObserver,
+        customElements,
         setTimeout: (...args: any[]) => (globalThis as any).setTimeout?.(...args),
         clearTimeout: (...args: any[]) => (globalThis as any).clearTimeout?.(...args),
         queueMicrotask: (callback: Function) => (globalThis as any).queueMicrotask?.(callback),
