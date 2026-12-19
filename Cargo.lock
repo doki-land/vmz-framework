@@ -1229,8 +1229,6 @@ name = "vmz-iris-adapter"
 version = "0.3.16"
 dependencies = [
  "iris-generator",
- "serde",
- "serde_json",
 ]
 
 [[package]]
