@@ -1,0 +1,8 @@
+{
+  "entries": [
+    { "key": { "path": ["colors", "action"] }, "value": { "kind": "Color", "data": { "css": "#3366ff" } } },
+    { "key": { "path": ["spacing", "4"] }, "value": { "kind": "Length", "data": { "css": "2rem" } } },
+    { "key": { "path": ["font", "family"] }, "value": { "kind": "Keyword", "data": "system-ui" } },
+    { "key": { "path": ["radius", "base"] }, "value": { "kind": "Number", "data": "0.25" } }
+  ]
+}
