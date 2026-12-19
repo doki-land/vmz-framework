@@ -19,6 +19,7 @@ import fs from 'node:fs';
 type EventHandler = (...args: any[]) => void;
 
 interface PendingRequest {
+    method: string;
     resolve: (value: any) => void;
     reject: (error: Error) => void;
 }
@@ -242,7 +243,7 @@ class CdpConnection {
         const message: any = { id, method, params };
         if (sessionId) message.sessionId = sessionId;
         return new Promise((resolve, reject) => {
-            this.pending.set(id, { resolve, reject });
+            this.pending.set(id, { method, resolve, reject });
             try {
                 this.socket.send(JSON.stringify(message));
             } catch (error) {
@@ -270,7 +271,11 @@ class CdpConnection {
             this.pending.delete(message.id);
             if (message.error) {
                 const detail = message.error.message || 'CDP error';
-                pending.reject(new Error(`${detail}${message.error.code != null ? ` (${message.error.code})` : ''}`));
+                pending.reject(
+                    new Error(
+                        `${pending.method}: ${detail}${message.error.code != null ? ` (${message.error.code})` : ''}`,
+                    ),
+                );
             } else {
                 pending.resolve(message.result ?? {});
             }
@@ -338,6 +343,7 @@ class CdpPage {
         await this.send('Page.enable');
         await this.send('Runtime.enable');
         await this.send('Network.enable');
+        await this.send('DOM.enable');
     }
 
     private send(method: string, params: any = {}): Promise<any> {
@@ -499,6 +505,25 @@ class CdpPage {
         await new Promise((resolve) => setTimeout(resolve, 0));
     }
 
+    async $(selector: string): Promise<any> {
+        const exists = await this.evaluate((query: string) => Boolean(document.querySelector(query)), selector);
+        if (!exists) return null;
+        return {
+            click: async () => this.click(selector),
+            evaluate: async (pageFunction: any, ...args: any[]) => this.$eval(selector, pageFunction, ...args),
+            uploadFile: async (...files: string[]) => {
+                const result = await this.send('Runtime.evaluate', {
+                    expression: `document.querySelector(${JSON.stringify(selector)})`,
+                    returnByValue: false,
+                });
+                const objectId = result?.result?.objectId;
+                if (!objectId) throw new Error(`No element found for selector: ${selector}`);
+                await this.send('DOM.setFileInputFiles', { files: files.map(String), objectId });
+            },
+            dispose: async () => {},
+        };
+    }
+
     async $eval(selector: string, pageFunction: any, ...args: any[]): Promise<any> {
         const functionText = typeof pageFunction === 'function' ? pageFunction.toString() : String(pageFunction);
         return await this.evaluate(
@@ -551,7 +576,7 @@ class CdpPage {
         if (viewport.hasTouch !== undefined) {
             await this.send('Emulation.setTouchEmulationEnabled', {
                 enabled: Boolean(viewport.hasTouch),
-                maxTouchPoints: viewport.hasTouch ? 1 : 0,
+                ...(viewport.hasTouch ? { maxTouchPoints: 1 } : {}),
             });
         }
     }
@@ -824,13 +849,22 @@ class CdpPage {
     }
 
     async click(selector: string): Promise<void> {
-        const clicked = await this.evaluate((query: string) => {
+        const point = await this.evaluate((query: string) => {
             const element = document.querySelector(query);
-            if (!element) return false;
-            (element as HTMLElement).click();
-            return true;
+            if (!element) return null;
+            element.scrollIntoView({ block: 'center', inline: 'center' });
+            const rect = element.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return { x: 0, y: 0, fallback: true };
+            return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, fallback: false };
         }, selector);
-        if (!clicked) throw new Error(`No element found for selector: ${selector}`);
+        if (!point) throw new Error(`No element found for selector: ${selector}`);
+        if (point.fallback) {
+            await this.evaluate((query: string) => {
+                (document.querySelector(query) as HTMLElement).click();
+            }, selector);
+            return;
+        }
+        await this.mouseClick(Number(point.x), Number(point.y));
     }
 
     async waitForSelector(selector: string, options: { timeout?: number } = {}): Promise<any> {
