@@ -324,6 +324,7 @@ class CdpPage {
     private mouseY = 0;
     private mouseButtons = 0;
     private mouseButton = 'none';
+    private viewportState = { width: 800, height: 600, deviceScaleFactor: 1, hasTouch: false, isMobile: false };
     defaultTimeout = 30000;
 
     constructor(browser: CdpBrowser, connection: CdpConnection, sessionId: string, targetId: string) {
@@ -426,6 +427,17 @@ class CdpPage {
                     type: String(params.type || ''),
                 });
             }
+        } else if (method === 'Network.responseReceived') {
+            const response = params.response || {};
+            const url = String(response.url || '');
+            const status = Number(response.status || 0);
+            this.emit('response', {
+                url: () => url,
+                status: () => status,
+                ok: () => status >= 200 && status < 300,
+                headers: () => response.headers || {},
+                request: () => ({ url: () => url, method: () => String(params.type || '') }),
+            });
         } else if (method === 'Network.loadingFinished') {
             this.requests.delete(String(params.requestId || ''));
         } else if (method === 'Network.loadingFailed') {
@@ -527,6 +539,7 @@ class CdpPage {
         const height = Math.max(1, Math.round(viewport.height));
         const deviceScaleFactor = viewport.deviceScaleFactor ?? 1;
         const mobile = Boolean(viewport.isMobile || viewport.hasTouch);
+        this.viewportState = { width, height, deviceScaleFactor, hasTouch: Boolean(viewport.hasTouch), isMobile: mobile };
         await this.send('Emulation.setDeviceMetricsOverride', {
             width,
             height,
@@ -551,6 +564,74 @@ class CdpPage {
 
     async setJavaScriptEnabled(enabled: boolean): Promise<void> {
         await this.send('Emulation.setScriptExecutionDisabled', { value: !enabled });
+    }
+
+    viewport(): { width: number; height: number; deviceScaleFactor: number; hasTouch: boolean; isMobile: boolean } {
+        return { ...this.viewportState };
+    }
+
+    async focus(selector: string): Promise<void> {
+        const focused = await this.evaluate((query: string) => {
+            const element = document.querySelector(query);
+            if (!element) return false;
+            (element as HTMLElement).focus();
+            return true;
+        }, selector);
+        if (!focused) throw new Error(`No element found for selector: ${selector}`);
+    }
+
+    async type(selector: string, text: string): Promise<void> {
+        await this.focus(selector);
+        await this.keyboard.type(text);
+    }
+
+    async select(selector: string, ...values: string[]): Promise<string[]> {
+        const selected = await this.evaluate(
+            (query: string, wanted: string[]) => {
+                const element = document.querySelector(query) as HTMLSelectElement | null;
+                if (!element) throw new Error(`No element found for selector: ${query}`);
+                const wantedSet = new Set(wanted);
+                const chosen: string[] = [];
+                for (const option of Array.from(element.options)) {
+                    const active = wantedSet.has(option.value);
+                    option.selected = active;
+                    if (active) chosen.push(option.value);
+                }
+                element.dispatchEvent(new Event('input', { bubbles: true }));
+                element.dispatchEvent(new Event('change', { bubbles: true }));
+                return chosen;
+            },
+            selector,
+            values,
+        );
+        return Array.isArray(selected) ? selected.map(String) : [];
+    }
+
+    async evaluateOnNewDocument(pageFunction: any, ...args: any[]): Promise<void> {
+        const source = `(${typeof pageFunction === 'function' ? pageFunction.toString() : String(pageFunction)})(${args
+            .map(serializeEvaluateArgument)
+            .join(',')})`;
+        await this.send('Page.addScriptToEvaluateOnNewDocument', { source });
+    }
+
+    async goBack(options: { waitUntil?: string; timeout?: number } = {}): Promise<any> {
+        const timeout = Number.isFinite(options?.timeout) ? Number(options.timeout) : this.defaultTimeout;
+        const history = await this.send('Page.getNavigationHistory');
+        const entries = Array.isArray(history?.entries) ? history.entries : [];
+        const currentIndex = Number(history?.currentIndex ?? -1);
+        if (currentIndex <= 0 || currentIndex >= entries.length) return null;
+        const entry = entries[currentIndex - 1];
+        const waited =
+            options?.waitUntil === 'load'
+                ? this.waitForMethod('Page.loadEventFired', timeout)
+                : Promise.race([this.waitForMethod('Page.loadEventFired', timeout), this.waitForMethod('Page.navigatedWithinDocument', timeout)]);
+        waited.catch(() => {});
+        await this.send('Page.navigateToHistoryEntry', { entryId: entry.id });
+        await waited.catch(() => {});
+        if (options?.waitUntil === 'networkidle0' || options?.waitUntil === 'networkidle2') {
+            await this.waitForNetworkIdle(options.waitUntil === 'networkidle0' ? 0 : 2, timeout).catch(() => {});
+        }
+        return { url: () => String(entry.url || '') };
     }
 
     get mouse(): {
