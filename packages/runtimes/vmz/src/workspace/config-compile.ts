@@ -26,7 +26,7 @@ export interface ConfigCompilerNative {
     transpileTypeScript: TranspileFn;
     collectModuleSpecifiers: CollectFn;
     rewriteModuleSpecifiers: RewriteFn;
-    rewriteImportMetaUrl: RewriteImportMetaFn;
+    rewriteImportMeta: RewriteImportMetaFn;
 }
 
 interface PlannedModule {
