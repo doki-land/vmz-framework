@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { createWorkspace, lowerMiniprogramWechatPackagingJson, prepareWechatPackaging } from 'vmz';
 
 function fail(msg: string): never {
@@ -16,13 +17,77 @@ function fail(msg: string): never {
     process.exit(1);
 }
 
+function decodePngRgba(bytes: Buffer): { width: number; height: number; pixels: Buffer } {
+    if (bytes.subarray(0, 8).toString('latin1') !== '\x89PNG\r\n\x1a\n') fail('not a PNG');
+    let offset = 8;
+    let width = 0;
+    let height = 0;
+    let colorType = 0;
+    const idat: Buffer[] = [];
+    while (offset < bytes.length) {
+        const length = bytes.readUInt32BE(offset);
+        const type = bytes.subarray(offset + 4, offset + 8).toString('latin1');
+        const data = bytes.subarray(offset + 8, offset + 8 + length);
+        offset += 12 + length;
+        if (type === 'IHDR') {
+            width = data.readUInt32BE(0);
+            height = data.readUInt32BE(4);
+            if (data[8] !== 8 || data[9] !== 6) fail(`unsupported PNG format depth=${data[8]} color=${data[9]}`);
+            colorType = 6;
+        } else if (type === 'IDAT') {
+            idat.push(data);
+        } else if (type === 'IEND') {
+            break;
+        }
+    }
+    if (!width || !height || colorType !== 6) fail('PNG missing RGBA IHDR');
+    const raw = zlib.inflateSync(Buffer.concat(idat));
+    const bpp = 4;
+    const stride = width * bpp;
+    const pixels = Buffer.alloc(stride * height);
+    for (let y = 0; y < height; y += 1) {
+        const filter = raw[y * (stride + 1)];
+        const row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+        const out = pixels.subarray(y * stride, (y + 1) * stride);
+        const prev = y > 0 ? pixels.subarray((y - 1) * stride, y * stride) : null;
+        for (let i = 0; i < stride; i += 1) {
+            const left = i >= bpp ? out[i - bpp] : 0;
+            const up = prev ? prev[i] : 0;
+            const upLeft = prev && i >= bpp ? prev[i - bpp] : 0;
+            let value = row[i];
+            if (filter === 1) value += left;
+            else if (filter === 2) value += up;
+            else if (filter === 3) value += Math.floor((left + up) / 2);
+            else if (filter === 4) {
+                const estimate = left + up - upLeft;
+                const pa = Math.abs(estimate - left);
+                const pb = Math.abs(estimate - up);
+                const pc = Math.abs(estimate - upLeft);
+                value += pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+            } else if (filter !== 0) fail(`unsupported PNG filter ${filter}`);
+            out[i] = value & 0xff;
+        }
+    }
+    return { width, height, pixels };
+}
+
+function pixelAt(png: { width: number; pixels: Buffer }, x: number, y: number): number[] {
+    const index = (y * png.width + x) * 4;
+    return [png.pixels[index], png.pixels[index + 1], png.pixels[index + 2], png.pixels[index + 3]];
+}
+
 console.log('miniprogram-wechat-pack: build rewrite-mini home-shaped page…');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vmz-mini-wechat-'));
 fs.mkdirSync(path.join(dir, 'src', 'pages'), { recursive: true });
 fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
-const tabSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="currentColor"/></svg>';
+// Product fixtures for the two rasterizer regressions: `clipPath` must clip,
+// `use` must inherit paint from the referenced shape.
+const tabSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><clipPath id="left"><rect width="5" height="10"/></clipPath></defs><rect width="10" height="10" fill="#ff0000" clip-path="url(#left)"/></svg>';
+const tabMeSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><path id="box" d="M0 0 H10 V10 H0 Z"/></defs><use href="#box" fill="#ff0000"/></svg>';
 fs.writeFileSync(path.join(dir, 'assets', 'tab-home.svg'), tabSvg);
-fs.writeFileSync(path.join(dir, 'assets', 'tab-me.svg'), tabSvg);
+fs.writeFileSync(path.join(dir, 'assets', 'tab-me.svg'), tabMeSvg);
 fs.writeFileSync(
     path.join(dir, 'src', 'pages', 'home.vmz'),
     `<router>
@@ -195,6 +260,23 @@ if (!fs.existsSync(tabPng) || !fs.existsSync(tabOn)) fail('tab png missing');
 const pngHead = fs.readFileSync(tabPng).subarray(0, 4);
 if (pngHead[0] !== 0x89 || pngHead[1] !== 0x50 || pngHead[2] !== 0x4e || pngHead[3] !== 0x47) {
     fail('tab-home.png is not PNG');
+}
+const homeIcon = decodePngRgba(fs.readFileSync(tabPng));
+if (homeIcon.width !== 81 || homeIcon.height !== 81) fail(`tab icon size ${homeIcon.width}x${homeIcon.height}`);
+const homeLeft = pixelAt(homeIcon, 10, 40);
+if (homeLeft[0] < 230 || homeLeft[1] > 30 || homeLeft[2] > 30 || homeLeft[3] < 230) {
+    fail(`clipPath left half must stay red: ${JSON.stringify(homeLeft)}`);
+}
+if (pixelAt(homeIcon, 70, 40)[3] > 30) {
+    fail(`clipPath right half must be transparent: ${JSON.stringify(pixelAt(homeIcon, 70, 40))}`);
+}
+const meIcon = decodePngRgba(fs.readFileSync(path.join(pack, 'assets', 'tab-me.png')));
+if (meIcon.width !== 81 || meIcon.height !== 81) fail(`tab me icon size ${meIcon.width}x${meIcon.height}`);
+for (const x of [10, 70]) {
+    const pixel = pixelAt(meIcon, x, 40);
+    if (pixel[0] < 230 || pixel[1] > 30 || pixel[2] > 30 || pixel[3] < 230) {
+        fail(`use paint at x=${x} must be red: ${JSON.stringify(pixel)}`);
+    }
 }
 
 const wsReport = JSON.parse(ws.lowerMiniprogramWechatPackaging());
