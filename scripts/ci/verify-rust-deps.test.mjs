@@ -217,11 +217,11 @@ test('same package name from a different source is rejected', () => {
     assert.match(result.errors[0], /dependency source changed: compat@1\.0\.0 expected https:\/\/github\.com\/other\/compat but got crates\.io/);
 });
 
-test('internal non-Boost git dependency is only allowed when explicitly allowlisted and pinned', () => {
-    const allowed = baseMetadata({ memberDeps: [dep('iris-generator', { source: IRIS_PINNED })] });
-    assert.equal(evaluate(allowed).ok, true);
-    const unpinned = baseMetadata({ memberDeps: [dep('iris-generator', { source: 'git+https://github.com/voml/iris-orm.git?branch=dev#abc' })] });
-    assert.equal(evaluate(unpinned).ok, false);
+test('cleared iris generator and other internal non-Boost git dependencies cannot return', () => {
+    const pinned = baseMetadata({ memberDeps: [dep('iris-generator', { source: IRIS_PINNED })] });
+    const pinnedResult = evaluate(pinned);
+    assert.equal(pinnedResult.ok, false);
+    assert.match(pinnedResult.errors[0], /cleared third-party dependency re-added/);
     const newInternal = baseMetadata({ memberDeps: [dep('vos-types', { source: IRIS_PINNED })] });
     assert.equal(evaluate(newInternal).ok, false);
     assert.match(evaluate(newInternal).errors[0], /new third-party dependency not in allowlist/);

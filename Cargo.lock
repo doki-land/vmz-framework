@@ -3,17 +3,6 @@
 version = 4
 
 [[package]]
-name = "ahash"
-version = "0.7.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "891477e0c6a8957309ee5c45a6368af3ae14bb510732d2684ffa19af310920f9"
-dependencies = [
- "getrandom 0.2.17",
- "once_cell",
- "version_check",
-]
-
-[[package]]
 name = "binding-node"
 version = "0.0.1"
 source = "git+https://github.com/oovm/boost-binding.rs?rev=6c7972d506afd4e9ae0dd48ea92bf07ff11ab4fe#6c7972d506afd4e9ae0dd48ea92bf07ff11ab4fe"
@@ -29,15 +18,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "block-buffer"
-version = "0.10.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
-dependencies = [
- "generic-array",
 ]
 
 [[package]]
@@ -153,26 +133,12 @@ version = "0.1.0"
 source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 
 [[package]]
-name = "bumpalo"
-version = "3.20.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
-
-[[package]]
-name = "cfg-if"
-version = "1.0.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
-
-[[package]]
-name = "chacha20"
-version = "0.10.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
+name = "boost-uuid"
+version = "0.1.0"
+source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 dependencies = [
- "cfg-if",
- "cpufeatures 0.3.1",
- "rand_core",
+ "boost-random",
+ "serde",
 ]
 
 [[package]]
@@ -249,34 +215,6 @@ version = "0.1.0"
 source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 dependencies = [
  "data-checksum",
-]
-
-[[package]]
-name = "cpufeatures"
-version = "0.2.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "cpufeatures"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "crypto-common"
-version = "0.1.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
-dependencies = [
- "generic-array",
- "typenum",
 ]
 
 [[package]]
@@ -419,6 +357,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "data-text-vos"
+version = "0.1.0"
+source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
+dependencies = [
+ "data-text-core",
+]
+
+[[package]]
 name = "data-text-vue"
 version = "0.1.0"
 source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
@@ -435,260 +381,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "dejavu"
-version = "0.0.2"
-source = "git+https://github.com/doki-land/dejavu-engine.git?branch=dev#76468b8dc8c4e8dd2413dba035836dde3a44c7e9"
-dependencies = [
- "dejavu-engine",
- "dejavu-ir",
- "dejavu-language",
- "dejavu-runtime",
- "dejavu-types",
- "serde_json",
-]
-
-[[package]]
-name = "dejavu-diagnostic"
-version = "0.0.2"
-source = "git+https://github.com/doki-land/dejavu-engine.git?branch=dev#76468b8dc8c4e8dd2413dba035836dde3a44c7e9"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "dejavu-engine"
-version = "0.0.2"
-source = "git+https://github.com/doki-land/dejavu-engine.git?branch=dev#76468b8dc8c4e8dd2413dba035836dde3a44c7e9"
-dependencies = [
- "dejavu-ir",
- "dejavu-language",
- "dejavu-types",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "dejavu-ir"
-version = "0.0.2"
-source = "git+https://github.com/doki-land/dejavu-engine.git?branch=dev#76468b8dc8c4e8dd2413dba035836dde3a44c7e9"
-dependencies = [
- "dejavu-diagnostic",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-normalization",
-]
-
-[[package]]
-name = "dejavu-language"
-version = "0.0.2"
-source = "git+https://github.com/doki-land/dejavu-engine.git?branch=dev#76468b8dc8c4e8dd2413dba035836dde3a44c7e9"
-dependencies = [
- "dejavu-diagnostic",
- "dejavu-ir",
- "serde_json",
-]
-
-[[package]]
-name = "dejavu-runtime"
-version = "0.0.2"
-source = "git+https://github.com/doki-land/dejavu-engine.git?branch=dev#76468b8dc8c4e8dd2413dba035836dde3a44c7e9"
-
-[[package]]
-name = "dejavu-types"
-version = "0.0.2"
-source = "git+https://github.com/doki-land/dejavu-engine.git?branch=dev#76468b8dc8c4e8dd2413dba035836dde3a44c7e9"
-dependencies = [
- "fluent",
- "fluent-bundle",
- "fluent-syntax",
- "lru",
- "serde",
- "serde_json",
- "unic-langid",
-]
-
-[[package]]
-name = "digest"
-version = "0.10.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
-dependencies = [
- "block-buffer",
- "crypto-common",
-]
-
-[[package]]
-name = "displaydoc"
-version = "0.2.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
-name = "fluent"
-version = "0.16.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb74634707bebd0ce645a981148e8fb8c7bccd4c33c652aeffd28bf2f96d555a"
-dependencies = [
- "fluent-bundle",
- "unic-langid",
-]
-
-[[package]]
-name = "fluent-bundle"
-version = "0.15.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7fe0a21ee80050c678013f82edf4b705fe2f26f1f9877593d13198612503f493"
-dependencies = [
- "fluent-langneg",
- "fluent-syntax",
- "intl-memoizer",
- "intl_pluralrules",
- "rustc-hash 1.1.0",
- "self_cell 0.10.3",
- "smallvec",
- "unic-langid",
-]
-
-[[package]]
-name = "fluent-langneg"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7eebbe59450baee8282d71676f3bfed5689aeab00b27545e83e5f14b1195e8b0"
-dependencies = [
- "unic-langid",
-]
-
-[[package]]
-name = "fluent-syntax"
-version = "0.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a530c4694a6a8d528794ee9bbd8ba0122e779629ac908d15ad5a7ae7763a33d"
-dependencies = [
- "thiserror 1.0.69",
-]
-
-[[package]]
-name = "futures-core"
-version = "0.3.34"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
-
-[[package]]
-name = "futures-task"
-version = "0.3.34"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd"
-
-[[package]]
-name = "futures-util"
-version = "0.3.34"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
-dependencies = [
- "futures-core",
- "futures-task",
- "pin-project-lite",
- "slab",
-]
-
-[[package]]
-name = "generic-array"
-version = "0.14.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
-dependencies = [
- "typenum",
- "version_check",
-]
-
-[[package]]
-name = "getrandom"
-version = "0.2.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
-dependencies = [
- "cfg-if",
- "libc",
- "wasi",
-]
-
-[[package]]
-name = "getrandom"
-version = "0.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"
-dependencies = [
- "cfg-if",
- "libc",
- "r-efi",
- "rand_core",
-]
-
-[[package]]
-name = "hashbrown"
-version = "0.12.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a9ee70c43aaf417c914396645a0fa852624801b24ebb7ae78fe8272889ac888"
-dependencies = [
- "ahash",
-]
-
-[[package]]
-name = "intl-memoizer"
-version = "0.5.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "310da2e345f5eb861e7a07ee182262e94975051db9e4223e909ba90f392f163f"
-dependencies = [
- "type-map",
- "unic-langid",
-]
-
-[[package]]
-name = "intl_pluralrules"
-version = "7.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "078ea7b7c29a2b4df841a7f6ac8775ff6074020c6776d48491ce2268e068f972"
-dependencies = [
- "unic-langid",
-]
-
-[[package]]
-name = "iris-generator"
-version = "0.1.0"
-source = "git+https://github.com/voml/iris-orm.git?rev=4c774dea3d81ea2e18d101cd7fba18463f345f07#4c774dea3d81ea2e18d101cd7fba18463f345f07"
-dependencies = [
- "dejavu",
- "once_cell",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "vos",
-]
-
-[[package]]
 name = "itoa"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
-
-[[package]]
-name = "js-sys"
-version = "0.3.106"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7883d941dae510fb2d978fc3fe018c71c9e2892fd38854de3e8b92c2e5ad9cc5"
-dependencies = [
- "cfg-if",
- "futures-util",
- "wasm-bindgen",
-]
 
 [[package]]
 name = "language-format"
@@ -738,21 +434,6 @@ version = "0.1.0"
 source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 
 [[package]]
-name = "libc"
-version = "0.2.191"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
-
-[[package]]
-name = "lru"
-version = "0.7.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e999beba7b6e8345721bd280141ed958096a2e4abdf74f67ff4ce49b4b54e47a"
-dependencies = [
- "hashbrown",
-]
-
-[[package]]
 name = "media-svg"
 version = "0.1.0"
 source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
@@ -767,34 +448,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
-name = "oak-core"
-version = "0.0.12"
-source = "git+https://github.com/yggdrasil-language/oaks.git?rev=96319cc48450614338a921b39d0ac131b9db1cda#96319cc48450614338a921b39d0ac131b9db1cda"
+name = "odm-generate"
+version = "0.1.0"
+source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 dependencies = [
- "smallvec",
- "triomphe",
- "twox-hash",
+ "boost-collection",
+ "boost-error",
+ "data-checksum",
+ "schema-input-vos",
+ "schema-types",
+ "serde",
+ "serde_json",
+ "template-input-dejavu",
 ]
-
-[[package]]
-name = "oak-vos"
-version = "0.0.12"
-source = "git+https://github.com/yggdrasil-language/oaks.git?rev=96319cc48450614338a921b39d0ac131b9db1cda#96319cc48450614338a921b39d0ac131b9db1cda"
-dependencies = [
- "oak-core",
-]
-
-[[package]]
-name = "once_cell"
-version = "1.21.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
-
-[[package]]
-name = "pin-project-lite"
-version = "0.2.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
 name = "proc-macro2"
@@ -815,60 +481,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "r-efi"
-version = "6.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
-
-[[package]]
-name = "rand"
-version = "0.10.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af"
+name = "schema-input-vos"
+version = "0.1.0"
+source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 dependencies = [
- "chacha20",
- "getrandom 0.4.3",
- "rand_core",
+ "boost-uuid",
+ "data-text-vos",
+ "schema-types",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
-name = "rand_core"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
-
-[[package]]
-name = "rustc-hash"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08d43f7aa6b08d49f382cde6a7982047c3426db949b1424bc4b7ec9ae12c6ce2"
-
-[[package]]
-name = "rustc-hash"
-version = "2.1.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
-
-[[package]]
-name = "rustversion"
-version = "1.0.23"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
-
-[[package]]
-name = "self_cell"
-version = "0.10.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e14e4d63b804dc0c7ec4a1e52bcb63f02c7ac94476755aa579edac21e01f915d"
+name = "schema-types"
+version = "0.1.0"
+source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 dependencies = [
- "self_cell 1.3.0",
+ "data-checksum",
+ "serde",
+ "serde_json",
 ]
-
-[[package]]
-name = "self_cell"
-version = "1.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ab42ca02749e120097e328d91d415325bdf43b1c72c4c8badf37375fe40a813"
 
 [[package]]
 name = "serde"
@@ -914,29 +546,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sha2"
-version = "0.10.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
-dependencies = [
- "cfg-if",
- "cpufeatures 0.2.17",
- "digest",
-]
-
-[[package]]
-name = "slab"
-version = "0.4.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
-
-[[package]]
-name = "smallvec"
-version = "1.16.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b3dc8af474f516a851ff4bd12db780f948b9250ad37211e4eec0bccea54e01b"
-
-[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -959,111 +568,34 @@ dependencies = [
 ]
 
 [[package]]
-name = "thiserror"
-version = "1.0.69"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52"
+name = "template"
+version = "0.1.0"
+source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 dependencies = [
- "thiserror-impl 1.0.69",
+ "boost-harness",
+ "serde_json",
 ]
 
 [[package]]
-name = "thiserror"
-version = "2.0.21"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
-dependencies = [
- "thiserror-impl 2.0.21",
-]
-
-[[package]]
-name = "thiserror-impl"
-version = "1.0.69"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "thiserror-impl"
-version = "2.0.21"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
-name = "tinystr"
-version = "0.8.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a"
-dependencies = [
- "displaydoc",
- "serde_core",
- "zerovec",
-]
-
-[[package]]
-name = "tinyvec"
-version = "1.13.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
-
-[[package]]
-name = "triomphe"
-version = "0.1.17"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0d15f4f5898bcfc5d8a8e45ed30b2f108d710c1a2e5489dbf80e078f707181bc"
+name = "template-input-dejavu"
+version = "0.1.0"
+source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 dependencies = [
  "serde",
+ "serde_json",
+ "template",
+ "template-types",
+ "unicode-types",
 ]
 
 [[package]]
-name = "twox-hash"
-version = "2.1.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
+name = "template-types"
+version = "0.1.0"
+source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 dependencies = [
- "rand",
-]
-
-[[package]]
-name = "type-map"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb30dbbd9036155e74adad6812e9898d03ec374946234fbcebd5dfc7b9187b90"
-dependencies = [
- "rustc-hash 2.1.3",
-]
-
-[[package]]
-name = "typenum"
-version = "1.20.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
-
-[[package]]
-name = "unic-langid"
-version = "0.9.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a28ba52c9b05311f4f6e62d5d9d46f094bd6e84cb8df7b3ef952748d752a7d05"
-dependencies = [
- "unic-langid-impl",
-]
-
-[[package]]
-name = "unic-langid-impl"
-version = "0.9.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dce1bf08044d4b7a94028c93786f8566047edc11110595914de93362559bc658"
-dependencies = [
- "tinystr",
+ "boost-collection",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1073,40 +605,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
-name = "unicode-normalization"
-version = "0.1.26"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
-dependencies = [
- "tinyvec",
-]
-
-[[package]]
-name = "uuid"
-version = "1.29.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4a0e2d11620c50695fe12bbbfde96b3477fe606e7284c22d505c12ce51214514"
-dependencies = [
- "getrandom 0.4.3",
- "js-sys",
- "uuid-rng-internal",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "uuid-rng-internal"
-version = "1.29.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cdf60f3d36825d0911af7e102da39cc817280560cad48e81df1eb5c4d7400f76"
-dependencies = [
- "getrandom 0.4.3",
-]
-
-[[package]]
-name = "version_check"
-version = "0.9.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+name = "unicode-types"
+version = "0.1.0"
+source = "git+https://github.com/oovm/rust-boost?rev=933a1870e2d7c36c7eeb13cd41b41793516d902d#933a1870e2d7c36c7eeb13cd41b41793516d902d"
 
 [[package]]
 name = "vmz-artifacts"
@@ -1196,7 +697,7 @@ dependencies = [
 name = "vmz-iris-adapter"
 version = "0.3.16"
 dependencies = [
- "iris-generator",
+ "odm-generate",
 ]
 
 [[package]]
@@ -1271,115 +772,6 @@ dependencies = [
  "serde",
  "serde_json",
  "vmz-protocol",
-]
-
-[[package]]
-name = "vos"
-version = "0.0.3"
-source = "git+https://github.com/voml/vos-language.git?branch=dev#098c66bebc9c54a91c08615aeef986b52ff9b80f"
-dependencies = [
- "oak-vos",
- "uuid",
- "vos-format",
- "vos-generator",
- "vos-types",
-]
-
-[[package]]
-name = "vos-format"
-version = "0.0.3"
-source = "git+https://github.com/voml/vos-language.git?branch=dev#098c66bebc9c54a91c08615aeef986b52ff9b80f"
-dependencies = [
- "oak-vos",
-]
-
-[[package]]
-name = "vos-generator"
-version = "0.0.3"
-source = "git+https://github.com/voml/vos-language.git?branch=dev#098c66bebc9c54a91c08615aeef986b52ff9b80f"
-dependencies = [
- "dejavu",
- "once_cell",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "vos-types"
-version = "0.0.3"
-source = "git+https://github.com/voml/vos-language.git?branch=dev#098c66bebc9c54a91c08615aeef986b52ff9b80f"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "wasi"
-version = "0.11.1+wasi-snapshot-preview1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
-
-[[package]]
-name = "wasm-bindgen"
-version = "0.2.129"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9bb54f33acc68fd454578d9820b0bde1a1a3d17aa17bb7b6595806d02886d409"
-dependencies = [
- "cfg-if",
- "once_cell",
- "rustversion",
- "wasm-bindgen-macro",
- "wasm-bindgen-shared",
-]
-
-[[package]]
-name = "wasm-bindgen-macro"
-version = "0.2.129"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e29d0c35b16e224a7eeb5cd2d25e3e1968fbd65604117b44d3b789d00ee8535"
-dependencies = [
- "quote",
- "wasm-bindgen-macro-support",
-]
-
-[[package]]
-name = "wasm-bindgen-macro-support"
-version = "0.2.129"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f501a8bc3719dba86ef8ae4728879c08001bea749eb1333ac5b91e040e2a6b7"
-dependencies = [
- "bumpalo",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
- "wasm-bindgen-shared",
-]
-
-[[package]]
-name = "wasm-bindgen-shared"
-version = "0.2.129"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23f0c9c52aa7cd7d77769a4cfe2a9adb1b331f489a41d912ce14513d5ab995c6"
-dependencies = [
- "unicode-ident",
-]
-
-[[package]]
-name = "zerofrom"
-version = "0.1.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272"
-
-[[package]]
-name = "zerovec"
-version = "0.11.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40"
-dependencies = [
- "serde",
- "zerofrom",
 ]
 
 [[package]]

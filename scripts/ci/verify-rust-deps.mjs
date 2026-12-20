@@ -137,10 +137,6 @@ export const INTERNAL_GIT_REPOS = {
     'https://github.com/oovm/rust-boost': { id: 'boost', allowedAsInfrastructure: true },
     'https://github.com/oovm/boost-binding.rs': { id: 'binding', allowedAsInfrastructure: true },
     'https://github.com/oovm/tailwind-rs': { id: 'tailwind', allowedAsInfrastructure: false },
-    'https://github.com/voml/iris-orm': { id: 'iris', allowedAsInfrastructure: false },
-    'https://github.com/voml/vos-language': { id: 'vos', allowedAsInfrastructure: false },
-    'https://github.com/doki-land/dejavu-engine': { id: 'dejavu', allowedAsInfrastructure: false },
-    'https://github.com/yggdrasil-language/oaks': { id: 'oaks', allowedAsInfrastructure: false },
 };
 
 /** Source ids used in the frozen baseline. */
@@ -151,7 +147,6 @@ export const CRATES_IO_SOURCE = 'crates.io';
  * Adding a name here requires a removal owner and acceptance case.
  */
 export const ALLOWED_THIRD_PARTY = new Set([
-    'iris-generator',
     'serde',
     'serde_json',
 ]);
@@ -160,6 +155,7 @@ export const ALLOWED_THIRD_PARTY = new Set([
 export const REMOVED_THIRD_PARTY = [
     'clap',
     'editorconfig',
+    'iris-generator',
     'json5',
     'napi',
     'napi-build',
@@ -178,7 +174,6 @@ export const REMOVED_THIRD_PARTY = [
 /** Debt owners attached to baseline entries by entry group. */
 export const DEBT_OWNER_BY_GROUP = {
     boost: 'C1:boost-upgrade',
-    iris: 'C2:iris-vos-dejavu',
     napi: 'E:binding',
     tailwind: 'D1:styles',
     serde: 'D2:data-protocol',
@@ -660,7 +655,6 @@ export function buildBaseline(metadata, options = {}) {
 function entryGroupFor(pkg, cls) {
     if (cls.repo === 'boost' || cls.kind === 'boost-git') return 'boost';
     if (cls.repo === 'tailwind' || pkg.name === 'tailwind' || pkg.name.startsWith('tailwind')) return 'tailwind';
-    if (cls.repo === 'iris' || cls.repo === 'vos' || cls.repo === 'dejavu' || cls.repo === 'oaks') return 'iris';
     if (pkg.name === 'napi' || pkg.name === 'napi-build' || pkg.name === 'napi-derive' || pkg.name.startsWith('napi-') || pkg.name.startsWith('napi_')) return 'napi';
     if (pkg.name === 'serde' || pkg.name === 'serde_json' || pkg.name.startsWith('serde_')) return 'serde';
     return 'other';

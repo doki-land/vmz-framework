@@ -1,6 +1,6 @@
 //! End-to-end fixture: call `vmz_iris_adapter::generate_from_vos_schema` and
 //! assert the resulting TypeScript client surface matches the host-neutral
-//! contract documented in `iris-generator`.
+//! contract documented in Boost `odm-generate`.
 
 const MINIMAL_SCHEMA: &str = r#"
 table User {

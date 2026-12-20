@@ -4,10 +4,8 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Thin Rust adapter bridging VMZ crate surface to iris-generator (path dep)"
+description = "Thin Rust adapter bridging VMZ crate surface to Boost odm-generate"
 publish = false
 
 [dependencies]
-# Git dep on iris-orm so CI (which has no sibling iris-orm workspace) can
-# resolve the crate. Rev locked to match the local sibling HEAD at 2026-10-26.
-iris-generator = { git = "https://github.com/voml/iris-orm.git", rev = "4c774dea3d81ea2e18d101cd7fba18463f345f07", subdirectory = "projects/iris.rs/crates/iris-generator" }
+odm-generate = { workspace = true }

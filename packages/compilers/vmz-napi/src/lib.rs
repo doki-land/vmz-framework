@@ -1956,7 +1956,7 @@ pub fn github_actions_monitor_json(request_json: String) -> Result<String> {
 }
 
 // ---------------------------------------------------------------------------
-// Iris generator surface (vmz-iris-adapter → iris-generator)
+// Iris generator surface (vmz-iris-adapter → odm-generate)
 // ---------------------------------------------------------------------------
 
 /// One generated Iris client file, exposed to Node hosts.

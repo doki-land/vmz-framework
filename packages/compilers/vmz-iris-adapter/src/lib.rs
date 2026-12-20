@@ -1,6 +1,6 @@
 //! VMZ → Iris adapter.
 //!
-//! Thin Rust-level bridge that wraps `iris-generator`'s public API so the
+//! Thin Rust-level bridge that wraps Boost `odm-generate`'s public API so the
 //! VMZ workspace can invoke Iris TypeScript generation without shelling out.
 //!
 //! This crate intentionally exposes the narrowest possible surface: callers
@@ -39,11 +39,10 @@ pub struct GenerateResult {
 /// deterministic file map. The caller owns any subsequent filesystem write or
 /// N-API surface projection.
 pub fn generate_from_vos_schema(source: &str) -> Result<GenerateResult, String> {
-    let model = iris_generator::GenerationModel::from_vos_schema(source)
+    let model = odm_generate::GenerationModel::from_vos_schema(source)
         .map_err(|error| error.to_string())?;
     let fingerprint = model.schema_fingerprint.clone();
-    let files =
-        iris_generator::emit_typescript_client(&model).map_err(|error| error.to_string())?;
+    let files = odm_generate::emit_typescript_client(&model).map_err(|error| error.to_string())?;
     let files: BTreeMap<String, String> = files.into_iter().collect();
     Ok(GenerateResult { fingerprint, files })
 }
