@@ -1,28 +1,6 @@
 {
   "version": 1,
   "packages": {
-    "itoa": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.0.18"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
-    "memchr": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "2.8.3"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
     "proc-macro2": {
       "sources": [
         "crates.io"
@@ -45,50 +23,6 @@
       "owners": [
         "C1:boost-upgrade",
         "unassigned"
-      ]
-    },
-    "serde": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.0.229"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
-    "serde_core": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.0.229"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
-    "serde_derive": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.0.229"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
-      ]
-    },
-    "serde_json": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.0.154"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
       ]
     },
     "syn": {
@@ -114,17 +48,6 @@
       "owners": [
         "C1:boost-upgrade",
         "unassigned"
-      ]
-    },
-    "zmij": {
-      "sources": [
-        "crates.io"
-      ],
-      "versions": [
-        "1.0.23"
-      ],
-      "owners": [
-        "C1:boost-upgrade"
       ]
     }
   }
