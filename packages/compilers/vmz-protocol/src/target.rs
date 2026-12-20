@@ -4,7 +4,7 @@
 //! MiniProgramArtifact schema ids, and DOM-leak diagnostic codes.
 //! No Mini Program semantic IR; no WeChat API in core schemas.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 use crate::check_status::CheckReportStatus;
 use crate::reported_diagnostic::ReportedDiagnostic;
@@ -40,7 +40,7 @@ pub const DIAG_PROFILE_INVALID: &str = "vmz::target::profile_invalid";
 pub const DIAG_ARTIFACT_INVALID: &str = "vmz::target::artifact_invalid";
 
 /// One document kind entry inside [`TargetProtocolCatalog`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct TargetDocumentKind {
     /// Kind id (`view_ops`, `platform_profile`, `mini_program_artifact`, `check`).
     pub kind: String,
@@ -49,7 +49,7 @@ pub struct TargetDocumentKind {
 }
 
 /// Handshake catalog for the target protocol domain.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TargetProtocolCatalog {
     /// Always [`TARGET_PROTOCOL`].
@@ -95,7 +95,7 @@ impl TargetProtocolCatalog {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
@@ -103,7 +103,7 @@ impl TargetProtocolCatalog {
 ///
 /// **Closed** unit enum. Wire labels stay **PascalCase** (frozen catalog exception;
 /// not kebab-case).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "PascalCase")]
 pub enum ViewOperationKind {
     /// Logical view node create (not DOM `Node`).
@@ -181,7 +181,7 @@ pub const VIEW_OPERATION_KINDS: &[&str] = &[
 ];
 
 /// One View Operation entry in the frozen catalog.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewOpEntry {
     /// Operation kind (closed [`ViewOperationKind`]).
@@ -194,7 +194,7 @@ pub struct ViewOpEntry {
 }
 
 /// Document listing every frozen View Operation and its plan coverage.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ViewOpsDocument {
     /// Always [`VIEW_OPS_SCHEMA`].
     pub schema: String,
@@ -264,7 +264,7 @@ impl ViewOpsDocument {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
@@ -272,7 +272,7 @@ impl ViewOpsDocument {
 ///
 /// **Closed** unit enum. Wire labels stay **PascalCase** (frozen catalog
 /// exception): `Native` | `Adapted` | `Degraded` | `Unsupported`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "PascalCase")]
 pub enum PlatformFeatureVerdict {
     /// Feature is native on this platform.
@@ -304,7 +304,7 @@ impl std::fmt::Display for PlatformFeatureVerdict {
 }
 
 /// Closed platform family bucket for capability profiles.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum PlatformFamily {
     /// Mini-program family (neutral; not WeChat-specific).
@@ -330,7 +330,7 @@ impl std::fmt::Display for PlatformFamily {
 }
 
 /// Capability verdict for one feature on a platform.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct CapabilityVerdict {
     /// Feature id checked against the platform (`static_element`, `tap`, ...).
     pub feature: String,
@@ -342,7 +342,7 @@ pub struct CapabilityVerdict {
 }
 
 /// Versioned platform capability profile consumed by target check / adapters.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlatformCapabilityProfile {
     /// Always [`PLATFORM_PROFILE_SCHEMA`].
@@ -488,12 +488,12 @@ impl PlatformCapabilityProfile {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Mini Program artifact envelope: lowering product only (not a semantic IR).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniProgramArtifact {
     /// Always [`MINI_PROGRAM_ARTIFACT_SCHEMA`].
@@ -540,7 +540,7 @@ impl MiniProgramArtifact {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
@@ -548,7 +548,7 @@ impl MiniProgramArtifact {
 pub type TargetDiagnostic = ReportedDiagnostic;
 
 /// Aggregated target-contract check report for gates and N-API.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TargetCheckReport {
     /// Always [`TARGET_CHECK_SCHEMA`].
@@ -573,6 +573,6 @@ pub struct TargetCheckReport {
 impl TargetCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }

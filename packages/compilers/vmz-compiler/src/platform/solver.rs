@@ -403,7 +403,7 @@ pub fn solve_profile(
     }
 }
 
-fn load_json<T: serde::de::DeserializeOwned>(
+fn load_json<T: data_model::FromData>(
     path: &Path,
     label: &str,
     diags: &mut Vec<ProfileDiagnostic>,
@@ -412,7 +412,7 @@ fn load_json<T: serde::de::DeserializeOwned>(
         return None;
     }
     match fs::read_to_string(path) {
-        Ok(text) => match serde_json::from_str::<T>(&text) {
+        Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| T::from_data(&value)) {
             Ok(v) => Some(v),
             Err(e) => {
                 diags.push(diag(

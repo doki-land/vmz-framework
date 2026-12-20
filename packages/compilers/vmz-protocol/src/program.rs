@@ -1,6 +1,6 @@
 //! Program Graph / Execution Plan schema ids and closed edge kinds.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 /// Schema id written into `*.program.json`.
 pub const PROGRAM_SCHEMA: &str = "vmz.program.v0";
@@ -21,7 +21,7 @@ pub const MOTION_TRANSITION_SCHEMA: &str = "vmz.motion.transition.v0";
 ///
 /// **Closed** unit enum — edge payloads are always `from` / `to` strings, so this
 /// stays a label (not a tagged union). Wire labels are **kebab-case**.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProgramEdgeKind {
     /// Binding / effect reads a path.
@@ -80,7 +80,7 @@ impl ProgramEdgeKind {
 /// Slim graph edge row shared by IR emit and debugger loaders.
 ///
 /// Prefer this over hand-parsing `serde_json::Value` for `graph.edges`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct ProgramGraphEdge {
     /// Closed edge kind.
     pub kind: ProgramEdgeKind,

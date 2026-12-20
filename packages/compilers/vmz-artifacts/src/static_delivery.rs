@@ -1,5 +1,6 @@
 //! Parse / validate static delivery artifacts (`StaticEmitPlan`, `AssetPlan`, …).
 
+use data_model::FromData;
 use vmz_protocol::{
     ASSET_PLAN_SCHEMA, CONTENT_ADDRESSED_ASSETS_SCHEMA, ContentAddressedAssetsManifest,
     STATIC_DELIVERY_MANIFEST_SCHEMA, STATIC_EMIT_PLAN_SCHEMA, StaticDeliveryManifest,
@@ -8,9 +9,14 @@ use vmz_protocol::{
 
 use crate::error::ArtifactError;
 
+fn parse_typed<T: FromData>(text: &str) -> Result<T, ArtifactError> {
+    let value = data_text_json::data::parse_data(text)?;
+    Ok(FromData::from_data(&value)?)
+}
+
 /// Parse and validate `_vmz/static-emit-plan.json`.
 pub fn parse_static_emit_plan(text: &str) -> Result<StaticEmitPlan, ArtifactError> {
-    let doc: StaticEmitPlan = serde_json::from_str(text)?;
+    let doc: StaticEmitPlan = parse_typed(text)?;
     validate_static_emit_plan(&doc)?;
     Ok(doc)
 }
@@ -28,7 +34,7 @@ pub fn validate_static_emit_plan(doc: &StaticEmitPlan) -> Result<(), ArtifactErr
 
 /// Parse and validate `_vmz/asset-plan.json`.
 pub fn parse_asset_plan(text: &str) -> Result<vmz_protocol::AssetPlan, ArtifactError> {
-    let doc: vmz_protocol::AssetPlan = serde_json::from_str(text)?;
+    let doc: vmz_protocol::AssetPlan = parse_typed(text)?;
     validate_asset_plan(&doc)?;
     Ok(doc)
 }
@@ -45,7 +51,7 @@ pub fn validate_asset_plan(doc: &vmz_protocol::AssetPlan) -> Result<(), Artifact
 pub fn parse_content_addressed_assets(
     text: &str,
 ) -> Result<ContentAddressedAssetsManifest, ArtifactError> {
-    let doc: ContentAddressedAssetsManifest = serde_json::from_str(text)?;
+    let doc: ContentAddressedAssetsManifest = parse_typed(text)?;
     validate_content_addressed_assets(&doc)?;
     Ok(doc)
 }
@@ -62,7 +68,7 @@ pub fn validate_content_addressed_assets(
 
 /// Parse and validate `_vmz/static-delivery-manifest.json` (minimal closure fields).
 pub fn parse_static_delivery_manifest(text: &str) -> Result<StaticDeliveryManifest, ArtifactError> {
-    let doc: StaticDeliveryManifest = serde_json::from_str(text)?;
+    let doc: StaticDeliveryManifest = parse_typed(text)?;
     validate_static_delivery_manifest(&doc)?;
     Ok(doc)
 }

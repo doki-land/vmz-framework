@@ -6,7 +6,7 @@
 //! RenameIntent plus Symbol/Reference-proven WorkspaceEdit describe apply plans;
 //! hosts execute edits outside this crate.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 use crate::reported_diagnostic::ReportedDiagnostic;
 
@@ -92,7 +92,7 @@ pub const CAUSAL_REPLAY_SCHEMA: &str = "vmz.dx.causal_replay.v0";
 pub const CAUSAL_REPLAY_CHECK_SCHEMA: &str = "vmz.dx.causal_replay_check.v0";
 
 /// Catalog of frozen schema ids for host handshake.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct DxCatalog {
     /// Always [`DX_PROTOCOL`].
     pub schema: String,
@@ -103,7 +103,7 @@ pub struct DxCatalog {
 }
 
 /// Closed DX catalog document kind ids (snake_case on the wire).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "snake_case")]
 pub enum DxCatalogKind {
     /// Symbol document.
@@ -192,7 +192,7 @@ impl DxCatalogKind {
 }
 
 /// One document kind entry inside [`DxCatalog`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct DxDocumentKind {
     /// Closed kind id.
     pub kind: DxCatalogKind,
@@ -277,12 +277,12 @@ impl DxCatalog {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Workspace edit plan lifecycle status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum WorkspaceEditStatus {
     /// Dry-run / not yet proven ready to apply.
@@ -308,7 +308,7 @@ impl WorkspaceEditStatus {
 }
 
 /// Shared preview / ready / empty status for budget and test-selection docs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum DxPreviewStatus {
     /// Partial / advisory result.
@@ -331,7 +331,7 @@ impl DxPreviewStatus {
 }
 
 /// Trace document status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum TraceStatus {
     /// Trace ingested successfully.
@@ -354,7 +354,7 @@ impl TraceStatus {
 }
 
 /// Causal replay document status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum CausalReplayStatus {
     /// Join completed with matches.
@@ -377,7 +377,7 @@ impl CausalReplayStatus {
 }
 
 /// Transaction / HMR / budget umbrella check status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum TransactionCheckStatus {
     /// All samples ready.
@@ -400,7 +400,7 @@ impl TransactionCheckStatus {
 }
 
 /// Causal-replay umbrella check status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum CausalReplayCheckStatus {
     /// Samples ready.
@@ -424,7 +424,7 @@ impl CausalReplayCheckStatus {
 
 /// Source location shared across DX documents as byte offsets with a
 /// workspace-relative path.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct SourceSpan {
     /// Workspace-relative file path.
     pub path: String,
@@ -441,7 +441,7 @@ pub struct SourceSpan {
 ///
 /// Serialize / deserialize as **kebab-case** only (`route-id`, `text-edit`, …).
 /// No snake_case aliases — wire follows Rust; fixtures and hosts must match.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum StableIdKind {
     /// Reactive binding id.
@@ -538,7 +538,7 @@ impl StableIdKind {
             "class" => "component",
             other => other,
         };
-        serde_json::from_str(&format!("\"{wire}\"")).ok()
+        StableIdKind::from_data(&data_model::DataValue::String(wire.to_owned())).ok()
     }
 }
 
@@ -553,7 +553,7 @@ impl std::fmt::Display for StableIdKind {
 ///
 /// Wire shape stays `{ "kind": "field", "id": "user.name" }` via serde
 /// `tag = "kind", content = "id"`.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(tag = "kind", content = "id", rename_all = "kebab-case")]
 pub enum StableId {
     /// Reactive binding id.
@@ -695,7 +695,7 @@ impl StableId {
 }
 
 /// Closed explain document flavor.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ExplainKind {
     /// Chunk / deployment unit explain.
@@ -768,7 +768,7 @@ impl ExplainKind {
 }
 
 /// Closed code-action kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum CodeActionKind {
     /// Compiler-proven safe fix.
@@ -791,7 +791,7 @@ impl CodeActionKind {
 }
 
 /// Closed runtime trace event kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum TraceEventKind {
     /// Field / path write.
@@ -848,7 +848,7 @@ impl TraceEventKind {
 ///
 /// Surface kind is **not** duplicated: use [`Self::kind`] / [`StableId::kind`]
 /// on [`Self::stable_id`] (tagged union), never a parallel `kind` field.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct Symbol {
     /// Always [`SYMBOL_SCHEMA`].
     pub schema: String,
@@ -875,7 +875,7 @@ impl Symbol {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
@@ -883,7 +883,7 @@ impl Symbol {
 ///
 /// Edge surface kind is derived from [`Self::to`] (prefer matching the target
 /// StableId). No parallel `kind` string / enum field on the wire.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct Reference {
     /// Always [`REFERENCE_SCHEMA`].
     pub schema: String,
@@ -904,12 +904,12 @@ impl Reference {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Causal explain document under the DX schema family.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainDocument {
     /// [`EXPLAIN_SCHEMA`] (or [`EXPLAIN_SCHEMA_LEGACY`] when reading old emits).
@@ -944,7 +944,7 @@ pub struct ExplainDocument {
 }
 
 /// Deployment unit slice attached to an [`ExplainDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainDeploymentUnit {
     /// Chunk id when known.
@@ -959,7 +959,7 @@ pub struct ExplainDeploymentUnit {
 }
 
 /// Program-graph summary attached to an [`ExplainDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainProgramRef {
     /// Program path or unit name (workspace-relative `/` separators when a path).
@@ -973,7 +973,7 @@ pub struct ExplainProgramRef {
 }
 
 /// Primary edge / selector attached to an [`ExplainDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainEdgeRef {
     /// Selector string (e.g. `binding:3`).
@@ -983,7 +983,7 @@ pub struct ExplainEdgeRef {
 /// One contribution row listed on an [`ExplainDocument`].
 ///
 /// `stage` / `kind` are **closed** wire enums (not free-form strings).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainContribution {
     /// Contribution store key (`plugin@version::item_id`) or host id.
@@ -1006,7 +1006,7 @@ pub struct ExplainContribution {
 }
 
 /// One typed edge in an [`ExplainDocument`] causal chain.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq)]
 pub struct ExplainEdge {
     /// Upstream StableId.
     pub from: StableId,
@@ -1025,12 +1025,12 @@ pub struct ExplainEdge {
 impl ExplainDocument {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Workspace edit plan; hosts apply edits only when status is `ready`.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceEditPlan {
     /// Always [`WORKSPACE_EDIT_SCHEMA`].
@@ -1052,7 +1052,7 @@ pub struct WorkspaceEditPlan {
 }
 
 /// One UTF-8 byte-range replacement inside a workspace file.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TextEdit {
     /// Workspace-relative path to edit.
@@ -1094,12 +1094,12 @@ impl WorkspaceEditPlan {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Code action proposal; execution stays host-side after safe-fix.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct CodeAction {
     /// Always [`CODE_ACTION_SCHEMA`].
     pub schema: String,
@@ -1118,12 +1118,12 @@ pub struct CodeAction {
 impl CodeAction {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Affected rebuild plan under the DX schema family.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AffectedDocument {
     /// Always [`AFFECTED_SCHEMA`].
@@ -1145,7 +1145,7 @@ pub struct AffectedDocument {
 }
 
 /// One rebuild unit inside an [`AffectedDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AffectedUnitDoc {
     /// Source path or module key that changed.
@@ -1159,12 +1159,12 @@ pub struct AffectedUnitDoc {
 impl AffectedDocument {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Rename intent input to `plan_rename` (edit apply is a separate step).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct RenameIntent {
     /// Always [`RENAME_SCHEMA`].
     pub schema: String,
@@ -1187,12 +1187,12 @@ impl RenameIntent {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Graph-selected tests for an affected rebuild (`vmz test --affected`).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TestSelectionDocument {
     /// Always [`TEST_SELECTION_SCHEMA`].
@@ -1243,7 +1243,7 @@ impl TestSelectionDocument {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
@@ -1268,7 +1268,7 @@ pub fn is_rename_kind(kind: StableIdKind) -> Option<StableIdKind> {
 }
 
 /// Semantic transaction lifecycle status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum SemanticTransactionStatus {
     /// Transaction opened, edits not committed.
@@ -1294,7 +1294,7 @@ impl SemanticTransactionStatus {
 }
 
 /// Cancel ticket status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum CancelStatus {
     /// Work still running.
@@ -1331,7 +1331,7 @@ impl CancelStatus {
 }
 
 /// Semantic transaction document (atomic TextEdit batch lifecycle).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SemanticTransactionDocument {
     /// Always [`SEMANTIC_TRANSACTION_SCHEMA`].
@@ -1380,12 +1380,12 @@ impl SemanticTransactionDocument {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Analysis/build cancel ticket shared by CLI and long-running hosts.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CancelDocument {
     /// Always [`CANCEL_SCHEMA`].
@@ -1405,12 +1405,12 @@ pub struct CancelDocument {
 impl CancelDocument {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Affected preview document status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum AffectedPreviewStatus {
     /// Fresh preview for the current dirty set.
@@ -1433,7 +1433,7 @@ impl AffectedPreviewStatus {
 }
 
 /// HMR replace mode (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum HmrMode {
     /// Island-only hot replace.
@@ -1456,7 +1456,7 @@ impl HmrMode {
 }
 
 /// HMR plan status (closed).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum HmrPlanStatus {
     /// Advisory plan.
@@ -1476,7 +1476,7 @@ impl HmrPlanStatus {
 }
 
 /// Affected preview composing chunk plan + tests + routes + regions.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AffectedPreviewDocument {
     /// Always [`AFFECTED_PREVIEW_SCHEMA`].
@@ -1498,12 +1498,12 @@ pub struct AffectedPreviewDocument {
 impl AffectedPreviewDocument {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// HMR plan queried before soft-reload.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HmrPlanDocument {
     /// Always [`HMR_PLAN_SCHEMA`].
@@ -1534,12 +1534,12 @@ pub struct HmrPlanDocument {
 impl HmrPlanDocument {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Route/chunk budget (v0: algebraic unitCost, not byte enforcement).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct BudgetDocument {
     /// Always [`BUDGET_SCHEMA`].
     pub schema: String,
@@ -1552,7 +1552,7 @@ pub struct BudgetDocument {
 }
 
 /// One route row in a [`BudgetDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BudgetRouteEntry {
     /// Route id being costed.
@@ -1566,7 +1566,7 @@ pub struct BudgetRouteEntry {
 }
 
 /// One chunk row in a [`BudgetDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BudgetChunkEntry {
     /// Chunk id being costed.
@@ -1594,12 +1594,12 @@ impl BudgetDocument {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Umbrella check report for affected preview + HMR + budget.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TransactionCheckReport {
     /// Always [`TRANSACTION_CHECK_SCHEMA`].
@@ -1623,12 +1623,12 @@ pub struct TransactionCheckReport {
 impl TransactionCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Runtime trace event tagged with a StableId.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TraceEvent {
     /// Event kind (closed unit enum; missing/empty wire → [`TraceEventKind::Event`]).
@@ -1648,7 +1648,7 @@ pub struct TraceEvent {
 }
 
 /// Ordered runtime / synthetic trace document.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct TraceDocument {
     /// Always [`TRACE_SCHEMA`].
     pub schema: String,
@@ -1675,12 +1675,12 @@ impl TraceDocument {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// One joined event / explain result.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CausalReplayMatch {
     /// Index into the source [`TraceDocument::events`].
@@ -1695,7 +1695,7 @@ pub struct CausalReplayMatch {
 }
 
 /// Causal replay joining trace events to `vmz.dx.explain.v0` chains.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq)]
 pub struct CausalReplayDocument {
     /// Always [`CAUSAL_REPLAY_SCHEMA`].
     pub schema: String,
@@ -1714,12 +1714,12 @@ pub struct CausalReplayDocument {
 impl CausalReplayDocument {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Umbrella check for explain + causal replay samples.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq)]
 pub struct CausalReplayCheckReport {
     /// Always [`CAUSAL_REPLAY_CHECK_SCHEMA`].
     pub schema: String,
@@ -1739,6 +1739,6 @@ pub struct CausalReplayCheckReport {
 impl CausalReplayCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }

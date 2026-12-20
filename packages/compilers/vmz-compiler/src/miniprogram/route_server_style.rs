@@ -9,8 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use boost_fs::walk::Walker;
-use serde::Serialize;
-use serde_json::{Value, json};
+use data_model::{DataValue as Value, ToData, data_json};
 
 use vmz_protocol::{
     CheckReportStatus, DIAG_ARTIFACT_INVALID, MiniProgramArtifact, Severity, TargetDiagnostic,
@@ -37,7 +36,7 @@ pub const MINI_SERVER_TRANSPORT_SCHEMA: &str = "vmz.mini.server_transport.v0";
 pub const MINI_CANONICAL_STYLE_SCHEMA: &str = "vmz.mini.canonical_style.v0";
 
 /// One lowered unit result.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniRouteServerStyleUnitResult {
     /// Deployment chunk id.
@@ -51,7 +50,7 @@ pub struct MiniRouteServerStyleUnitResult {
 }
 
 /// Aggregated route/server/style report.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniRouteServerStyleReport {
     /// Always [`MINI_ROUTE_SERVER_STYLE_REPORT_SCHEMA`].
@@ -97,9 +96,9 @@ pub fn lower_unit_route_server_style(
     let lifecycle = artifact
         .manifest
         .as_ref()
-        .and_then(|s| serde_json::from_str::<Value>(s).ok())
+        .and_then(|s| data_text_json::data::parse_data(s).ok())
         .unwrap_or_else(|| {
-            json!({
+            data_json!({
                 "schema": MINI_LIFECYCLE_TABLE_SCHEMA,
                 "regions": [],
                 "dispose": [],
@@ -110,7 +109,7 @@ pub fn lower_unit_route_server_style(
     let unit_links = collect_route_links(&unit.view.roots);
     let style = build_canonical_style(unit, css_bundle);
 
-    let manifest = json!({
+    let manifest = data_json!({
         "schema": MINI_MP4_MANIFEST_SCHEMA,
         "lifecycle": lifecycle,
         "routes": {
@@ -148,7 +147,7 @@ fn build_server_transport(unit: &ProgramUnit) -> Value {
         .capabilities
         .iter()
         .map(|c| {
-            json!({
+            data_json!({
                 "capabilityId": c.id.0,
                 "method": c.method,
                 "moduleId": unit.server.module_id,
@@ -166,7 +165,7 @@ fn build_server_transport(unit: &ProgramUnit) -> Value {
             .calls
             .iter()
             .map(|c| {
-                json!({
+                data_json!({
                     "fromClientMethod": c.from_client_method,
                     "serverMethod": c.method,
                     "capabilityId": c.capability.0,
@@ -180,7 +179,7 @@ fn build_server_transport(unit: &ProgramUnit) -> Value {
                 .client_calls
                 .iter()
                 .map(|c| {
-                    json!({
+                    data_json!({
                         "fromClientMethod": c.from_client_method,
                         "serverMethod": c.method,
                     })
@@ -189,7 +188,7 @@ fn build_server_transport(unit: &ProgramUnit) -> Value {
         }
     };
 
-    json!({
+    data_json!({
         "schema": MINI_SERVER_TRANSPORT_SCHEMA,
         "scheme": "#server",
         "transport": "mini-request",
@@ -221,7 +220,7 @@ fn collect_route_links(roots: &[ViewNode]) -> Vec<Value> {
                     }
                 }
                 if let Some(route_id) = route_id {
-                    out.push(json!({
+                    out.push(data_json!({
                         "routeId": route_id,
                         "href": href,
                     }));
@@ -307,7 +306,7 @@ fn collect_class_tokens(roots: &[ViewNode]) -> BTreeSet<String> {
 fn build_canonical_style(unit: &ProgramUnit, css_bundle: Option<&str>) -> Value {
     let class_tokens: Vec<String> = collect_class_tokens(&unit.view.roots).into_iter().collect();
     let css = css_bundle.unwrap_or("").to_string();
-    json!({
+    data_json!({
         "schema": MINI_CANONICAL_STYLE_SCHEMA,
         "classTokens": class_tokens,
         "css": css,
@@ -325,7 +324,7 @@ fn build_workspace_route_table(modules: &[ProgramModule]) -> Value {
             if !is_page {
                 continue;
             }
-            pages.push(json!({
+            pages.push(data_json!({
                 "routeId": unit.name,
                 "chunkId": unit.deployment.chunk_id,
                 "pathHint": unit.deployment.chunk_id.as_ref().map(|c| {
@@ -334,7 +333,7 @@ fn build_workspace_route_table(modules: &[ProgramModule]) -> Value {
             }));
         }
     }
-    json!({
+    data_json!({
         "schema": MINI_ROUTE_TABLE_SCHEMA,
         "pages": pages,
     })
@@ -402,7 +401,7 @@ pub fn lower_miniprogram_route_server_style_slices(root: &Path) -> MiniRouteServ
             status: CheckReportStatus::Incomplete,
             dialect: MINI_TEMPLATE_DIALECT.into(),
             artifacts,
-            route_table: json!({ "schema": MINI_ROUTE_TABLE_SCHEMA, "pages": [] }),
+            route_table: data_json!({ "schema": MINI_ROUTE_TABLE_SCHEMA, "pages": [] }),
             diagnostics,
         };
     }
@@ -412,7 +411,8 @@ pub fn lower_miniprogram_route_server_style_slices(root: &Path) -> MiniRouteServ
         let rel =
             prog_path.strip_prefix(root).unwrap_or(prog_path).to_string_lossy().replace('\\', "/");
         match fs::read_to_string(prog_path).and_then(|t| {
-            serde_json::from_str::<ProgramModule>(&t)
+            data_text_json::data::parse_data(&t)
+                .and_then(|value| <ProgramModule as data_model::FromData>::from_data(&value))
                 .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
         }) {
             Ok(m) => modules.push(m),

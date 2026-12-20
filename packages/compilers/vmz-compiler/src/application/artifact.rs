@@ -292,7 +292,8 @@ fn validate_mount_table_is_refs_only(
     table: &ApplicationMountTable,
     diagnostics: &mut Vec<ApplicationDiagnostic>,
 ) {
-    let json = serde_json::to_string(table).unwrap_or_default();
+    let json = data_text_json::data::to_json_string(&data_model::ToData::to_data(table))
+        .unwrap_or_default();
     for forbidden in
         ["\"programGraph\"", "\"executionPlan\"", "\"executableModule\"", "\"modules\""]
     {
@@ -315,7 +316,8 @@ fn validate_catalog_has_no_executables(
     catalog: &ApplicationCatalog,
     diagnostics: &mut Vec<ApplicationDiagnostic>,
 ) {
-    let json = serde_json::to_string(catalog).unwrap_or_default();
+    let json = data_text_json::data::to_json_string(&data_model::ToData::to_data(catalog))
+        .unwrap_or_default();
     for forbidden in ["\"programGraph\"", "\"executionPlan\"", "\"executableModuleId\""] {
         if json.contains(forbidden) {
             diagnostics.push(

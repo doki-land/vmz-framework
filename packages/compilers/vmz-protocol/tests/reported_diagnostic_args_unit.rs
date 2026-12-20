@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::json;
+use data_model::{DataValue, FromData, ToData, from_data, to_data};
+use data_text_json::data::parse_data;
 use vmz_protocol::{ReportedDiagnostic, SourceSpan};
 
 #[test]
@@ -16,28 +17,21 @@ fn reported_diagnostic_wire_round_trips_code_args_span() {
         .with_args(args.clone())
         .with_source_span(SourceSpan { path: "src/App.vmz".into(), start: 10, end: 15 });
 
-    let value = serde_json::to_value(&diag).expect("serialize");
-    assert_eq!(value["path"], "src/App.vmz");
-    assert_eq!(value["severity"], "error");
+    let value = to_data(&diag);
+    assert_eq!(value.get("path").and_then(DataValue::as_str), Some("src/App.vmz"));
+    assert_eq!(value.get("severity").and_then(DataValue::as_str), Some("error"));
     assert!(value.get("message").is_none());
-    assert_eq!(value["code"], "vmz::type::mismatch");
+    assert_eq!(value.get("code").and_then(DataValue::as_str), Some("vmz::type::mismatch"));
     assert_eq!(
-        value["args"],
-        json!({
-            "expected": "number",
-            "name": "count",
-        })
+        value.get("args"),
+        Some(&parse_data(r#"{"expected":"number","name":"count"}"#).unwrap())
     );
     assert_eq!(
-        value["span"],
-        json!({
-            "path": "src/App.vmz",
-            "start": 10,
-            "end": 15,
-        })
+        value.get("span"),
+        Some(&parse_data(r#"{"path":"src/App.vmz","start":10,"end":15}"#).unwrap())
     );
 
-    let back: ReportedDiagnostic = serde_json::from_value(value).expect("deserialize");
+    let back: ReportedDiagnostic = from_data(&value).expect("deserialize");
     assert_eq!(back.path().to_string_lossy(), "src/App.vmz");
     assert_eq!(back.message(), "");
     assert_eq!(back.code_string().as_deref(), Some("vmz::type::mismatch"));
@@ -50,10 +44,10 @@ fn reported_diagnostic_wire_round_trips_code_args_span() {
 #[test]
 fn reported_diagnostic_omits_empty_args_on_wire() {
     let diag = ReportedDiagnostic::coded_error("a.vmz", "vmz::parse::error");
-    let value = serde_json::to_value(&diag).expect("serialize");
+    let value = to_data(&diag);
     assert!(value.get("args").is_none());
     assert!(value.get("message").is_none());
-    assert_eq!(value["code"], "vmz::parse::error");
+    assert_eq!(value.get("code").and_then(DataValue::as_str), Some("vmz::parse::error"));
 }
 
 #[test]
@@ -65,10 +59,10 @@ fn reported_diagnostic_code_args_span_locale_invariant() {
     let b = ReportedDiagnostic::error("x.vmz", "vmz::template::parse_failed")
         .with_arg("detail", "attr={expr}")
         .with_source_span(SourceSpan { path: "x.vmz".into(), start: 4, end: 12 });
-    let va = serde_json::to_value(&a).unwrap();
-    let vb = serde_json::to_value(&b).unwrap();
-    assert_eq!(va["code"], vb["code"]);
-    assert_eq!(va["args"], vb["args"]);
-    assert_eq!(va["span"], vb["span"]);
+    let va = to_data(&a);
+    let vb = to_data(&b);
+    assert_eq!(va.get("code"), vb.get("code"));
+    assert_eq!(va.get("args"), vb.get("args"));
+    assert_eq!(va.get("span"), vb.get("span"));
     assert!(va.get("message").is_none());
 }

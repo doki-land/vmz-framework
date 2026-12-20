@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use super::print::EmittedJs;
 
 fn js_string_literal(value: &str) -> String {
-    serde_json::to_string(value).unwrap_or_else(|_| "\"\"".into())
+    super::print::js_string_literal(value)
 }
 
 /// Component entry descriptor for [`emit_serve_entry_client`] / [`emit_serve_entry_event`].

@@ -278,7 +278,9 @@ fn graph_change_invalidates_every_cached_chunk() {
         }
         let text = fs::read_to_string(&path).unwrap();
         let mut value = vmz_generator::json5::parse(&text).unwrap();
-        value["code"] = vmz_generator::json5::parse("\"__CACHE_LEAK__\\n\"").unwrap();
+        if let data_model::DataValue::Object(object) = &mut value {
+            object.insert("code", vmz_generator::json5::parse("\"__CACHE_LEAK__\\n\"").unwrap());
+        }
         fs::write(&path, vmz_generator::json::to_json(&value).unwrap()).unwrap();
         poisoned += 1;
     }

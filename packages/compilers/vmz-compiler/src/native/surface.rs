@@ -131,7 +131,7 @@ fn load_or_example(root: &Path, diags: &mut Vec<NativeHostDiagnostic>) -> Native
     let path = root.join("native-surface.json");
     if path.is_file() {
         match fs::read_to_string(&path) {
-            Ok(text) => match serde_json::from_str::<NativeSurfaceManifest>(&text) {
+            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| <NativeSurfaceManifest as data_model::FromData>::from_data(&value)) {
                 Ok(s) => return s,
                 Err(e) => diags.push(diag(
                     "native-surface.json",
@@ -161,7 +161,7 @@ pub fn check_native_surface_contract(root: &Path) -> NativeSurfaceCheckReport {
     let foul = root.join("native-surface.foul.json");
     if foul.is_file() {
         if let Ok(text) = fs::read_to_string(&foul) {
-            if let Ok(bad) = serde_json::from_str::<NativeSurfaceManifest>(&text) {
+            if let Ok(bad) = data_text_json::data::parse_data(&text).and_then(|value| <NativeSurfaceManifest as data_model::FromData>::from_data(&value)) {
                 validate_surface(&bad, &mut diagnostics);
             } else if text.contains("sharesImplicitWebViewState")
                 || text.contains("isSemanticTruthSource")

@@ -1,10 +1,12 @@
 use std::fmt;
 
+use data_model::DataError;
+
 /// Artifact parse / validate failures (stable for N-API → JS mapping).
 #[derive(Debug)]
 pub enum ArtifactError {
-    /// JSON could not be deserialized.
-    Json(serde_json::Error),
+    /// JSON could not be parsed or mapped to the expected shape.
+    Json(DataError),
     /// `schema` field is not the expected wire id.
     Schema(String),
     /// Semantic / normalize failure with a stable message.
@@ -30,8 +32,8 @@ impl std::error::Error for ArtifactError {
     }
 }
 
-impl From<serde_json::Error> for ArtifactError {
-    fn from(error: serde_json::Error) -> Self {
+impl From<DataError> for ArtifactError {
+    fn from(error: DataError) -> Self {
         Self::Json(error)
     }
 }

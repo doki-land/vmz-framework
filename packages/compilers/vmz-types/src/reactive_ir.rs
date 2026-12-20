@@ -7,42 +7,42 @@
 
 use crate::FieldKind;
 use crate::dep_key::{DepKey, PathSegment};
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 use std::collections::HashMap;
 use std::fmt;
 
 /// Stable numeric ids within one [`ReactiveComponent`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(transparent)]
 pub struct FieldId(pub u32);
 
 /// Stable id of a property segment used in structured [`IrDepPath`]s.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(transparent)]
 pub struct PropertyId(pub u32);
 
 /// Stable id of a template / script binding within one component.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(transparent)]
 pub struct BindingId(pub u32);
 
 /// Stable id of an effect (method summary) within one component.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(transparent)]
 pub struct EffectId(pub u32);
 
 /// Stable id of a control / lifetime region (`if` / `each` / ternary).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(transparent)]
 pub struct RegionId(pub u32);
 
 /// Stable id of an interned expression fragment (source text table).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(transparent)]
 pub struct ExprId(pub u32);
 
 /// One `.vmz` file's reactive analysis snapshot.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct ReactiveModule {
     /// Wire schema id ([`vmz_protocol::REACTIVE_SCHEMA`]).
     pub schema: String,
@@ -53,7 +53,7 @@ pub struct ReactiveModule {
 }
 
 /// Component-level reactive graph.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct ReactiveComponent {
     /// Component class name (default export).
     pub name: String,
@@ -179,7 +179,7 @@ impl ReactiveComponent {
 }
 
 /// One prop or state field as a reactive slot.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct StateSlot {
     /// Stable field id shared with Program IR semantic view.
     pub id: FieldId,
@@ -190,7 +190,7 @@ pub struct StateSlot {
 }
 
 /// Interned property name used in structured dependency paths.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct PropertySlot {
     /// Stable property id within this component.
     pub id: PropertyId,
@@ -199,7 +199,7 @@ pub struct PropertySlot {
 }
 
 /// Interned expression fragment referenced by [`ExprId`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct ExprSlot {
     /// Stable expression id within this component.
     pub id: ExprId,
@@ -211,7 +211,7 @@ pub struct ExprSlot {
 ///
 /// Root `each={tags}` → `{ via: [], key }`.
 /// Nested `each={g.items}` → `{ via: [items], key }` after the outer frame.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, ToData, FromData)]
 pub struct ListItemFrame {
     /// Props from the parent item to this nested list (empty for the root list).
     pub via: Vec<PropertyId>,
@@ -223,7 +223,7 @@ pub struct ListItemFrame {
 ///
 /// `items[i].label` → one step `{ via: [], key: i }` then path `[label]`.
 /// `rows[r].cells[c].v` → steps `[{via:[]},{via:[cells]}]` then path `[v]`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, ToData, FromData)]
 pub struct DynamicStep {
     /// Static props after the previous index (or after root) before this index.
     pub via: Vec<PropertyId>,
@@ -234,7 +234,7 @@ pub struct DynamicStep {
 }
 
 /// Structured dependency path (IR form; string roots via FieldId table).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(tag = "kind", content = "value", rename_all = "kebab-case")]
 pub enum IrDepPath {
     /// Whole field root (`count`, `user`).
@@ -340,7 +340,7 @@ impl IrDepPath {
 ///
 /// **Closed** unit enum — Copy filter helper for `take_binding(&[…])` etc.
 /// The wire payload is [`Binding`] (tagged union), not `struct { kind, … }`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum BindingKind {
     /// Text interpolation binding.
@@ -379,7 +379,7 @@ impl BindingKind {
 /// **Tagged union** (`tag = "kind"`). Prefer matching variants over
 /// `b.kind() == BindingKind::Attr` then reading optional `attr`.
 /// Attribute / event / component-prop names live only on those variants.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Binding {
     /// Text interpolation binding.
@@ -598,7 +598,7 @@ impl Binding {
 }
 
 /// Write target path (transparent on the wire: just the path object).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 #[serde(transparent)]
 pub struct WritePath {
     /// Structured path written by an effect.
@@ -606,7 +606,7 @@ pub struct WritePath {
 }
 
 /// Method-level effect summary (reads, writes, calls, opacity).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct Effect {
     /// Stable effect id (aligned with semantic method id in Program IR).
     pub id: EffectId,
@@ -627,7 +627,7 @@ pub struct Effect {
 }
 
 /// One arm of a control region (`if` / `else-if` / `else` / ternary).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct ControlBranch {
     /// Condition expression when present (`if` / `else-if` / ternary test); `None` = else / alt.
     pub cond: Option<ExprId>,
@@ -640,7 +640,7 @@ pub struct ControlBranch {
 }
 
 /// Control / branching region sharing [`RegionId`] with lifetime / view projections.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct ControlRegion {
     /// Stable region id within this component.
     pub id: RegionId,
@@ -935,7 +935,7 @@ impl ReactiveModule {
     /// Pretty-printed dump for tooling. **Not** a production artifact printer —
     /// write `*.reactive.json` via `vmz_generator::to_pretty_json` from the compiler.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 

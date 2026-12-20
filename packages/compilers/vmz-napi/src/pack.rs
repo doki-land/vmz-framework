@@ -28,7 +28,7 @@
 use std::path::{Path, PathBuf};
 
 use binding_node::napi;
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 use vmz_pack::diag::PackDiagnostic;
 use vmz_pack::emit::{EmitCache, EmitOptions, EmitPlan};
 use vmz_pack::link::{EntryExecution, EntryExports, EntryUse};
@@ -47,7 +47,7 @@ const INVALID_REQUEST: &str = "vmz::napi::pack::invalid_request";
 /// 包发现以源位置上溯，语义等同 Node 对符号链接包取 realpath。
 /// `outRoot`（可缺省）是本轮产物输出目录：落在其下的模块按输出根相对
 /// 路径命名 chunk id，使 id 不随 `--out-dir` 位置或机器变化。
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RequestWire {
     entries: Vec<EntryWire>,
@@ -62,7 +62,7 @@ struct RequestWire {
 }
 
 /// One logical entry with its absolute file path.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct EntryWire {
     logical: String,
@@ -70,7 +70,7 @@ struct EntryWire {
 }
 
 /// Execution dimension, mirroring `vmz_pack::link::EntryExecution`.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "kebab-case")]
 enum ExecutionWire {
     Full,
@@ -78,7 +78,7 @@ enum ExecutionWire {
 }
 
 /// Export demand dimension, mirroring `vmz_pack::link::EntryExports`.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 enum ExportsWire {
     All,
@@ -89,7 +89,7 @@ enum ExportsWire {
 /// Link demand for one logical entry: two composable dimensions mirroring
 /// [`EntryUse`]. Unknown spellings collapse into `invalid_request` through
 /// serde rejection — no defaults, no guessing.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct UseWire {
     logical: String,
@@ -102,7 +102,7 @@ struct UseWire {
 // ---------------------------------------------------------------------------
 
 /// Unified response for `packPlan` / `packWrite`.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct ResponseWire {
     ok: bool,
@@ -113,7 +113,7 @@ struct ResponseWire {
 
 /// Serialized `vmz_pack::emit::EmitPlan` minus its diagnostics field
 /// (those go to the top-level `diagnostics` array).
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct PlanWire {
     artifacts: Vec<ArtifactWire>,
@@ -131,7 +131,7 @@ struct PlanWire {
 /// One chunk artifact (`ChunkArtifact`). The source map JSON itself stays
 /// Rust-side (like `StyleWire::content`); the wire only carries the map
 /// file name `<fileName>.map`, which `packWrite` materializes on disk.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct ArtifactWire {
     chunk_id: String,
@@ -145,7 +145,7 @@ struct ArtifactWire {
 
 /// One aggregated CSS artifact (`StyleArtifact`). `content` stays Rust-side:
 /// the wire carries identity and provenance, `packWrite` writes the file.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct StyleWire {
     file_name: String,
@@ -155,7 +155,7 @@ struct StyleWire {
 }
 
 /// One asset artifact (`AssetArtifact`).
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct AssetWire {
     module_path: String,
@@ -166,7 +166,7 @@ struct AssetWire {
 }
 
 /// Logical entry → emitted file (`EmitPlan::entry_files` tuple pair).
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct EntryFileWire {
     logical: String,
@@ -174,7 +174,7 @@ struct EntryFileWire {
 }
 
 /// Dynamic import edge file mapping (`EmitPlan::dynamic_files` tuple pair).
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct DynamicFileWire {
     from: String,
@@ -182,7 +182,7 @@ struct DynamicFileWire {
 }
 
 /// `PackDiagnostic` with `path` / `span` omitted when absent.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct DiagnosticWire {
     code: String,
@@ -301,12 +301,12 @@ fn succeeded(plan: &EmitPlan) -> ResponseWire {
 /// structurally impossible — degrade to an explicit `invalid_request`
 /// rather than panicking across the N-API boundary.
 fn serialize(response: &ResponseWire) -> String {
-    match serde_json::to_string(response) {
+    match data_text_json::data::to_json_string(&response.to_data()) {
         Ok(json) => json,
-        Err(err) => {
-            serde_json::to_string(&invalid_request(format!("response serialization failed: {err}")))
-                .expect("static string-only response shape cannot fail serialization")
-        }
+        Err(err) => data_text_json::data::to_json_string(
+            &invalid_request(format!("response serialization failed: {err}")).to_data(),
+        )
+        .expect("static string-only response shape cannot fail serialization"),
     }
 }
 
@@ -341,7 +341,8 @@ fn canonicalize_origins(
 /// Parse + validate the request, then run graph → link → chunks → plan_emit.
 /// Never panics; every failure is a diagnostic vector for the response.
 fn run_chain(request_json: &str, cache: &mut EmitCache) -> Result<Chain, ResponseWire> {
-    let request: RequestWire = match serde_json::from_str(request_json) {
+    let request: RequestWire =
+        match data_text_json::data::parse_data(request_json).and_then(|value| RequestWire::from_data(&value)) {
         Ok(request) => request,
         Err(err) => return Err(invalid_request(err.to_string())),
     };
@@ -501,8 +502,12 @@ pub fn pack_write(request_json: String, out_dir: String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::{Value, json};
+    use data_model::{DataValue as Value, data_json as json};
     use std::fs;
+
+    fn wire(value: Value) -> String {
+        data_text_json::data::to_json_string(&value).expect("test json must serialize")
+    }
 
     /// Minimal three-file project: entry.js → lib.js → util.js.
     fn temp_tree(name: &str) -> PathBuf {
@@ -525,14 +530,13 @@ mod tests {
     }
 
     fn request(root: &Path, target: &str, uses: Value) -> String {
-        json!({
+        wire(json!({
             "entries": [{ "logical": "main", "path": root.join("src").join("entry.js").display().to_string() }],
             "target": target,
             "root": root.display().to_string(),
             "uses": uses,
             "publicBase": "/_vmz/"
-        })
-        .to_string()
+        }))
     }
 
     fn full_uses() -> Value {
@@ -540,7 +544,7 @@ mod tests {
     }
 
     fn parse(json: &str) -> Value {
-        serde_json::from_str(json).expect("response must always be valid JSON")
+        data_text_json::data::parse_data(json).expect("response must always be valid JSON")
     }
 
     #[test]
@@ -581,7 +585,7 @@ mod tests {
         assert_eq!(entry["sourceMapFileName"].as_str(), Some(&format!("{file_name}.map")[..]));
         // manifestJson is a JSON string under the frozen `v0` namespace.
         let manifest: Value =
-            serde_json::from_str(response["plan"]["manifestJson"].as_str().unwrap()).unwrap();
+            data_text_json::data::parse_data(response["plan"]["manifestJson"].as_str().unwrap()).unwrap();
         assert_eq!(manifest["version"], "v0");
     }
 
@@ -721,8 +725,8 @@ mod tests {
         .unwrap();
         let uses = json!([{ "logical": "main", "execution": "side-effects", "exports": { "kind": "named", "names": ["main"] } }]);
         let response = parse(&pack_plan_core(&request(&root, "browser", uses)));
-        assert_eq!(response["ok"], Value::Bool(false), "{response}");
-        assert!(response.get("plan").is_none(), "{response}");
+        assert_eq!(response["ok"], Value::Bool(false), "{response:?}");
+        assert!(response.get("plan").is_none(), "{response:?}");
         let codes: Vec<&str> = response["diagnostics"]
             .as_array()
             .unwrap()
@@ -750,8 +754,8 @@ mod tests {
         .unwrap();
         let uses = json!([{ "logical": "main", "execution": "side-effects", "exports": { "kind": "named", "names": ["main"] } }]);
         let response = parse(&pack_plan_core(&request(&root, "browser", uses)));
-        assert_eq!(response["ok"], Value::Bool(false), "{response}");
-        assert!(response.get("plan").is_none(), "{response}");
+        assert_eq!(response["ok"], Value::Bool(false), "{response:?}");
+        assert!(response.get("plan").is_none(), "{response:?}");
         let codes: Vec<&str> = response["diagnostics"]
             .as_array()
             .unwrap()
@@ -772,13 +776,12 @@ mod tests {
         assert_eq!(response["ok"], Value::Bool(false));
         assert_eq!(response["diagnostics"][0]["code"], INVALID_REQUEST);
         // `uses` field absent entirely.
-        let json = json!({
+        let json = wire(json!({
             "entries": [{ "logical": "main", "path": root.join("src").join("entry.js").display().to_string() }],
             "target": "browser",
             "root": root.display().to_string(),
             "publicBase": "/_vmz/"
-        })
-        .to_string();
+        }));
         let response = parse(&pack_plan_core(&json));
         assert_eq!(response["ok"], Value::Bool(false));
         assert_eq!(response["diagnostics"][0]["code"], INVALID_REQUEST);
@@ -832,50 +835,52 @@ mod tests {
         let uses = json!([{ "logical": "main", "execution": "side-effects", "exports": { "kind": "named", "names": ["run"] } }]);
 
         // 无 origins：解析失败（包只在源树可见），响应为结构化拒绝。
-        let without = json!({
+        let without = wire(json!({
             "entries": [{ "logical": "main", "path": entry.display().to_string() }],
             "target": "browser",
             "root": root.join("app").display().to_string(),
             "uses": uses,
             "publicBase": "/_vmz/"
-        })
-        .to_string();
+        }));
         let response = parse(&pack_plan_core(&without));
         assert_eq!(response["ok"], Value::Bool(false));
         let message = response["diagnostics"][0]["message"].as_str().unwrap();
         assert!(message.contains("core-x"), "{message}");
 
         // 有 origins：裸导入从源树解析并 vendor 进 chunk。
-        let with = json!({
+        let mut origins = data_model::DataObject::new();
+        origins.insert(
+            emitted.display().to_string(),
+            Value::String(source.display().to_string()),
+        );
+        let with = wire(json!({
             "entries": [{ "logical": "main", "path": entry.display().to_string() }],
             "target": "browser",
             "root": root.join("app").display().to_string(),
             "uses": uses,
             "publicBase": "/_vmz/",
-            "origins": { emitted.display().to_string(): source.display().to_string() }
-        })
-        .to_string();
+            "origins": Value::Object(origins)
+        }));
         let response = parse(&pack_plan_core(&with));
-        assert_eq!(response["ok"], Value::Bool(true), "{response}");
+        assert_eq!(response["ok"], Value::Bool(true), "{response:?}");
         let artifacts = response["plan"]["artifacts"].as_array().unwrap();
         assert!(
             artifacts.iter().any(|a| a["code"].as_str().unwrap().contains("vendored")),
             "{artifacts:?}"
         );
         for artifact in artifacts {
-            assert!(!artifact["code"].as_str().unwrap().contains("core-x'"), "{artifact}");
+            assert!(!artifact["code"].as_str().unwrap().contains("core-x'"), "{artifact:?}");
         }
 
         // origins 键必须绝对路径。
-        let bad = json!({
+        let bad = wire(json!({
             "entries": [{ "logical": "main", "path": entry.display().to_string() }],
             "target": "browser",
             "root": root.join("app").display().to_string(),
             "uses": uses,
             "publicBase": "/_vmz/",
             "origins": { "dist/components/Widget.client.js": source.display().to_string() }
-        })
-        .to_string();
+        }));
         let response = parse(&pack_plan_core(&bad));
         assert_eq!(response["ok"], Value::Bool(false));
         assert_eq!(response["diagnostics"][0]["code"], INVALID_REQUEST);

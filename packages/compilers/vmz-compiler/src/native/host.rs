@@ -7,7 +7,6 @@
 use std::fs;
 use std::path::Path;
 
-use serde_json::Value;
 
 use vmz_protocol::{
     AssetMode, BridgeMode, CapabilityClass, DIAG_ARBITRARY_BRIDGE, DIAG_INVALID_PROFILE,
@@ -144,7 +143,7 @@ fn load_or_example_profile(
     let path = root.join("native-host.json");
     if path.is_file() {
         match fs::read_to_string(&path) {
-            Ok(text) => match serde_json::from_str::<WebViewDeploymentProfile>(&text) {
+            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| <WebViewDeploymentProfile as data_model::FromData>::from_data(&value)) {
                 Ok(p) => return p,
                 Err(e) => diags.push(diag(
                     "native-host.json",
@@ -170,7 +169,7 @@ fn load_or_example_profile(
 pub fn check_bridge_candidate_json(text: &str) -> Vec<NativeHostDiagnostic> {
     let mut out = Vec::new();
     scan_bridge_text_for_arbitrary("bridge_candidate", text, &mut out);
-    if let Ok(v) = serde_json::from_str::<Value>(text) {
+    if let Ok(v) = data_text_json::data::parse_data(text) {
         if v.get("window.native").is_some()
             || v.get("mode").and_then(|m| m.as_str()) == Some("arbitrary")
         {

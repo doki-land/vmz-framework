@@ -3,39 +3,39 @@
 //! Closed plan fixtures use [`PlanNode`] (tagged enum). Open unknown kinds stay
 //! as plain `kind: String` only for negative scanner tests.
 
-use serde::Serialize;
+use data_model::ToData;
 use vmz_compiler::miniprogram::target::*;
 use vmz_protocol::*;
 use vmz_types::{DisposeRegionSource, PlanNode, PlanNodeKind};
 
-#[derive(Serialize)]
+#[derive(ToData)]
 struct PlanFixture {
     plan: PlanNodes,
 }
 
-#[derive(Serialize)]
+#[derive(ToData)]
 struct PlanNodes {
     nodes: Vec<PlanNode>,
 }
 
 /// Negative-test node: **open** model (`kind` is a free-form string on purpose).
-#[derive(Serialize)]
+#[derive(ToData)]
 struct UnknownPlanNodeFixture {
     kind: &'static str,
 }
 
-#[derive(Serialize)]
+#[derive(ToData)]
 struct UnknownPlanNodes {
     nodes: Vec<UnknownPlanNodeFixture>,
 }
 
-#[derive(Serialize)]
+#[derive(ToData)]
 struct UnknownPlanFixture {
     plan: UnknownPlanNodes,
 }
 
-fn plan_value(nodes: Vec<PlanNode>) -> serde_json::Value {
-    serde_json::to_value(PlanFixture { plan: PlanNodes { nodes } }).expect("fixture serialize")
+fn plan_value(nodes: Vec<PlanNode>) -> data_model::DataValue {
+    data_model::ToData::to_data(&PlanFixture { plan: PlanNodes { nodes } })
 }
 
 #[test]
@@ -79,10 +79,9 @@ fn allows_neutral_plan_kinds() {
 fn rejects_unknown_plan_kind() {
     let mut diags = Vec::new();
     // Open fixture: scanner must reject kinds outside the closed PlanNode set.
-    let v = serde_json::to_value(UnknownPlanFixture {
+    let v = data_model::ToData::to_data(&UnknownPlanFixture {
         plan: UnknownPlanNodes { nodes: vec![UnknownPlanNodeFixture { kind: "vdom-diff" }] },
-    })
-    .expect("fixture serialize");
+    });
     scan_plan_value_for_dom_leaks("x", &v, &mut diags);
     assert!(diags.iter().any(|d| d.code_string().as_deref() == Some(DIAG_UNKNOWN_VIEW_OP)));
 }

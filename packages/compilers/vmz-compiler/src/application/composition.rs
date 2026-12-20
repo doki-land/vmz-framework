@@ -176,7 +176,7 @@ fn load_declared_links(
             return Vec::new();
         }
     };
-    let value: serde_json::Value = match serde_json::from_str(&text) {
+    let value: data_model::DataValue = match data_text_json::data::parse_data(&text) {
         Ok(v) => v,
         Err(e) => {
             diagnostics.push(
@@ -192,8 +192,13 @@ fn load_declared_links(
     let mut out = Vec::new();
     let arr = value
         .as_array()
-        .cloned()
-        .or_else(|| value.get("links").and_then(|v| v.as_array().cloned()))
+        .map(<[data_model::DataValue]>::to_vec)
+        .or_else(|| {
+            value
+                .get("links")
+                .and_then(data_model::DataValue::as_array)
+                .map(<[data_model::DataValue]>::to_vec)
+        })
         .unwrap_or_default();
     for item in arr {
         let app = item.get("application").and_then(|v| v.as_str());

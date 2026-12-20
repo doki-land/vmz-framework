@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use vmz_types::{BindingId, ViewAttr, ViewAttrValue, ViewEach, ViewNode, ViewStatus, ViewView};
 
 fn q(s: &str) -> String {
-    serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
+    super::print::js_string_literal(s)
 }
 
 fn deps_js(deps: &[String]) -> String {
@@ -552,7 +552,8 @@ fn bind_template_expr(
 pub fn emit_vmz_plan(name: &str, plan: &vmz_types::ExecutionPlan) -> String {
     format!(
         "\n{name}.__vmzPlan = {};\n",
-        serde_json::to_string(plan).unwrap_or_else(|_| "null".into())
+        data_text_json::data::to_json_string(&data_model::ToData::to_data(plan))
+            .unwrap_or_else(|_| "null".into())
     )
 }
 

@@ -9,11 +9,8 @@ description = "VMZ artifact parse/validate/query — shared by CLI and N-API"
 publish = false
 
 [dependencies]
-serde = { workspace = true }
-serde_json = { workspace = true }
+data-model = { workspace = true }
+data-text-json = { workspace = true }
 boost-crypto = { workspace = true }
 vmz-compiler = { workspace = true }
 vmz-protocol = { workspace = true }
-
-[dev-dependencies]
-serde_json = { workspace = true }

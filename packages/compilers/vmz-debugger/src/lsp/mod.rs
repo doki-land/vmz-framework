@@ -5,8 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use data_model::{DataValue as Value, FromData, ToData};
 
 use crate::causal_replay;
 
@@ -44,7 +43,7 @@ impl LspSession {
 }
 
 /// Parameters for [`METHOD_EXPLAIN`].
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct ExplainParams {
     /// Target selector: `write:<field>` or `update:<chunk>#binding:<id>`.
@@ -52,7 +51,7 @@ pub struct ExplainParams {
 }
 
 /// Parameters for ingest and causal replay methods that accept a trace payload.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct TraceParams {
     /// Raw trace JSON (event array or `{ schema, events }`).
@@ -60,7 +59,7 @@ pub struct TraceParams {
 }
 
 /// JSON-RPC 2.0 error object returned when a request fails.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct JsonRpcError {
     /// Numeric error code (JSON-RPC reserved or application-specific).
@@ -73,7 +72,7 @@ pub struct JsonRpcError {
 }
 
 /// JSON-RPC 2.0 response envelope for a successful or failed request.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct JsonRpcResponse {
     /// Protocol version string; always `"2.0"`.
@@ -106,7 +105,7 @@ impl JsonRpcResponse {
 }
 
 /// VMZ-specific experimental capability flags advertised on initialize.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct VmzExperimental {
     /// `vmz/explain` is available.
@@ -120,7 +119,7 @@ pub struct VmzExperimental {
 }
 
 /// Nested `experimental` object that holds the VMZ capability block.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct ExperimentalCapabilities {
     /// VMZ debugger method capability flags.
@@ -128,7 +127,7 @@ pub struct ExperimentalCapabilities {
 }
 
 /// LSP server capabilities returned from `initialize`.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerCapabilities {
     /// Experimental capabilities, including the VMZ method flags.
@@ -136,7 +135,7 @@ pub struct ServerCapabilities {
 }
 
 /// Static server identity returned in the initialize result.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerInfo {
     /// Server product name (for example `vmz-debugger-lsp`).
@@ -146,7 +145,7 @@ pub struct ServerInfo {
 }
 
 /// Typed LSP initialize result (serialized for JSON-RPC `result`).
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct InitializeResult {
     /// Advertised server capabilities.
@@ -155,8 +154,8 @@ pub struct InitializeResult {
     pub server_info: ServerInfo,
 }
 
-fn to_rpc_value<T: Serialize>(value: &T) -> Value {
-    serde_json::to_value(value).unwrap_or(Value::Null)
+fn to_rpc_value<T: ToData + ?Sized>(value: &T) -> Value {
+    value.to_data()
 }
 
 /// Build initialize `result` as JSON `Value` for the JSON-RPC envelope.
@@ -220,15 +219,15 @@ pub fn dispatch(session: &LspSession, request: &Value) -> Option<JsonRpcResponse
     match method {
         "initialize" => Some(JsonRpcResponse::ok(id, initialize_result())),
         "shutdown" => Some(JsonRpcResponse::ok(id, Value::Null)),
-        METHOD_EXPLAIN => match serde_json::from_value::<ExplainParams>(params) {
+        METHOD_EXPLAIN => match ExplainParams::from_data(&params) {
             Ok(p) => Some(JsonRpcResponse::ok(id, handle_explain(session, &p))),
             Err(e) => Some(JsonRpcResponse::err(id, -32602, e.to_string())),
         },
-        METHOD_INGEST_TRACE => match serde_json::from_value::<TraceParams>(params) {
+        METHOD_INGEST_TRACE => match TraceParams::from_data(&params) {
             Ok(p) => Some(JsonRpcResponse::ok(id, handle_ingest_trace(&p))),
             Err(e) => Some(JsonRpcResponse::err(id, -32602, e.to_string())),
         },
-        METHOD_REPLAY_CAUSAL => match serde_json::from_value::<TraceParams>(params) {
+        METHOD_REPLAY_CAUSAL => match TraceParams::from_data(&params) {
             Ok(p) => Some(JsonRpcResponse::ok(id, handle_replay_causal(session, &p))),
             Err(e) => Some(JsonRpcResponse::err(id, -32602, e.to_string())),
         },

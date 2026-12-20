@@ -28,9 +28,9 @@ fn rejects_runtime_driver_select() {
     let dir = tmp("vmz-p0-rt-");
     let mut host = HostProfile::browser_example();
     host.constraints.allows_runtime_driver_select = true;
-    fs::write(dir.join("host-profile.json"), serde_json::to_string_pretty(&host).unwrap()).unwrap();
+    fs::write(dir.join("host-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&host)).unwrap()).unwrap();
     let delivery = DeliveryProfile::browser_bundled_example(&host);
-    fs::write(dir.join("delivery-profile.json"), serde_json::to_string_pretty(&delivery).unwrap())
+    fs::write(dir.join("delivery-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&delivery)).unwrap())
         .unwrap();
     let report = check_host_profile_protocol(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -51,8 +51,8 @@ fn rejects_digest_mismatch() {
     if let Some(d) = delivery.resolution_digest.as_mut() {
         d.value = "sha256:tampered".into();
     }
-    fs::write(dir.join("host-profile.json"), serde_json::to_string_pretty(&host).unwrap()).unwrap();
-    fs::write(dir.join("delivery-profile.json"), serde_json::to_string_pretty(&delivery).unwrap())
+    fs::write(dir.join("host-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&host)).unwrap()).unwrap();
+    fs::write(dir.join("delivery-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&delivery)).unwrap())
         .unwrap();
     let report = check_host_profile_protocol(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -75,7 +75,7 @@ fn rejects_core_id_override() {
         capability_ids: vec![],
         provider_ids: vec![],
     };
-    fs::write(dir.join("profile-contribution.json"), serde_json::to_string_pretty(&foul).unwrap())
+    fs::write(dir.join("profile-contribution.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&foul)).unwrap())
         .unwrap();
     let report = check_host_profile_protocol(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -94,8 +94,8 @@ fn rejects_unresolved_host_ref() {
     let host = HostProfile::browser_example();
     let mut delivery = DeliveryProfile::browser_bundled_example(&host);
     delivery.host_profile_ref = "vmz.host.missing".into();
-    fs::write(dir.join("host-profile.json"), serde_json::to_string_pretty(&host).unwrap()).unwrap();
-    fs::write(dir.join("delivery-profile.json"), serde_json::to_string_pretty(&delivery).unwrap())
+    fs::write(dir.join("host-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&host)).unwrap()).unwrap();
+    fs::write(dir.join("delivery-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&delivery)).unwrap())
         .unwrap();
     let report = check_host_profile_protocol(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);

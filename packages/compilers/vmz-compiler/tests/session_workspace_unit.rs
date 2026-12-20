@@ -190,7 +190,7 @@ fn plugin_target_emitted_on_build() {
             kind: ContributionKind::Target {
                 target_id: "edge-preview".into(),
                 target_kind: "edge".into(),
-                manifest: serde_json::json!({"runtime":"edge","routes":["/"]}),
+                manifest: data_model::data_json!({"runtime":"edge","routes":["/"]}),
             },
         }],
     });

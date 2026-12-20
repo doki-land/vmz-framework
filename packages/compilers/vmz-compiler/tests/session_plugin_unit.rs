@@ -135,7 +135,7 @@ fn emit_targets_writes_typed_json_not_hand_built_strings() {
             kind: ContributionKind::Target {
                 target_id: "edge-preview".into(),
                 target_kind: "edge".into(),
-                manifest: serde_json::json!({"runtime":"edge","routes":["/"]}),
+                manifest: data_model::data_json!({"runtime":"edge","routes":["/"]}),
             },
         }],
     };
@@ -145,8 +145,11 @@ fn emit_targets_writes_typed_json_not_hand_built_strings() {
     assert!(emitted.iter().any(|p| p.ends_with("edge-preview.json")));
     assert!(emitted.iter().any(|p| p.ends_with("vmz-plugin-targets.json")));
 
-    let doc: PluginTargetDocument = serde_json::from_str(
-        &fs::read_to_string(out.join("vmz-targets/edge-preview.json")).unwrap(),
+    let doc: PluginTargetDocument = data_model::from_data(
+        &data_text_json::data::parse_data(
+            &fs::read_to_string(out.join("vmz-targets/edge-preview.json")).unwrap(),
+        )
+        .unwrap(),
     )
     .expect("typed PluginTargetDocument");
     assert_eq!(doc.schema, PLUGIN_TARGET_SCHEMA);
@@ -155,11 +158,15 @@ fn emit_targets_writes_typed_json_not_hand_built_strings() {
     assert_eq!(doc.plugin, "edge");
     assert_eq!(doc.plugin_version, "1.2.3");
     assert_eq!(doc.contribution_id, "preview");
-    assert_eq!(doc.manifest["runtime"], "edge");
+    assert_eq!(doc.manifest["runtime"].as_str(), Some("edge"));
 
-    let summary: PluginTargetsSummary =
-        serde_json::from_str(&fs::read_to_string(out.join("vmz-plugin-targets.json")).unwrap())
-            .expect("typed PluginTargetsSummary");
+    let summary: PluginTargetsSummary = data_model::from_data(
+        &data_text_json::data::parse_data(
+            &fs::read_to_string(out.join("vmz-plugin-targets.json")).unwrap(),
+        )
+        .unwrap(),
+    )
+    .expect("typed PluginTargetsSummary");
     assert_eq!(summary.schema, PLUGIN_TARGETS_SUMMARY_SCHEMA);
     assert_eq!(summary.targets.len(), 1);
     assert_eq!(summary.targets[0].file, "vmz-targets/edge-preview.json");

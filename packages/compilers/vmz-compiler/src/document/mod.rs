@@ -4,8 +4,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde::Deserialize;
-use serde_json::Value;
+use data_model::{DataValue, FromData};
 use vmz_protocol::{
     DIAG_DOCUMENT_CONFIG_DEFAULT_LOCALE, DIAG_DOCUMENT_CONFIG_INVALID,
     DIAG_DOCUMENT_CONFIG_MISSING, DIAG_DOCUMENT_FALLBACK_SILENT, DOCUMENT_ROUTE_PLAN_SCHEMA,
@@ -21,7 +20,7 @@ pub const DOCUMENT_CONFIG_TS: &str = "documents.config.ts";
 /// Declaration-only JavaScript author filename.
 pub const DOCUMENT_CONFIG_JS: &str = "documents.config.js";
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase")]
 struct DocumentConfigFile {
     #[serde(default)]
@@ -32,10 +31,10 @@ struct DocumentConfigFile {
     collections: BTreeMap<String, CollectionWire>,
     /// Forbidden when true — silent whole-page fallback.
     #[serde(default)]
-    fallback: Option<serde_json::Value>,
+    fallback: Option<DataValue>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(untagged)]
 enum LocaleLabelWire {
     Label(String),
@@ -45,7 +44,7 @@ enum LocaleLabelWire {
     },
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase")]
 struct CollectionWire {
     #[serde(default)]
@@ -144,7 +143,7 @@ pub fn load_document_route_plan_from_source(
         }
     };
 
-    let file: DocumentConfigFile = match serde_json::from_value(value) {
+    let file: DocumentConfigFile = match FromData::from_data(&value) {
         Ok(f) => f,
         Err(e) => {
             return DocumentRoutePlan {
@@ -166,7 +165,7 @@ pub fn load_document_route_plan_from_source(
     normalize_document_config(file, source_path)
 }
 
-fn decode_author_config(source: &str, file_name: &str) -> Result<Value, String> {
+fn decode_author_config(source: &str, file_name: &str) -> Result<DataValue, String> {
     if file_name.ends_with(".json5") || file_name.ends_with(".json") {
         return vmz_generator::json5::parse(source).map_err(|e| format!("documents config parse failed: {e}"));
     }
@@ -236,7 +235,7 @@ fn normalize_document_config(file: DocumentConfigFile, source_path: String) -> D
         }
     }
 
-    let silent_fallback_requested = matches!(&file.fallback, Some(serde_json::Value::Bool(true)));
+    let silent_fallback_requested = matches!(&file.fallback, Some(DataValue::Bool(true)));
     if silent_fallback_requested {
         diagnostics.push(ReportedDiagnostic::coded_error(source_path.clone(), DIAG_DOCUMENT_FALLBACK_SILENT).with_arg("detail", "silent whole-page fallback is forbidden; allow only explicit nav/metadata or per-page fallback"));
     }

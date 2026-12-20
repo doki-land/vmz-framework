@@ -9,6 +9,6 @@ description = "VMZ semantic types and neutral source ranges"
 publish = false
 
 [dependencies]
-serde = { workspace = true }
-serde_json = { workspace = true }
+data-model = { workspace = true }
+data-text-json = { workspace = true }
 vmz-protocol.workspace = true

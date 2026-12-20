@@ -3,7 +3,7 @@
 //! TS hosts (`static-emit`, `content-addressed-assets`) write these documents under
 //! `dist/_vmz/`; Rust owns schema ids and serde shapes for N-API validation.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 /// Wire schema for the pre-emit static route/locale link plan.
 pub const STATIC_EMIT_PLAN_SCHEMA: &str = "vmz.static.emit_plan.v0";
@@ -21,7 +21,7 @@ pub const CONTENT_ADDRESSED_ASSETS_SCHEMA: &str = "vmz.content_addressed_assets.
 pub const LOCALE_LINK_PLAN_SCHEMA: &str = "vmz.static.locale_link_plan.v0";
 
 /// One RouteId × LocaleId href row (Plan-native link rewrite authority).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocaleLinkPlanRow {
     /// Stable RouteId carried on `data-vmz-route`.
@@ -33,7 +33,7 @@ pub struct LocaleLinkPlanRow {
 }
 
 /// Locale link rewrite table derived from route realization artifacts.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocaleLinkPlan {
     /// Always [`LOCALE_LINK_PLAN_SCHEMA`].
@@ -51,7 +51,7 @@ impl LocaleLinkPlan {
 }
 
 /// Pre-hash asset candidate list (emit copies + manifest follows).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetPlan {
     /// Always [`ASSET_PLAN_SCHEMA`].
@@ -66,7 +66,7 @@ pub struct AssetPlan {
 }
 
 /// One hashed object in the content-addressed manifest.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ContentAddressedAssetObject {
     /// Logical dist-relative path before hashing.
@@ -82,7 +82,7 @@ pub struct ContentAddressedAssetObject {
 }
 
 /// Post-hash content-addressed asset manifest (`_vmz/content-addressed-assets.json`).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ContentAddressedAssetsManifest {
     /// Always [`CONTENT_ADDRESSED_ASSETS_SCHEMA`].
@@ -105,7 +105,7 @@ pub struct ContentAddressedAssetsManifest {
 }
 
 /// One static route row inside [`StaticEmitPlan`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StaticEmitRouteRow {
     /// Stable RouteId (page class or chunk id).
@@ -124,7 +124,7 @@ pub struct StaticEmitRouteRow {
 }
 
 /// Pre-emit static delivery plan (`_vmz/static-emit-plan.json`).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StaticEmitPlan {
     /// Always [`STATIC_EMIT_PLAN_SCHEMA`].
@@ -145,7 +145,7 @@ pub struct StaticEmitPlan {
 }
 
 /// Link from static delivery manifest to content-addressed assets.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StaticDeliveryContentAddressedRef {
     /// Always [`CONTENT_ADDRESSED_ASSETS_SCHEMA`].
@@ -159,7 +159,7 @@ pub struct StaticDeliveryContentAddressedRef {
 }
 
 /// Post-emit static delivery manifest (`_vmz/static-delivery-manifest.json`).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StaticDeliveryManifest {
     /// Always [`STATIC_DELIVERY_MANIFEST_SCHEMA`].

@@ -223,7 +223,7 @@ fn load_lifecycle_scenario(
             return None;
         }
     };
-    let mut value: serde_json::Value = match serde_json::from_str(&text) {
+    let mut value: data_model::DataValue = match data_text_json::data::parse_data(&text) {
         Ok(value) => value,
         Err(e) => {
             diags.push(diag(
@@ -240,23 +240,34 @@ fn load_lifecycle_scenario(
         .map(|window| window.as_str())
         .collect::<Vec<_>>();
     let mut invalid_paths = Vec::new();
-    if let Some(hosts) = value.get_mut("hosts").and_then(|hosts| hosts.as_array_mut()) {
-        for (host_index, host) in hosts.iter_mut().enumerate() {
-            let Some(lifecycle) = host.get_mut("lifecycle").and_then(|items| items.as_array_mut())
-            else {
-                continue;
-            };
-            for (binding_index, binding) in lifecycle.iter_mut().enumerate() {
-                let Some(window) = binding.get_mut("persistenceWindow") else {
+    if let data_model::DataValue::Object(root) = &mut value {
+        if let Some(data_model::DataValue::Array(hosts)) = root.get_mut("hosts") {
+            for (host_index, host) in hosts.iter_mut().enumerate() {
+                let data_model::DataValue::Object(host_object) = host else {
                     continue;
                 };
-                let label_text = window.as_str().unwrap_or("").to_string();
-                if !allowed.contains(&label_text.as_str()) {
-                    invalid_paths.push((
-                        format!("{label}: hosts[{host_index}].lifecycle[{binding_index}].persistenceWindow"),
-                        label_text,
-                    ));
-                    *window = serde_json::Value::String(PersistenceWindow::None.as_str().to_string());
+                let Some(data_model::DataValue::Array(lifecycle)) =
+                    host_object.get_mut("lifecycle")
+                else {
+                    continue;
+                };
+                for (binding_index, binding) in lifecycle.iter_mut().enumerate() {
+                    let data_model::DataValue::Object(binding_object) = binding else {
+                        continue;
+                    };
+                    let Some(window) = binding_object.get_mut("persistenceWindow") else {
+                        continue;
+                    };
+                    let label_text = window.as_str().unwrap_or("").to_string();
+                    if !allowed.contains(&label_text.as_str()) {
+                        invalid_paths.push((
+                            format!("{label}: hosts[{host_index}].lifecycle[{binding_index}].persistenceWindow"),
+                            label_text,
+                        ));
+                        *window = data_model::DataValue::String(
+                            PersistenceWindow::None.as_str().to_string(),
+                        );
+                    }
                 }
             }
         }
@@ -272,7 +283,7 @@ fn load_lifecycle_scenario(
             DIAG_PERSISTENCE_WINDOW_INVALID,
         ));
     }
-    match serde_json::from_value::<LifecycleScenario>(value) {
+    match data_model::FromData::from_data(&value) {
         Ok(scenario) => Some(scenario),
         Err(e) => {
             diags.push(diag(

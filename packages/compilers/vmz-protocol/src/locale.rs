@@ -5,7 +5,7 @@
 //! tooling (explain/diff/extract/pseudo) / conformance check schemas and diagnostics.
 //! Locale/Message are VPG query views, not a competing I18n IR.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 /// Umbrella locale protocol id for handshake / catalog.
 pub const LOCALE_PROTOCOL: &str = "vmz.locale.protocol.v0";
@@ -247,7 +247,7 @@ pub const DIAG_LOCALE_EXPLAIN_UNKNOWN: &str = "vmz::locale::explain_unknown";
 pub const RESERVED_TOP: &[&str] = &["locales.json5", "locales.json", "package.json"];
 
 /// One document kind entry inside [`LocaleProtocolCatalog`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct LocaleDocumentKind {
     /// Kind id (`manifest`, `message_catalog`, `transition`, ...).
     pub kind: String,
@@ -256,7 +256,7 @@ pub struct LocaleDocumentKind {
 }
 
 /// Handshake catalog for the locale protocol domain.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocaleProtocolCatalog {
     /// Always [`LOCALE_PROTOCOL`].
@@ -422,12 +422,12 @@ impl LocaleProtocolCatalog {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// One LocaleId entry inside an author manifest.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct LocaleEntry {
     /// Normalized LocaleId (`zh-hans`, `en-us`, ...).
     pub id: String,
@@ -443,7 +443,7 @@ fn default_ltr() -> String {
 }
 
 /// How LocaleId appears in public URLs.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocaleRoutingPolicy {
     /// Strategy id (`prefix`, ...).
@@ -458,7 +458,7 @@ fn default_include() -> String {
 }
 
 /// Author-facing manifest shape (`locales/locales.json5`).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocaleManifestFile {
     /// Author schema version integer.
@@ -486,7 +486,7 @@ fn default_missing() -> String {
 ///
 /// Hosts must read this document (or an equivalent N-API result). They must not
 /// re-parse `locales/locales.json5` with a second JSON5 implementation.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalePlan {
     /// Always [`LOCALE_PLAN_SCHEMA`].
@@ -520,7 +520,7 @@ impl LocalePlan {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 
     /// Empty plan used when the author manifest is missing.
@@ -582,7 +582,7 @@ impl LocaleManifestFile {
 }
 
 /// Application Execution Context locale slice carried across SSR and client.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocaleApplicationContext {
     /// Always [`LOCALE_APPLICATION_CONTEXT_SCHEMA`].
@@ -625,7 +625,7 @@ impl LocaleApplicationContext {
 }
 
 /// Deterministic formatter context shared by SSR and client.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocaleFormatterContext {
     /// Always [`LOCALE_FORMATTER_CONTEXT_SCHEMA`].

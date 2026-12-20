@@ -7,8 +7,7 @@
 use std::fs;
 use std::path::Path;
 
-use serde::Serialize;
-use serde_json::{Value, json};
+use data_model::{DataValue as Value, ToData, data_json};
 
 use vmz_protocol::{
     CheckReportStatus, DIAG_ARTIFACT_INVALID, PLAN_SCHEMA, Severity, TargetDiagnostic,
@@ -45,7 +44,7 @@ pub const DIAG_MINI_SHARED_FORK: &str = "vmz::target::mini_shared_fork";
 pub const REQUIRED_MINI_ADAPTERS: &[&str] = &["wechat-miniprogram", "alipay-miniprogram"];
 
 /// Aggregated multi-adapter report.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniMultiAdapterReport {
     /// Always [`MINI_MULTI_ADAPTER_REPORT_SCHEMA`].
@@ -92,7 +91,7 @@ fn looks_platform_private(schema: &str) -> bool {
 
 /// Canonical shared Mini contracts (must be identical for every adapter).
 pub fn shared_mini_contracts() -> Value {
-    json!({
+    data_json!({
         "schema": MINI_MULTI_ADAPTER_SHARED_SCHEMA,
         "family": "mini-program",
         "artifactSchema": "vmz.target.mini_program_artifact.v0",
@@ -121,7 +120,7 @@ fn adapter_contribution(
     request_api: &str,
     patch_api: &str,
 ) -> Value {
-    json!({
+    data_json!({
         "schema": MINI_ADAPTER_CONTRIBUTION_SCHEMA,
         "adapterId": adapter_id,
         "kind": "packaging-stub",
@@ -188,7 +187,7 @@ pub fn validate_multi_adapter_manifest(manifest: &Value, out: &mut Vec<TargetDia
     }
 
     let expected_shared = shared_mini_contracts();
-    let shared = manifest.get("shared").cloned().unwrap_or(json!({}));
+    let shared = manifest.get("shared").cloned().unwrap_or(data_json!({}));
     for key in ["artifactSchema", "deployPackageSchema", "hostSchema", "dialect", "planSchema"] {
         let got = shared.get(key).and_then(|v| v.as_str()).unwrap_or("");
         let want = expected_shared.get(key).and_then(|v| v.as_str()).unwrap_or("");
@@ -210,7 +209,11 @@ pub fn validate_multi_adapter_manifest(manifest: &Value, out: &mut Vec<TargetDia
         }
     }
 
-    let adapters = manifest.get("adapters").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let adapters = manifest
+        .get("adapters")
+        .and_then(Value::as_array)
+        .map(<[Value]>::to_vec)
+        .unwrap_or_default();
 
     for want_id in REQUIRED_MINI_ADAPTERS {
         if !adapters.iter().any(|a| a.get("adapterId").and_then(|v| v.as_str()) == Some(*want_id)) {
@@ -309,7 +312,7 @@ pub fn validate_multi_adapter_manifest(manifest: &Value, out: &mut Vec<TargetDia
 }
 
 fn build_manifest(package_path: &str) -> Value {
-    json!({
+    data_json!({
         "schema": MINI_MULTI_ADAPTER_MANIFEST_SCHEMA,
         "family": "mini-program",
         "allowsPlatformSemanticFork": false,
@@ -354,25 +357,25 @@ pub fn lower_miniprogram_multi_adapter(root: &Path) -> MiniMultiAdapterReport {
             schema: MINI_MULTI_ADAPTER_REPORT_SCHEMA.into(),
             status: CheckReportStatus::Failed,
             manifest_path: manifest_rel.into(),
-            manifest: json!({ "schema": MINI_MULTI_ADAPTER_MANIFEST_SCHEMA }),
+            manifest: data_json!({ "schema": MINI_MULTI_ADAPTER_MANIFEST_SCHEMA }),
             package: deploy.package,
             diagnostics,
         };
     }
 
     let mut package = deploy.package.clone();
-    if let Some(obj) = package.as_object_mut() {
+    if let Value::Object(obj) = &mut package {
         obj.insert(
-            "adapters".into(),
-            json!([
+            "adapters",
+            data_json!([
                 { "adapterId": "wechat-miniprogram" },
                 { "adapterId": "alipay-miniprogram" }
             ]),
         );
         // Keep family id neutral; concrete adapters live in multi-adapter manifest.
-        obj.insert("platformId".into(), json!("mini-program"));
-        obj.insert("adapterId".into(), json!("mini-program"));
-        obj.insert("primaryAdapterId".into(), json!("wechat-miniprogram"));
+        obj.insert("platformId", data_json!("mini-program"));
+        obj.insert("adapterId", data_json!("mini-program"));
+        obj.insert("primaryAdapterId", data_json!("wechat-miniprogram"));
     }
 
     // Rewrite deploy package with multi-adapter pointers.
@@ -432,7 +435,7 @@ mod tests {
     #[test]
     fn rejects_single_adapter() {
         let mut diags = Vec::new();
-        let bad = json!({
+        let bad = data_json!({
             "schema": MINI_MULTI_ADAPTER_MANIFEST_SCHEMA,
             "allowsPlatformSemanticFork": false,
             "shared": shared_mini_contracts(),

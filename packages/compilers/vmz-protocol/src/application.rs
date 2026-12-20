@@ -3,7 +3,7 @@
 //! Freezes descriptor + host `applications.config.json5` schemas and diagnostic codes.
 //! No Mount IR: mounts are application/deployment edges; catalog/mount-table are artifacts.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 use crate::dx::SourceSpan;
 use crate::reported_diagnostic::ReportedDiagnostic;
@@ -132,7 +132,7 @@ pub const DIAG_PROXY_MISROUTE: &str = "vmz::application::proxy_misroute";
 pub const DIAG_AFFECTED_LEAK: &str = "vmz::application::affected_leak";
 
 /// Handshake catalog of frozen application-composition schemas and diagnostics.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationProtocolCatalog {
     /// Always [`APPLICATION_PROTOCOL`].
     pub schema: String,
@@ -145,7 +145,7 @@ pub struct ApplicationProtocolCatalog {
 }
 
 /// One document kind entry inside [`ApplicationProtocolCatalog`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationDocumentKind {
     /// Kind id (`descriptor`, `config`, `mount_table`, `isolation`, ...).
     pub kind: String,
@@ -271,12 +271,12 @@ impl ApplicationProtocolCatalog {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Explicit ApplicationId - never derived from directory names.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, ToData, FromData)]
 pub struct ApplicationId(
     /// Stable id string (letters, digits, `-`, `_`, `.`).
     pub String,
@@ -302,7 +302,7 @@ impl From<&str> for ApplicationId {
 }
 
 /// Child identity from `package.json#vmz.application` ("who I am"), not mount location.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationDescriptor {
     /// Always [`APPLICATION_DESCRIPTOR_SCHEMA`].
@@ -329,7 +329,7 @@ pub struct ApplicationDescriptor {
 }
 
 /// Host mount edge: ApplicationId -> routeBase (+ optional deploymentRef).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationMount {
     /// Child ApplicationId this edge mounts.
@@ -342,7 +342,7 @@ pub struct ApplicationMount {
 }
 
 /// Named group inside a collection; array order is the author-visible order.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationGroup {
     /// Stable group id within the parent collection.
     pub id: String,
@@ -354,7 +354,7 @@ pub struct ApplicationGroup {
 }
 
 /// Explicit collection: selection / order / grouping only (orthogonal to Mount).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationCollection {
     /// Stable collection id used by catalog membership.
     pub id: String,
@@ -363,7 +363,7 @@ pub struct ApplicationCollection {
 }
 
 /// Host `applications.config.json5` root: collections plus mount edges.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationsConfig {
     /// Always [`APPLICATIONS_CONFIG_SCHEMA`].
     pub schema: String,
@@ -376,7 +376,7 @@ pub struct ApplicationsConfig {
 }
 
 /// One catalog row for host UI queries (no executable modules).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationCatalogEntry {
     /// ApplicationId this row describes.
@@ -401,7 +401,7 @@ pub struct ApplicationCatalogEntry {
 }
 
 /// Read-only ApplicationCatalog artifact for host pages.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationCatalog {
     /// Always [`APPLICATION_CATALOG_SCHEMA`].
     pub schema: String,
@@ -422,7 +422,7 @@ pub type ApplicationSourceSpan = SourceSpan;
 pub type ApplicationDiagnostic = ReportedDiagnostic;
 
 /// Aggregate result of `vmz application check` / N-API composition validation.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationCheckReport {
     /// Always [`APPLICATION_CHECK_SCHEMA`].
     pub schema: String,
@@ -446,12 +446,12 @@ impl ApplicationCheckReport {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Deployment parameter applied after independent `/` compile.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationBase {
     /// Always [`APPLICATION_BASE_SCHEMA`].
@@ -474,7 +474,7 @@ impl ApplicationBase {
 ///
 /// **Closed** unit enum (`kebab-case`). Covers route / asset / module / deploy
 /// surfaces compiled at logical base `/`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum LogicalUrlKind {
     /// Public route surface.
@@ -542,7 +542,7 @@ impl std::fmt::Display for LogicalUrlKind {
 ///
 /// **Closed** unit enum (`kebab-case`). Mount tables hold refs only — never
 /// inline these slices.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ArtifactSliceKind {
     /// Program Graph slice.
@@ -580,7 +580,7 @@ impl std::fmt::Display for ArtifactSliceKind {
 }
 
 /// Closed role for an independent N-API / dev session row.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ApplicationDevRole {
     /// Host composition package session.
@@ -609,7 +609,7 @@ impl std::fmt::Display for ApplicationDevRole {
 ///
 /// **Closed** unit enum (`kebab-case`). Wire labels are kebab (not legacy
 /// `snake_case` tokens such as `mount_config`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ApplicationAffectedReason {
     /// Source under a child package root changed.
@@ -644,7 +644,7 @@ impl std::fmt::Display for ApplicationAffectedReason {
 }
 
 /// One logical URL surface compiled at base `/`.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LogicalUrlEntry {
     /// Stable id (RouteId / AssetId / CapabilityId / ...).
@@ -656,7 +656,7 @@ pub struct LogicalUrlEntry {
 }
 
 /// Independent-compile relocation manifest (no host mount prefix baked in).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationRelocationManifest {
     /// Always [`APPLICATION_RELOCATION_SCHEMA`].
@@ -670,7 +670,7 @@ pub struct ApplicationRelocationManifest {
 }
 
 /// One URL after applying [`ApplicationBase`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RelocatedUrlEntry {
     /// Same stable id as the logical entry.
@@ -684,7 +684,7 @@ pub struct RelocatedUrlEntry {
 }
 
 /// Relocated surfaces for a single ApplicationBase.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RelocatedApplicationUrls {
     /// Always [`APPLICATION_RELOCATED_SCHEMA`].
@@ -698,7 +698,7 @@ pub struct RelocatedApplicationUrls {
 }
 
 /// Relocatable check report: prove `/` and a non-root base both round-trip.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationRelocatableReport {
     /// Always [`APPLICATION_RELOCATABLE_CHECK_SCHEMA`].
@@ -726,12 +726,12 @@ impl ApplicationRelocatableReport {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Content-addressed ref to an owned artifact slice (never inlines the slice).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ArtifactRef {
     /// Slice kind (closed [`ArtifactSliceKind`]).
     pub kind: ArtifactSliceKind,
@@ -743,7 +743,7 @@ pub struct ArtifactRef {
 ///
 /// Owns Program Graph / Execution Plan / routes / assets by **reference**.
 /// Host MountTable must not embed these bodies.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationArtifact {
     /// Always [`APPLICATION_ARTIFACT_SCHEMA`].
@@ -775,7 +775,7 @@ pub struct ApplicationArtifact {
 }
 
 /// One host mount boundary row (refs only).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationMountTableEntry {
     /// Absolute host routeBase for this mount.
@@ -800,7 +800,7 @@ pub struct ApplicationMountTableEntry {
 /// Host ApplicationMountTable artifact.
 ///
 /// Forbidden fields (must never appear): programGraph, executionPlan, executable modules.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationMountTable {
     /// Always [`APPLICATION_MOUNT_TABLE_SCHEMA`].
@@ -815,7 +815,7 @@ pub struct ApplicationMountTable {
 }
 
 /// Artifact-boundary ownership report for host + children.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationArtifactBoundaryReport {
     /// Always [`APPLICATION_ARTIFACT_BOUNDARY_SCHEMA`].
@@ -838,12 +838,12 @@ impl ApplicationArtifactBoundaryReport {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Namespaced isolation surfaces for one ApplicationId.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationIsolationNamespace {
     /// Always [`APPLICATION_ISOLATION_SCHEMA`].
@@ -869,7 +869,7 @@ pub struct ApplicationIsolationNamespace {
 }
 
 /// Policy applied when a mounted application is unavailable.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct MountUnavailablePolicy {
     /// Failed or unavailable ApplicationId.
@@ -883,7 +883,7 @@ pub struct MountUnavailablePolicy {
 }
 
 /// Proof that one child's failure does not take down host or siblings.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct FailureContainmentProof {
     /// ApplicationId whose failure is simulated.
@@ -897,7 +897,7 @@ pub struct FailureContainmentProof {
 }
 
 /// Host+children isolation conformance report.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationIsolationCheckReport {
     /// Always [`APPLICATION_ISOLATION_CHECK_SCHEMA`].
@@ -920,12 +920,12 @@ impl ApplicationIsolationCheckReport {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Declared or scanned cross-application `<Link application to>`.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CrossApplicationLink {
     /// Always [`APPLICATION_CROSS_LINK_SCHEMA`].
@@ -951,7 +951,7 @@ pub struct CrossApplicationLink {
 ///
 /// Catalog is read-only data for ordinary host pages - VMZ does not emit gallery UI.
 /// Cross-app Links resolve to real `<a href>` document navigation.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationHostCompositionReport {
     /// Always [`APPLICATION_HOST_COMPOSITION_SCHEMA`].
@@ -976,12 +976,12 @@ impl ApplicationHostCompositionReport {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// One independent N-API/dev session keyed by ApplicationId.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationDevSession {
     /// ApplicationId that owns this session.
@@ -995,7 +995,7 @@ pub struct ApplicationDevSession {
 }
 
 /// Table of independent dev sessions (one row per ApplicationId).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationDevSessions {
     /// Always [`APPLICATION_DEV_SESSIONS_SCHEMA`].
     pub schema: String,
@@ -1004,7 +1004,7 @@ pub struct ApplicationDevSessions {
 }
 
 /// One dirty-path to ApplicationId rebuild unit.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationAffectedUnit {
     /// ApplicationId that must rebuild for the dirty set.
@@ -1014,7 +1014,7 @@ pub struct ApplicationAffectedUnit {
 }
 
 /// Dirty paths mapped to the minimal set of ApplicationIds that must rebuild.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationAffectedPlan {
     /// Always [`APPLICATION_AFFECTED_SCHEMA`].
@@ -1028,7 +1028,7 @@ pub struct ApplicationAffectedPlan {
 }
 
 /// One reverse-proxy dispatch case against the MountTable.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationProxyCase {
     /// Incoming public URL under the host.
@@ -1047,7 +1047,7 @@ pub struct ApplicationProxyCase {
 }
 
 /// MountTable reverse-proxy dispatch proof document.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationProxyDispatch {
     /// Always [`APPLICATION_PROXY_DISPATCH_SCHEMA`].
     pub schema: String,
@@ -1056,7 +1056,7 @@ pub struct ApplicationProxyDispatch {
 }
 
 /// One `vmz test` selection mode and the ApplicationIds it selects.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationTestModeSelection {
     /// Mode id (`application`, `mounted`, `affected`, ...).
@@ -1072,7 +1072,7 @@ pub struct ApplicationTestModeSelection {
 }
 
 /// Combined `--application` / `--mounted` / affected test selection contract.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationMountedTestSelection {
     /// Always [`APPLICATION_MOUNTED_TEST_SCHEMA`].
     pub schema: String,
@@ -1085,7 +1085,7 @@ pub struct ApplicationMountedTestSelection {
 }
 
 /// Proof that deploy adapters consume MountTable refs only (no embedded child bodies).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationDeployAdapterProof {
     /// Always [`APPLICATION_DEPLOY_ADAPTER_SCHEMA`].
@@ -1099,7 +1099,7 @@ pub struct ApplicationDeployAdapterProof {
 }
 
 /// Dev/Test/Deploy umbrella report.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ApplicationDevCheckReport {
     /// Always [`APPLICATION_DEV_CHECK_SCHEMA`].
     pub schema: String,
@@ -1125,6 +1125,6 @@ impl ApplicationDevCheckReport {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }

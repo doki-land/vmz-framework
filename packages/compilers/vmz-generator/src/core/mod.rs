@@ -18,7 +18,7 @@ pub enum GeneratorError {
     Io(std::io::Error),
 
     /// Strict JSON encode/decode.
-    Json(serde_json::Error),
+    Json(data_model::DataError),
 
     /// JSON5 encode/decode.
     Json5(crate::json5::Json5Error),
@@ -55,8 +55,8 @@ impl From<std::io::Error> for GeneratorError {
     }
 }
 
-impl From<serde_json::Error> for GeneratorError {
-    fn from(error: serde_json::Error) -> Self {
+impl From<data_model::DataError> for GeneratorError {
+    fn from(error: data_model::DataError) -> Self {
         Self::Json(error)
     }
 }

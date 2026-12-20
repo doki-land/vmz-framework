@@ -9,8 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use boost_fs::walk::Walker;
-use serde::Serialize;
-use serde_json::{Value, json};
+use data_model::{DataValue as Value, ToData, data_json};
 
 use vmz_generator::MiniTemplateProfile;
 use vmz_protocol::{
@@ -31,7 +30,7 @@ pub const MINI_STRUCTURE_REPORT_SCHEMA: &str = "vmz.target.mini_structure.v0";
 pub const MINI_LIFECYCLE_TABLE_SCHEMA: &str = "vmz.mini.lifecycle_table.v0";
 
 /// One successfully lowered unit (page or app shell).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniStructureUnitResult {
     /// Deployment chunk id.
@@ -45,7 +44,7 @@ pub struct MiniStructureUnitResult {
 }
 
 /// Aggregated structure/lifecycle report.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniStructureReport {
     /// Always [`MINI_STRUCTURE_REPORT_SCHEMA`].
@@ -111,20 +110,20 @@ pub fn lower_unit_structure(
         Err(errs) => return Err(crate::miniprogram::map_mini_emit_errors(path_for_diag, errs)),
     };
 
-    let mut b_obj = serde_json::Map::new();
+    let mut b_obj = data_model::DataObject::new();
     for id in emit.patch_bindings.keys() {
         b_obj.insert(format!("B_{id}"), Value::String(String::new()));
     }
-    let logic = json!({
+    let logic = data_json!({
         "schema": MINI_LOGIC_SCHEMA,
-        "initialData": { "b": b_obj },
+        "initialData": { "b": Value::Object(b_obj) },
     });
 
     let data_patch = build_data_patch_table(&unit.reactive, &emit.patch_bindings);
     let event_table = if emit.handlers.is_empty() {
         None
     } else {
-        Some(crate::miniprogram::compact_json(&json!({
+        Some(crate::miniprogram::compact_json(&data_json!({
             "schema": MINI_EVENT_TABLE_SCHEMA,
             "handlers": emit.handlers,
         })))
@@ -151,7 +150,7 @@ fn build_lifecycle_table(unit: &ProgramUnit) -> Value {
         || unit.deployment.chunk_id.as_deref().is_some_and(|c| c.starts_with("pages/"));
 
     let page_hooks = if is_page {
-        json!({
+        data_json!({
             "onLoad": "activate",
             "onShow": "visible",
             "onHide": "hidden",
@@ -166,7 +165,7 @@ fn build_lifecycle_table(unit: &ProgramUnit) -> Value {
         .regions
         .iter()
         .map(|r| {
-            json!({
+            data_json!({
                 "regionId": r.id,
                 "kind": r.kind.as_str(),
                 "ownerUnit": r.owner_unit,
@@ -179,7 +178,7 @@ fn build_lifecycle_table(unit: &ProgramUnit) -> Value {
         .nodes
         .iter()
         .filter_map(|n| match n {
-            PlanNode::DisposeRegion { id, region, source } => Some(json!({
+            PlanNode::DisposeRegion { id, region, source } => Some(data_json!({
                 "planNodeId": id,
                 "regionId": region,
                 "source": source.map(|s| s.as_str()),
@@ -188,7 +187,7 @@ fn build_lifecycle_table(unit: &ProgramUnit) -> Value {
         })
         .collect();
 
-    json!({
+    data_json!({
         "schema": MINI_LIFECYCLE_TABLE_SCHEMA,
         "chunkId": unit.deployment.chunk_id,
         "unitKind": unit.deployment.unit_kind.map(|k| k.as_str()),
@@ -216,7 +215,7 @@ fn build_data_patch_table(
         for f in &reads {
             field_affects.entry(*f).or_default().insert(b.id().0);
         }
-        bindings_out.push(json!({
+        bindings_out.push(data_json!({
             "bindingId": b.id().0,
             "kind": b.kind().as_str(),
             "dataPath": format!("b.B_{}", b.id().0),
@@ -233,7 +232,7 @@ fn build_data_patch_table(
                 .find(|s| s.id.0 == field_id)
                 .map(|s| s.name.clone())
                 .unwrap_or_default();
-            json!({
+            data_json!({
                 "fieldId": field_id,
                 "name": name,
                 "affects": affects.into_iter().collect::<Vec<_>>(),
@@ -241,7 +240,7 @@ fn build_data_patch_table(
         })
         .collect();
 
-    json!({
+    data_json!({
         "schema": MINI_DATA_PATCH_TABLE_SCHEMA,
         "bindings": bindings_out,
         "fields": fields,
@@ -326,7 +325,9 @@ pub fn lower_miniprogram_structure_slices(root: &Path) -> MiniStructureReport {
                 continue;
             }
         };
-        let module: ProgramModule = match serde_json::from_str(&text) {
+        let module: ProgramModule = match data_text_json::data::parse_data(&text)
+            .and_then(|value| <ProgramModule as data_model::FromData>::from_data(&value))
+        {
             Ok(m) => m,
             Err(e) => {
                 diagnostics.push(diag(

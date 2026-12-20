@@ -7,8 +7,7 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use data_model::{DataValue as Value, FromData, ToData};
 
 use crate::diagnostic::ReportedDiagnostic;
 
@@ -196,7 +195,7 @@ impl StyleTheme {
 }
 
 /// Deployment / report slice (no leaf values).
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct StyleThemeSummary {
     /// Default ThemeId when no explicit activation wins.
@@ -303,7 +302,7 @@ pub fn load_designs(project_root: &Path) -> DesignsBundle {
 
 /// Optional `designs/theme.json`:
 /// Author `theme.json` shape under `/designs`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, FromData)]
 #[serde(rename_all = "camelCase")]
 struct ThemeMetaFile {
     #[serde(default)]
@@ -329,7 +328,9 @@ fn load_theme_meta(
         diagnostics.push(ReportedDiagnostic::warning(path, "vmz::style::theme_json_unreadable"));
         return (default_id, activation, prefers);
     };
-    let Ok(meta) = serde_json::from_str::<ThemeMetaFile>(&text) else {
+    let Ok(meta) = data_text_json::data::parse_data(&text)
+        .and_then(|value| <ThemeMetaFile as FromData>::from_data(&value))
+    else {
         diagnostics.push(ReportedDiagnostic::error(path, "vmz::style::theme_json_invalid"));
         return (default_id, activation, prefers);
     };
@@ -420,13 +421,14 @@ pub fn css_var_name(path: &[String]) -> String {
 
 fn load_flat_json(path: &Path) -> Result<Vec<StyleTokenLeaf>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("read: {e}"))?;
-    let value: Value = serde_json::from_str(&text).map_err(|e| format!("json: {e}"))?;
+    let value: Value = data_text_json::data::parse_data(&text).map_err(|e| format!("json: {e}"))?;
 
     if let Some(arr) = value.get("entries").and_then(|v| v.as_array()) {
         let mut out = Vec::new();
         for item in arr {
             let path_segs = item
-                .pointer("/key/path")
+                .get("key")
+                .and_then(|key| key.get("path"))
                 .and_then(|v| v.as_array())
                 .map(|a| {
                     a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect::<Vec<_>>()
@@ -445,14 +447,17 @@ fn load_flat_json(path: &Path) -> Result<Vec<StyleTokenLeaf>, String> {
 
     let obj = value.as_object().ok_or_else(|| "expected object root".to_string())?;
     let mut out = Vec::new();
-    for (ns, ns_val) in obj {
+    for (ns, ns_val) in obj.iter() {
         let Some(map) = ns_val.as_object() else {
             continue;
         };
-        for (token, raw) in map {
+        for (token, raw) in map.iter() {
             let css =
                 value_to_css(raw).ok_or_else(|| format!("unsupported value for `{ns}.{token}`"))?;
-            out.push(StyleTokenLeaf { path: vec![ns.clone(), token.clone()], value: css });
+            out.push(StyleTokenLeaf {
+                path: vec![ns.to_owned(), token.to_owned()],
+                value: css,
+            });
         }
     }
     Ok(out)
@@ -461,7 +466,9 @@ fn load_flat_json(path: &Path) -> Result<Vec<StyleTokenLeaf>, String> {
 fn value_to_css(v: &Value) -> Option<String> {
     match v {
         Value::String(s) => Some(s.clone()),
-        Value::Number(n) => Some(n.to_string()),
+        Value::Integer(n) => Some(n.to_string()),
+        Value::Unsigned(n) => Some(n.to_string()),
+        Value::Float(n) => Some(format!("{n:?}")),
         _ => None,
     }
 }
@@ -471,7 +478,7 @@ fn theme_value_to_css(v: Option<&Value>) -> Option<String> {
     if let Some(s) = v.as_str() {
         return Some(s.to_string());
     }
-    if let Some(css) = v.pointer("/data/css").and_then(|x| x.as_str()) {
+    if let Some(css) = v.get("data").and_then(|data| data.get("css")).and_then(|x| x.as_str()) {
         return Some(css.to_string());
     }
     if let Some(s) = v.get("data").and_then(|x| x.as_str()) {

@@ -12,8 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use boost_fs::walk::Walker;
-use serde::Serialize;
-use serde_json::{Value, json};
+use data_model::{DataValue as Value, ToData, data_json};
 
 use vmz_generator::MiniTemplateProfile;
 use vmz_protocol::{
@@ -32,7 +31,7 @@ pub const MINI_LOGIC_SCHEMA: &str = "vmz.mini.logic.v0";
 pub use vmz_generator::MINI_TEMPLATE_DIALECT;
 
 /// One successfully lowered page unit.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniStaticSliceUnitResult {
     /// Deployment chunk id (posix-style).
@@ -46,7 +45,7 @@ pub struct MiniStaticSliceUnitResult {
 }
 
 /// Aggregated static-slice lowering report for gates / N-API.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniStaticSliceReport {
     /// Always [`MINI_STATIC_SLICE_REPORT_SCHEMA`].
@@ -116,13 +115,13 @@ pub fn lower_view_static_slice(
         return Err(diagnostics);
     }
 
-    let mut b_obj = serde_json::Map::new();
+    let mut b_obj = data_model::DataObject::new();
     for id in emit.patch_bindings.keys() {
         b_obj.insert(format!("B_{id}"), Value::String(String::new()));
     }
-    let logic = json!({
+    let logic = data_json!({
         "schema": MINI_LOGIC_SCHEMA,
-        "initialData": { "b": b_obj },
+        "initialData": { "b": Value::Object(b_obj) },
     });
 
     let artifact = MiniProgramArtifact {
@@ -198,7 +197,9 @@ pub fn lower_miniprogram_static_slices(root: &Path) -> MiniStaticSliceReport {
                 continue;
             }
         };
-        let module: ProgramModule = match serde_json::from_str(&text) {
+        let module: ProgramModule = match data_text_json::data::parse_data(&text)
+            .and_then(|value| <ProgramModule as data_model::FromData>::from_data(&value))
+        {
             Ok(m) => m,
             Err(e) => {
                 diagnostics.push(diag(

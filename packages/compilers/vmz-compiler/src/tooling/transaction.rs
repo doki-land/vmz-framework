@@ -205,9 +205,12 @@ pub fn plan_budget(out_dir: &Path) -> BudgetDocument {
     let Ok(text) = fs::read_to_string(&path) else {
         return BudgetDocument::empty();
     };
-    let Ok(doc) = serde_json::from_str::<DeploymentDocument>(&text) else {
+    let Ok(doc) = data_text_json::data::parse_data(&text)
+        .and_then(|value| data_model::FromData::from_data(&value))
+    else {
         return BudgetDocument::empty();
     };
+    let doc: DeploymentDocument = doc;
 
     let mut chunks = Vec::new();
     let mut routes = Vec::new();

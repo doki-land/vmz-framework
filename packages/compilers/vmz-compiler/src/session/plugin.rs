@@ -10,8 +10,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
-use serde_json::Value as JsonValue;
+use data_model::{DataValue as JsonValue, FromData, ToData};
 
 use crate::diagnostic::{ReportedDiagnostic, Severity, severity_wire};
 
@@ -26,7 +25,7 @@ pub const PLUGIN_TARGET_SCHEMA: &str = "vmz.plugin.target.v1";
 pub use vmz_protocol::{ExplainContributionSurface, PluginStage};
 
 /// Plugin name + semver-ish version string.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct PluginIdentity {
     /// Plugin package / id.
     pub name: String,
@@ -35,7 +34,7 @@ pub struct PluginIdentity {
 }
 
 /// Free-form provenance note attached by hosts (optional tooling).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct Provenance {
     /// Human-readable note.
     pub note: String,
@@ -45,7 +44,7 @@ pub struct Provenance {
 ///
 /// **Tagged union** (`tag = "kind"`). Call sites should `match` the variant,
 /// not compare a parallel `kind` field.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, ToData, FromData)]
 #[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 pub enum ContributionKind {
     /// Virtual or adapted source file.
@@ -94,7 +93,7 @@ pub enum ContributionKind {
 }
 
 /// One item inside a [`ContributionBatch`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, ToData, FromData)]
 pub struct ContributionItem {
     /// Stable id within the plugin (used for diff / cache).
     pub id: String,
@@ -104,7 +103,7 @@ pub struct ContributionItem {
 }
 
 /// Versioned batch submitted by a plugin host.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct ContributionBatch {
     /// Submitting plugin identity.
@@ -123,7 +122,7 @@ pub struct ContributionBatch {
 }
 
 /// One rejected contribution item.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct Rejection {
     /// Plugin name that submitted the item.
@@ -135,7 +134,7 @@ pub struct Rejection {
 }
 
 /// Diff of store keys after applying a batch.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, ToData, FromData)]
 pub struct ContributionDiff {
     /// Newly accepted keys.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -149,7 +148,7 @@ pub struct ContributionDiff {
 }
 
 /// Result of [`ContributionStore::apply_batch`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, ToData, FromData)]
 pub struct ApplyContributionsReport {
     /// Number of items accepted into the store.
     pub accepted: usize,
@@ -395,7 +394,7 @@ impl ContributionStore {
 }
 
 /// One accepted target document written under `vmz-targets/`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginTargetDocument {
     /// Always [`PLUGIN_TARGET_SCHEMA`].
@@ -415,7 +414,7 @@ pub struct PluginTargetDocument {
 }
 
 /// One row in [`PluginTargetsSummary`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct PluginTargetSummaryEntry {
     /// Target id.
     pub id: String,
@@ -428,7 +427,7 @@ pub struct PluginTargetSummaryEntry {
 }
 
 /// Summary index of all emitted plugin targets for a build.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct PluginTargetsSummary {
     /// Always [`PLUGIN_TARGETS_SUMMARY_SCHEMA`].
     pub schema: String,
@@ -438,7 +437,7 @@ pub struct PluginTargetsSummary {
 }
 
 /// Session-side explain row before mapping into `vmz_protocol::ExplainContribution`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct ExplainContributionRow {
     /// Store key (`plugin@version::item_id`).
     pub id: String,
@@ -510,7 +509,7 @@ fn validate_item(
             if target_id.is_empty() || target_kind.is_empty() {
                 return Err("target_id and target_kind must be non-empty".into());
             }
-            if !manifest.is_object() {
+            if manifest.as_object().is_none() {
                 return Err("target manifest must be a JSON object".into());
             }
             Ok(())

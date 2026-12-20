@@ -4,7 +4,7 @@
 //! the Execution Plan under test. Semantics stay in the compiler and `@vmz/test`;
 //! this module only freezes schema ids for handshake and JSON interchange.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 /// Umbrella test protocol catalog id.
 pub const TEST_PROTOCOL: &str = "vmz.test.protocol.v0";
@@ -25,7 +25,7 @@ pub const TEST_ASSERTION_SCHEMA: &str = "vmz.test.assertion.v0";
 pub const EXECUTION_PLAN_REF_SCHEMA: &str = "vmz.test.plan_ref.v0";
 
 /// Handshake catalog listing test document kinds and their schema ids.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct TestCatalog {
     /// Always [`TEST_PROTOCOL`].
     pub schema: String,
@@ -36,7 +36,7 @@ pub struct TestCatalog {
 }
 
 /// One document kind entry inside [`TestCatalog`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct TestDocumentKind {
     /// Kind id (`manifest`, `report`, `action`, `assertion`, `plan_ref`).
     pub kind: String,
@@ -65,6 +65,6 @@ impl TestCatalog {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }

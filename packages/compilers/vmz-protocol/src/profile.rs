@@ -6,7 +6,7 @@
 //! delivery package/security/update proofs, and cross-host conformance
 //! (Web / Template / mixed) check documents exchanged by CLI and N-API.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 use crate::check_status::CheckReportStatus;
 use crate::native_host::{ContentDeliveryMode, UpdateChannel, UpdateRollback};
@@ -321,7 +321,7 @@ pub const SURFACE_KINDS: &[&str] = &[
 ];
 
 /// Closed SurfaceBinding kind (`web` | `template` | `native` | `headless`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum SurfaceKind {
     /// DOM / Browser Direct surface.
@@ -370,7 +370,7 @@ impl std::fmt::Display for SurfaceKind {
 ///
 /// **Closed** unit enum. Catalog handshake still mirrors labels via
 /// [`UNIFIED_LIFECYCLE_EVENTS`]; wire payloads use this type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum UnifiedLifecycleEvent {
     /// Owner becomes active / attached.
@@ -438,7 +438,7 @@ impl std::fmt::Display for UnifiedLifecycleEvent {
 /// Resource persistence window for a lifecycle edge.
 ///
 /// **Closed** unit enum (`none` | `suspend` | `crash` | `owner`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum PersistenceWindow {
     /// No persistence across the edge.
@@ -487,7 +487,7 @@ impl std::fmt::Display for PersistenceWindow {
 /// Host family for lifecycle / delivery / conformance slices.
 ///
 /// **Closed** unit enum (`browser` | `mini` | `native`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum LifecycleHostKind {
     /// Browser / WebSurface host.
@@ -531,7 +531,7 @@ impl std::fmt::Display for LifecycleHostKind {
 /// Closed deep-link acceptance policy for [`NavigationBinding`].
 ///
 /// Wire labels keep host vocabulary (`url`, `mini-path`, `app-url`).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, ToData, FromData)]
 pub enum DeepLinkPolicy {
     /// Browser / history URL deep links.
     #[default]
@@ -569,7 +569,7 @@ impl std::fmt::Display for DeepLinkPolicy {
 ///
 /// Compound / host-API labels use explicit renames (`history.back`,
 /// `navigateBack`, `native.back`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, ToData, FromData)]
 pub enum BackNavigationPolicy {
     /// Browser `history.back`.
     #[serde(rename = "history.back")]
@@ -607,7 +607,7 @@ impl std::fmt::Display for BackNavigationPolicy {
 ///
 /// Compound labels keep `+` (`bfcache+resume`, `page-data+resume`,
 /// `snapshot+reattach`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, ToData, FromData)]
 pub enum StateRestorationPolicy {
     /// Browser bfcache plus resume entries.
     #[serde(rename = "bfcache+resume")]
@@ -645,7 +645,7 @@ impl std::fmt::Display for StateRestorationPolicy {
 ///
 /// **Closed** unit enum (`kebab-case`): `history` | `page-stack` | `native-stack` |
 /// `none`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum NavigationStackModel {
     /// Browser history stack.
@@ -682,7 +682,7 @@ impl std::fmt::Display for NavigationStackModel {
 /// Closed capability execution domain for bindings / resolutions.
 ///
 /// **Closed** unit enum (`kebab-case`): `server` | `native` | `client`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ExecutionDomain {
     /// Runs on the server / `#server` side.
@@ -716,7 +716,7 @@ impl std::fmt::Display for ExecutionDomain {
 /// Closed reason token for a surface assignment row.
 ///
 /// **Closed** unit enum (`kebab-case`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum SurfaceAssignmentReason {
     /// Exactly one surface survived hard filters.
@@ -754,7 +754,7 @@ impl std::fmt::Display for SurfaceAssignmentReason {
 ///
 /// **Closed** unit enum (`kebab-case`). Host examples freeze `http` /
 /// `mini-request` / `native-bridge`; new kinds require a protocol bump.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum TransportKind {
     /// Browser / HTTP fetch transport.
@@ -788,7 +788,7 @@ impl std::fmt::Display for TransportKind {
 /// Closed surface-role token for conformance host runs.
 ///
 /// **Closed** unit enum (`kebab-case`): `web` | `template` | `mixed`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ConformanceSurfaceRole {
     /// WebSurface-only run.
@@ -836,7 +836,7 @@ impl std::fmt::Display for ConformanceSurfaceRole {
 }
 
 /// Closed reject reason for [`SurfaceReject`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum SurfaceRejectReason {
     /// Surface failed hard requirement filters.
@@ -861,7 +861,7 @@ impl std::fmt::Display for SurfaceRejectReason {
 /// Closed DeliveryProfile security-policy token.
 ///
 /// Wire keeps `+` in compound labels (`origin+csp`, `app-sandbox+integrity`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, ToData, FromData)]
 pub enum DeliverySecurityToken {
     /// Browser origin + CSP policy.
     #[serde(rename = "origin+csp")]
@@ -893,7 +893,7 @@ impl std::fmt::Display for DeliverySecurityToken {
 }
 
 /// Closed CSP / sandbox profile for [`DeliverySecurityPolicy`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum CspProfile {
     /// Strict browser CSP.
@@ -936,7 +936,7 @@ pub const UNIFIED_LIFECYCLE_EVENTS: &[&str] = &[
 ];
 
 /// One document kind entry inside [`ProfileProtocolCatalog`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ProfileDocumentKind {
     /// Kind id (`host_profile`, `delivery_profile`, `solver_check`, ...).
     pub kind: String,
@@ -945,7 +945,7 @@ pub struct ProfileDocumentKind {
 }
 
 /// Handshake catalog of frozen profile schemas, diagnostics, and surface/lifecycle vocab.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileProtocolCatalog {
     /// Always [`PROFILE_PROTOCOL`].
@@ -1198,7 +1198,7 @@ impl ProfileProtocolCatalog {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
@@ -1208,7 +1208,7 @@ impl ProfileProtocolCatalog {
 pub type ProfileDiagnostic = ReportedDiagnostic;
 
 /// Host-declared surface: driver + operation/element/event/style/a11y capabilities.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SurfaceBinding {
     /// Always [`SURFACE_BINDING_SCHEMA`].
@@ -1237,7 +1237,7 @@ pub struct SurfaceBinding {
 }
 
 /// Host-declared capability: provider, domain, optional transport, permissions.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityBinding {
     /// Always [`CAPABILITY_BINDING_SCHEMA`].
@@ -1259,7 +1259,7 @@ pub struct CapabilityBinding {
 }
 
 /// Maps one host-native event onto a unified VMZ lifecycle event.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LifecycleBinding {
     /// Always [`LIFECYCLE_BINDING_SCHEMA`].
@@ -1288,7 +1288,7 @@ pub struct LifecycleBinding {
 }
 
 /// How the host realizes RouteIds (stack model, deep link, back, restoration).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NavigationBinding {
     /// Always [`NAVIGATION_BINDING_SCHEMA`].
@@ -1309,7 +1309,7 @@ pub struct NavigationBinding {
 }
 
 /// Named transport used by capability providers (http, mini-request, native-bridge).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TransportBinding {
     /// Always [`TRANSPORT_BINDING_SCHEMA`].
@@ -1324,7 +1324,7 @@ pub struct TransportBinding {
 }
 
 /// Hard limits and digest requirements imposed by the host.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HostConstraints {
     /// Always [`HOST_CONSTRAINTS_SCHEMA`].
@@ -1341,7 +1341,7 @@ pub struct HostConstraints {
 }
 
 /// Complete host contract: surfaces, capabilities, lifecycle, navigation, transports.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HostProfile {
     /// Always [`HOST_PROFILE_SCHEMA`].
@@ -1628,14 +1628,14 @@ impl HostProfile {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Closed digest algorithm for [`ResolutionDigest`].
 ///
 /// Algebraic fixtures currently freeze a single wire label `sha256`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum DigestAlgorithm {
     /// SHA-256 hex digest (algebraic; not packaging crypto).
@@ -1662,7 +1662,7 @@ impl std::fmt::Display for DigestAlgorithm {
 }
 
 /// Digest binding a HostProfile identity to a DeliveryId (algebraic, not packaging crypto).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ResolutionDigest {
     /// Always [`RESOLUTION_DIGEST_SCHEMA`].
@@ -1694,7 +1694,7 @@ impl ResolutionDigest {
 }
 
 /// Delivery assembly bound to one HostProfile: routes, surfaces, assets, policies, digest.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeliveryProfile {
     /// Always [`DELIVERY_PROFILE_SCHEMA`].
@@ -1799,12 +1799,12 @@ impl DeliveryProfile {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Namespaced profile contribution (plugin may only add ids under its namespace).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileContribution {
     /// Always [`PROFILE_CONTRIBUTION_SCHEMA`].
@@ -1847,7 +1847,7 @@ pub fn canonical_digest_value(host: &HostProfile, delivery_id: &str) -> String {
 }
 
 /// Structured profile check result: host + delivery (+ optional contribution) + diagnostics.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileCheckReport {
     /// Always [`PROFILE_CHECK_SCHEMA`].
@@ -1871,12 +1871,12 @@ pub struct ProfileCheckReport {
 impl ProfileCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Region surface requirements inferred from VPG (operations, kinds, events, co-location).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SurfaceRequirements {
     /// Always [`SURFACE_REQUIREMENTS_SCHEMA`].
@@ -1925,7 +1925,7 @@ impl SurfaceRequirements {
 }
 
 /// One capability demand the solver must resolve to a Host CapabilityBinding.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityRequirement {
     /// Always [`CAPABILITY_REQUIREMENT_SCHEMA`].
@@ -1944,7 +1944,7 @@ pub struct CapabilityRequirement {
 }
 
 /// One region solve unit: requirements plus optional requires/prefers surface edges.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RegionSolveRequest {
     /// RegionId whose surface assignment is requested.
@@ -1963,7 +1963,7 @@ pub struct RegionSolveRequest {
 }
 
 /// One route the solver must realize under the host navigation binding.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RouteSolveRequest {
     /// RouteId to realize.
@@ -1974,7 +1974,7 @@ pub struct RouteSolveRequest {
 }
 
 /// Algebraic solver input - stable ids only (no expressions / component trees).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ProfileSolverInput {
     /// Always [`SOLVER_INPUT_SCHEMA`].
     pub schema: String,
@@ -2012,7 +2012,7 @@ impl ProfileSolverInput {
 }
 
 /// One surface rejected while assigning a region (with unsatisfied requirement tokens).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SurfaceReject {
     /// SurfaceId that failed the filter.
@@ -2025,7 +2025,7 @@ pub struct SurfaceReject {
 }
 
 /// Final surface assignment for one region, including reject audit trail.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SurfaceAssignment {
     /// RegionId that received the assignment.
@@ -2042,7 +2042,7 @@ pub struct SurfaceAssignment {
 }
 
 /// Table of SurfaceAssignment rows for a Host+Delivery solve.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct SurfaceAssignmentTable {
     /// Always [`SURFACE_ASSIGNMENT_TABLE_SCHEMA`].
     pub schema: String,
@@ -2051,7 +2051,7 @@ pub struct SurfaceAssignmentTable {
 }
 
 /// Resolved capability placement: provider, domain, optional transport and region.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityResolution {
     /// CapabilityId that was resolved.
@@ -2069,7 +2069,7 @@ pub struct CapabilityResolution {
 }
 
 /// Table of CapabilityResolution rows for a Host+Delivery solve.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct CapabilityResolutionTable {
     /// Always [`CAPABILITY_RESOLUTION_TABLE_SCHEMA`].
     pub schema: String,
@@ -2078,7 +2078,7 @@ pub struct CapabilityResolutionTable {
 }
 
 /// How one RouteId is realized under the host navigation binding.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RouteRealization {
     /// RouteId realized.
@@ -2096,7 +2096,7 @@ pub struct RouteRealization {
 }
 
 /// Table of RouteRealization rows for a Host+Delivery solve.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct RouteRealizationTable {
     /// Always [`ROUTE_REALIZATION_TABLE_SCHEMA`].
     pub schema: String,
@@ -2105,7 +2105,7 @@ pub struct RouteRealizationTable {
 }
 
 /// Resolution / assembly result - refs stable ids only (not a second IR).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HostResolutionManifest {
     /// Always [`HOST_RESOLUTION_MANIFEST_SCHEMA`].
@@ -2123,7 +2123,7 @@ pub struct HostResolutionManifest {
 }
 
 /// Solver check result: host + delivery + input + manifest + diagnostics.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileSolverCheckReport {
     /// Always [`SOLVER_CHECK_SCHEMA`].
@@ -2148,12 +2148,12 @@ pub struct ProfileSolverCheckReport {
 impl ProfileSolverCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Envelope header shared by Event / Patch / Capability / lifecycle envelopes.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExecutorEnvelopeHeader {
     /// Always [`EXECUTOR_ENVELOPE_HEADER_SCHEMA`].
@@ -2181,7 +2181,7 @@ impl ExecutorEnvelopeHeader {
 }
 
 /// Surface-sourced event entering the unified executor.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct EventEnvelope {
     /// Always [`EVENT_ENVELOPE_SCHEMA`].
@@ -2199,7 +2199,7 @@ pub struct EventEnvelope {
 }
 
 /// One logical write transaction spanning bindings across surfaces.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExecutorTransaction {
     /// Always [`EXECUTOR_TRANSACTION_SCHEMA`].
@@ -2217,7 +2217,7 @@ pub struct ExecutorTransaction {
 }
 
 /// Per-surface patch batch under one transaction / generation.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PatchBatch {
     /// Always [`PATCH_BATCH_SCHEMA`].
@@ -2235,7 +2235,7 @@ pub struct PatchBatch {
 }
 
 /// Algebraic fact about who owns a state slot (surface drivers must not own business state).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StateSlotFact {
     /// SlotId under check.
@@ -2248,7 +2248,7 @@ pub struct StateSlotFact {
 }
 
 /// Authoritative region terminate; only DisposeRegion may cancel foreign-surface tasks.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DisposeRegion {
     /// Always [`DISPOSE_REGION_SCHEMA`].
@@ -2264,7 +2264,7 @@ pub struct DisposeRegion {
 }
 
 /// Cancel request that must propagate to listed capability providers.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CancelRequest {
     /// Always [`CANCEL_REQUEST_SCHEMA`].
@@ -2280,7 +2280,7 @@ pub struct CancelRequest {
 }
 
 /// Algebraic Unified Executor scenario fixture (no real Surface adapters).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ExecutorScenario {
     /// Always [`EXECUTOR_SCENARIO_SCHEMA`].
@@ -2403,7 +2403,7 @@ impl ExecutorScenario {
 }
 
 /// Executor invariant check result for one scenario.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ExecutorCheckReport {
     /// Always [`EXECUTOR_CHECK_SCHEMA`].
     pub schema: String,
@@ -2421,12 +2421,12 @@ pub struct ExecutorCheckReport {
 impl ExecutorCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// One host's lifecycle slice in a cross-host scenario.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HostLifecycleSlice {
     /// HostId for this slice.
@@ -2439,7 +2439,7 @@ pub struct HostLifecycleSlice {
 }
 
 /// LifecycleMappingTable entry - refs host + unified event only.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LifecycleMappingEntry {
     /// Always [`LIFECYCLE_MAPPING_ENTRY_SCHEMA`].
@@ -2468,7 +2468,7 @@ pub struct LifecycleMappingEntry {
 }
 
 /// Cross-host table of LifecycleMappingEntry rows.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct LifecycleMappingTable {
     /// Always [`LIFECYCLE_MAPPING_TABLE_SCHEMA`].
     pub schema: String,
@@ -2500,7 +2500,7 @@ impl LifecycleMappingTable {
 }
 
 /// Crash recovery must reattach surfaces to the same owner - never duplicate.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RecoveryPolicy {
     /// Always [`RECOVERY_POLICY_SCHEMA`].
@@ -2530,7 +2530,7 @@ pub struct RecoveryPolicy {
 }
 
 /// Algebraic fixture: Browser + Mini + Native map to unified lifecycle + recovery.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LifecycleScenario {
     /// Always [`LIFECYCLE_SCENARIO_SCHEMA`].
@@ -2592,7 +2592,7 @@ impl LifecycleScenario {
 }
 
 /// Lifecycle + recovery check result for one scenario.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct LifecycleRecoveryCheckReport {
     /// Always [`LIFECYCLE_RECOVERY_CHECK_SCHEMA`].
     pub schema: String,
@@ -2610,12 +2610,12 @@ pub struct LifecycleRecoveryCheckReport {
 impl LifecycleRecoveryCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Structured package constraints proved at Delivery assembly time.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeliveryPackageConstraints {
     /// Always [`DELIVERY_PACKAGE_CONSTRAINTS_SCHEMA`].
@@ -2635,7 +2635,7 @@ pub struct DeliveryPackageConstraints {
 }
 
 /// Security policy for a Delivery (not a free-form string).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeliverySecurityPolicy {
     /// Always [`DELIVERY_SECURITY_POLICY_SCHEMA`].
@@ -2657,7 +2657,7 @@ pub struct DeliverySecurityPolicy {
 }
 
 /// Update / rollback policy - semantic changes must invalidate and re-prove.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeliveryUpdatePolicy {
     /// Always [`DELIVERY_UPDATE_POLICY_SCHEMA`].
@@ -2675,7 +2675,7 @@ pub struct DeliveryUpdatePolicy {
 }
 
 /// DeliveryArtifactManifest - refs stable ids only (no VPG / Plan IR copy).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeliveryArtifactManifest {
     /// Always [`DELIVERY_ARTIFACT_MANIFEST_SCHEMA`].
@@ -2706,7 +2706,7 @@ pub struct DeliveryArtifactManifest {
 }
 
 /// Proof that package / security / update constraints hold for a Delivery.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeliveryProofManifest {
     /// Always [`DELIVERY_PROOF_MANIFEST_SCHEMA`].
@@ -2734,7 +2734,7 @@ pub struct DeliveryProofManifest {
 }
 
 /// One host + delivery + proof unit inside a scenario.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeliveryProofUnit {
     /// Closed host family (`browser` | `mini` | `native`).
@@ -2748,7 +2748,7 @@ pub struct DeliveryProofUnit {
 }
 
 /// Algebraic fixture: Browser / Mini / Native delivery proofs.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeliveryProofScenario {
     /// Always [`DELIVERY_PROOF_SCENARIO_SCHEMA`].
@@ -2896,7 +2896,7 @@ impl DeliveryProofScenario {
 }
 
 /// Delivery proof check result for one multi-host scenario.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct DeliveryProofCheckReport {
     /// Always [`DELIVERY_PROOF_CHECK_SCHEMA`].
     pub schema: String,
@@ -2914,12 +2914,12 @@ pub struct DeliveryProofCheckReport {
 impl DeliveryProofCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Shared conformance fixture - stable ids only (no host-private objects).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConformanceFixture {
     /// Always [`CONFORMANCE_FIXTURE_SCHEMA`].
@@ -2959,7 +2959,7 @@ impl ConformanceFixture {
 }
 
 /// One slot value observed after the shared fixture script.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConformanceSlotValue {
     /// SlotId whose value was observed.
@@ -2969,7 +2969,7 @@ pub struct ConformanceSlotValue {
 }
 
 /// Algebraic state result after the shared fixture script.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConformanceStateSnapshot {
     /// Always [`CONFORMANCE_STATE_SNAPSHOT_SCHEMA`].
@@ -2990,7 +2990,7 @@ impl ConformanceStateSnapshot {
 }
 
 /// One trace event carrying stable ids and transaction / generation.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConformanceTraceEvent {
     /// EventId within the host run.
@@ -3008,7 +3008,7 @@ pub struct ConformanceTraceEvent {
 }
 
 /// Trace with sorted invariant keys shared across hosts.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConformanceTrace {
     /// Always [`CONFORMANCE_TRACE_SCHEMA`].
@@ -3022,7 +3022,7 @@ pub struct ConformanceTrace {
 }
 
 /// One host's algebraic run of the shared fixture.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConformanceHostRun {
     /// Always [`CONFORMANCE_HOST_RUN_SCHEMA`].
@@ -3050,7 +3050,7 @@ pub struct ConformanceHostRun {
 }
 
 /// Scenario: same fixture on WebSurface, TemplateSurface, and Web+Native mixed.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConformanceScenario {
     /// Always [`CONFORMANCE_SCENARIO_SCHEMA`].
@@ -3186,7 +3186,7 @@ impl ConformanceScenario {
 }
 
 /// Cross-host conformance check result for one scenario.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ConformanceCheckReport {
     /// Always [`CONFORMANCE_CHECK_SCHEMA`].
     pub schema: String,
@@ -3204,6 +3204,6 @@ pub struct ConformanceCheckReport {
 impl ConformanceCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }

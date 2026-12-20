@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Serialize;
+use data_model::{FromData, ToData};
 use vmz_types::{BindingKind, IrDepPath, ReactiveComponent, ViewAttr, ViewAttrValue, ViewNode};
 
 use crate::core::{escape_xml_attr, escape_xml_text};
@@ -26,7 +26,7 @@ pub enum MiniTemplateProfile {
 }
 
 /// Stable event handler row for Mini `event_table`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniEventHandler {
     /// Handler id (`h0`, `h1`, …).

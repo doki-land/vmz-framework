@@ -486,15 +486,44 @@ pub fn source_map_json(
             index += 1;
         }
     }
-    serde_json::json!({
-        "version": 3,
-        "file": file,
-        "sources": sources,
-        "sourcesContent": sources_content,
-        "names": [],
-        "mappings": mappings,
-    })
-    .to_string()
+    let mut fields: Vec<(String, data_model::DataValue)> = vec![
+        ("file".to_owned(), data_model::DataValue::String(file.to_owned())),
+        (
+            "mappings".to_owned(),
+            data_model::DataValue::String(mappings),
+        ),
+        ("names".to_owned(), data_model::DataValue::Array(vec![])),
+        (
+            "sources".to_owned(),
+            data_model::DataValue::Array(
+                sources
+                    .iter()
+                    .map(|item| data_model::DataValue::String(item.clone()))
+                    .collect(),
+            ),
+        ),
+        (
+            "sourcesContent".to_owned(),
+            data_model::DataValue::Array(
+                sources_content
+                    .iter()
+                    .map(|item| data_model::DataValue::String(item.clone()))
+                    .collect(),
+            ),
+        ),
+        ("version".to_owned(), data_model::DataValue::Integer(3)),
+    ];
+    fields.sort_by(|a, b| a.0.cmp(&b.0));
+    data_text_json::data::to_json_string(&data_model::DataValue::Object(
+        fields.into_iter().collect(),
+    ))
+    .unwrap_or_else(|_| "{}".into())
+}
+
+/// JSON 字符串字面量（含引号与转义）。
+pub(crate) fn js_string_literal(value: &str) -> String {
+    data_text_json::data::to_json_string(&data_model::DataValue::String(value.to_owned()))
+        .unwrap_or_else(|_| "\"\"".into())
 }
 
 fn vlq(value: i64) -> String {

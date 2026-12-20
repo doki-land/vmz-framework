@@ -12,8 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use boost_fs::walk::Walker;
-use serde::{Deserialize, Serialize};
-use serde_json::json;
+use data_model::{DataValue as Value, FromData, ToData, data_json};
 
 use vmz_protocol::{
     CheckReportStatus, DIAG_ARTIFACT_INVALID, Severity, TargetDiagnostic, VmzModuleKind,
@@ -48,7 +47,7 @@ pub const WECHAT_PACK_ROOT: &str = "dist/wechat";
 /// Contract written from defineConfig delivery.packaging.wechat.
 pub const WECHAT_PACKAGING_REL: &str = "dist/_vmz/wechat-packaging.json";
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, FromData)]
 #[serde(rename_all = "camelCase")]
 struct WechatPackagingSpec {
     #[serde(default)]
@@ -64,7 +63,9 @@ fn load_wechat_packaging(root: &Path) -> WechatPackagingSpec {
     let Ok(text) = fs::read_to_string(path) else {
         return WechatPackagingSpec::default();
     };
-    serde_json::from_str(&text).unwrap_or_default()
+    data_text_json::data::parse_data(&text)
+        .and_then(|value| <WechatPackagingSpec as FromData>::from_data(&value))
+        .unwrap_or_default()
 }
 
 fn wechat_app_id(spec: &WechatPackagingSpec) -> &str {
@@ -78,7 +79,7 @@ fn wechat_title(spec: &WechatPackagingSpec) -> &str {
 }
 
 /// One written WeChat page (or app chrome) file set.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct WechatPackFile {
     /// Deployment chunk id (`pages/home`).
@@ -92,7 +93,7 @@ pub struct WechatPackFile {
 }
 
 /// Aggregated WeChat packaging report.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniWechatPackReport {
     /// Always [`MINI_WECHAT_PACK_REPORT_SCHEMA`].
@@ -265,7 +266,9 @@ pub fn lower_miniprogram_wechat_packaging(root: &Path) -> MiniWechatPackReport {
                 continue;
             }
         };
-        let module: ProgramModule = match serde_json::from_str(&text) {
+        let module: ProgramModule = match data_text_json::data::parse_data(&text)
+            .and_then(|value| <ProgramModule as FromData>::from_data(&value))
+        {
             Ok(m) => m,
             Err(e) => {
                 diagnostics.push(diag(
@@ -368,7 +371,7 @@ pub fn lower_miniprogram_wechat_packaging(root: &Path) -> MiniWechatPackReport {
                             }
                         }
                     }
-                    tab_list.push(json!({
+                    tab_list.push(data_json!({
                         "pagePath": stem,
                         "text": tab.label,
                         "iconPath": icon_path,
@@ -416,15 +419,17 @@ pub fn lower_miniprogram_wechat_packaging(root: &Path) -> MiniWechatPackReport {
         }
     }
 
-    let share_title =
-        serde_json::to_string(wechat_title(&packaging)).unwrap_or_else(|_| "\"VMZ\"".into());
+    let share_title = data_text_json::data::to_json_string(&Value::String(
+        wechat_title(&packaging).to_owned(),
+    ))
+    .unwrap_or_else(|_| "\"VMZ\"".into());
 
     for page in pending {
         let wxml_rel = format!("{WECHAT_PACK_ROOT}/{}.wxml", page.stem);
         let wxss_rel = format!("{WECHAT_PACK_ROOT}/{}.wxss", page.stem);
         let json_rel = format!("{WECHAT_PACK_ROOT}/{}.json", page.stem);
         let js_rel = format!("{WECHAT_PACK_ROOT}/{}.js", page.stem);
-        let page_json = json!({
+        let page_json = data_json!({
             "usingComponents": {},
             "enableShareAppMessage": true
         });
@@ -470,7 +475,7 @@ pub fn lower_miniprogram_wechat_packaging(root: &Path) -> MiniWechatPackReport {
         });
     }
 
-    let mut app_json = json!({
+    let mut app_json = data_json!({
         "pages": app_pages,
         "window": {
             "navigationBarTitleText": wechat_title(&packaging),
@@ -481,14 +486,19 @@ pub fn lower_miniprogram_wechat_packaging(root: &Path) -> MiniWechatPackReport {
         "sitemapLocation": "sitemap.json"
     });
     if tab_ok && tab_list.len() >= 2 {
-        app_json["tabBar"] = json!({
-            "custom": true,
-            "color": TAB_COLOR,
-            "selectedColor": TAB_SELECTED_COLOR,
-            "backgroundColor": TAB_BG,
-            "borderStyle": "white",
-            "list": tab_list
-        });
+        if let Value::Object(app_object) = &mut app_json {
+            app_object.insert(
+                "tabBar",
+                data_json!({
+                    "custom": true,
+                    "color": TAB_COLOR,
+                    "selectedColor": TAB_SELECTED_COLOR,
+                    "backgroundColor": TAB_BG,
+                    "borderStyle": "white",
+                    "list": tab_list
+                }),
+            );
+        }
     }
     let app_json_rel = format!("{WECHAT_PACK_ROOT}/app.json");
     let app_json_body = vmz_generator::to_pretty_json(&app_json).unwrap_or_else(|_| "{}".into());
@@ -530,7 +540,7 @@ pub fn lower_miniprogram_wechat_packaging(root: &Path) -> MiniWechatPackReport {
         )),
     }
 
-    let sitemap = json!({
+    let sitemap = data_json!({
         "desc": "vmz wechat pack",
         "rules": [{ "action": "allow", "page": "*" }]
     });
@@ -543,7 +553,7 @@ pub fn lower_miniprogram_wechat_packaging(root: &Path) -> MiniWechatPackReport {
         let n = packaging.project_name.trim();
         if n.is_empty() { folder_name } else { n }
     };
-    let project_config = json!({
+    let project_config = data_json!({
         "description": "VMZ WeChat pack: open this folder in WeChat DevTools",
         "packOptions": { "ignore": [], "include": [] },
         "setting": {

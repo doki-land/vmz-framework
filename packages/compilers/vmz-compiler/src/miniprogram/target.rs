@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use boost_fs::walk::Walker;
-use serde_json::Value;
+use data_model::DataValue as Value;
 
 use vmz_protocol::{
     DIAG_DOM_LEAK_IN_PLAN, DIAG_UNKNOWN_VIEW_OP, MiniProgramArtifact, PlatformCapabilityProfile,
@@ -75,7 +75,7 @@ pub fn scan_plan_value_for_dom_leaks(path: &str, value: &Value, out: &mut Vec<Ta
     }
 
     for plan in plans {
-        let text = plan.to_string();
+        let text = data_text_json::data::to_json_string(plan).unwrap_or_default();
         for tok in FORBIDDEN_PLAN_TOKENS {
             if text.contains(tok) {
                 out.push(diag(
@@ -150,7 +150,7 @@ pub fn check_miniprogram_target_contract(root: &Path) -> TargetCheckReport {
     let programs = collect_program_json(root);
     for p in &programs {
         if let Ok(text) = fs::read_to_string(p) {
-            if let Ok(v) = serde_json::from_str::<Value>(&text) {
+            if let Ok(v) = data_text_json::data::parse_data(&text) {
                 let rel = p.strip_prefix(root).unwrap_or(p).to_string_lossy().replace('\\', "/");
                 scan_plan_value_for_dom_leaks(&rel, &v, &mut diagnostics);
             }

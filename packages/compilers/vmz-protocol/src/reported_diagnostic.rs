@@ -4,8 +4,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use serde::de::Error as DeError;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use data_model::{DataError, DataValue, FromData, ToData};
 
 use crate::dx::SourceSpan;
 use crate::severity::{Severity, severity_wire};
@@ -34,7 +33,7 @@ pub struct ReportedDiagnostic {
     pub args: Option<BTreeMap<String, String>>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(ToData, FromData)]
 struct ReportedDiagnosticWire {
     path: String,
     #[serde(with = "severity_wire")]
@@ -184,15 +183,15 @@ impl ReportedDiagnostic {
     }
 }
 
-impl Serialize for ReportedDiagnostic {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.to_wire().serialize(serializer)
+impl ToData for ReportedDiagnostic {
+    fn to_data(&self) -> DataValue {
+        self.to_wire().to_data()
     }
 }
 
-impl<'de> Deserialize<'de> for ReportedDiagnostic {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Ok(Self::from_wire(ReportedDiagnosticWire::deserialize(deserializer)?))
+impl FromData for ReportedDiagnostic {
+    fn from_data(value: &DataValue) -> Result<Self, DataError> {
+        Ok(Self::from_wire(ReportedDiagnosticWire::from_data(value)?))
     }
 }
 
@@ -225,5 +224,4 @@ impl ReportedDiagnostic {
     }
 }
 
-#[allow(dead_code)]
-fn _assert_de_error<E: DeError>() {}
+

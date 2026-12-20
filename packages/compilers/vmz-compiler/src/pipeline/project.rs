@@ -135,15 +135,15 @@ fn discover_dependency_units(root: &Path) -> Vec<VmzUnit> {
     let Ok(text) = fs::read_to_string(&pkg_path) else {
         return Vec::new();
     };
-    let Ok(pkg) = serde_json::from_str::<serde_json::Value>(&text) else {
+    let Ok(pkg) = data_text_json::data::parse_data(&text) else {
         return Vec::new();
     };
 
     let mut names = BTreeSet::new();
     for key in ["dependencies", "devDependencies"] {
         if let Some(obj) = pkg.get(key).and_then(|v| v.as_object()) {
-            for name in obj.keys() {
-                names.insert(name.clone());
+            for (name, _) in obj.iter() {
+                names.insert(name.to_owned());
             }
         }
     }

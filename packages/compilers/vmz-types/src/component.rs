@@ -15,7 +15,7 @@
 //! - `src/components/**` - auto-available in templates by file name
 //! - `src/server/**` - server implementation libraries (`#server/...`)
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 use crate::SourceRange;
 
@@ -31,7 +31,7 @@ pub enum Visibility {
 }
 
 /// How a field participates in the component contract.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum FieldKind {
     /// `public` field on the default-exported class -> component prop.
@@ -70,7 +70,7 @@ pub struct FieldDecl {
 }
 
 /// REST surface from `@Get` / `@Post` / ... on a server method.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 pub struct HttpRoute {
     /// Uppercase verb: GET, POST, PUT, DELETE, PATCH.
     pub verb: String,

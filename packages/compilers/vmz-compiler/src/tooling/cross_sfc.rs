@@ -33,7 +33,7 @@ pub const DIAG_CLASS_NAME_MISMATCH: &str = "vmz::dx::class_name_mismatch";
 
 /// One template↔script source-map edge (absolute file byte offsets).
 #[derive(
-    Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq,
+    Debug, Clone, data_model::ToData, data_model::FromData, PartialEq, Eq,
 )]
 pub struct TemplateScriptMapEntry {
     /// Always [`SOURCE_MAP_SCHEMA`].
@@ -55,7 +55,7 @@ pub struct TemplateScriptMapEntry {
 
 /// Workspace-wide Symbol/Reference index plus template↔script source map.
 #[derive(
-    Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq,
+    Debug, Clone, data_model::ToData, data_model::FromData, PartialEq, Eq,
 )]
 pub struct SymbolIndexDocument {
     /// Always [`SYMBOL_INDEX_SCHEMA`].
@@ -71,7 +71,7 @@ pub struct SymbolIndexDocument {
 
 /// Cross-SFC check report: index + safe-fix CodeActions + diagnostics.
 #[derive(
-    Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq,
+    Debug, Clone, data_model::ToData, data_model::FromData, PartialEq, Eq,
 )]
 pub struct CrossSfcCheckReport {
     /// Always [`CROSS_SFC_CHECK_SCHEMA`].

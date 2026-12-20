@@ -10,8 +10,7 @@
 use std::fs;
 use std::path::Path;
 
-use serde::Serialize;
-use serde_json::{Value, json};
+use data_model::{DataValue as Value, ToData, data_json};
 
 use vmz_protocol::{CheckReportStatus, DIAG_ARTIFACT_INVALID, Severity, TargetDiagnostic};
 
@@ -37,7 +36,7 @@ pub const MINI_VENDOR_TOOLING_SCHEMA: &str = "vmz.mini.vendor_tooling.v0";
 pub const MINI_DEV_SESSION_SCHEMA: &str = "vmz.mini.dev_session.v0";
 
 /// Aggregated tooling/deploy report.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct MiniToolingDeployReport {
     /// Always [`MINI_TOOLING_DEPLOY_REPORT_SCHEMA`].
@@ -73,12 +72,12 @@ fn diag(
 }
 
 fn build_deploy_package(rss: &MiniRouteServerStyleReport, wechat: &MiniWechatPackReport) -> Value {
-    let pages = rss.route_table.get("pages").cloned().unwrap_or_else(|| json!([]));
+    let pages = rss.route_table.get("pages").cloned().unwrap_or_else(|| data_json!([]));
     let artifacts: Vec<Value> = rss
         .artifacts
         .iter()
         .map(|a| {
-            json!({
+            data_json!({
                 "chunkId": a.chunk_id,
                 "unitName": a.unit_name,
                 "artifactPath": a.artifact_path,
@@ -91,23 +90,29 @@ fn build_deploy_package(rss: &MiniRouteServerStyleReport, wechat: &MiniWechatPac
     let mut route_links = Vec::new();
     for a in &rss.artifacts {
         if let Some(man_raw) = &a.artifact.manifest {
-            if let Ok(man) = serde_json::from_str::<Value>(man_raw) {
-                if let Some(caps) =
-                    man.pointer("/serverTransport/capabilities").and_then(|v| v.as_array())
+            if let Ok(man) = data_text_json::data::parse_data(man_raw) {
+                if let Some(caps) = man
+                    .get("serverTransport")
+                    .and_then(|v| v.get("capabilities"))
+                    .and_then(Value::as_array)
                 {
                     for c in caps {
                         let mut row = c.clone();
-                        if let Some(obj) = row.as_object_mut() {
-                            obj.insert("chunkId".into(), json!(a.chunk_id));
+                        if let Value::Object(obj) = &mut row {
+                            obj.insert("chunkId", data_json!(a.chunk_id));
                         }
                         server_caps.push(row);
                     }
                 }
-                if let Some(links) = man.pointer("/routes/links").and_then(|v| v.as_array()) {
+                if let Some(links) = man
+                    .get("routes")
+                    .and_then(|v| v.get("links"))
+                    .and_then(Value::as_array)
+                {
                     for l in links {
                         let mut row = l.clone();
-                        if let Some(obj) = row.as_object_mut() {
-                            obj.insert("fromChunkId".into(), json!(a.chunk_id));
+                        if let Value::Object(obj) = &mut row {
+                            obj.insert("fromChunkId", data_json!(a.chunk_id));
                         }
                         route_links.push(row);
                     }
@@ -116,7 +121,7 @@ fn build_deploy_package(rss: &MiniRouteServerStyleReport, wechat: &MiniWechatPac
         }
     }
 
-    json!({
+    data_json!({
         "schema": MINI_DEPLOY_PACKAGE_SCHEMA,
         "platformId": "mini-program",
         "adapterId": "wechat-miniprogram",
@@ -195,7 +200,7 @@ pub fn lower_miniprogram_tooling_deploy(root: &Path) -> MiniToolingDeployReport 
             status: CheckReportStatus::Failed,
             dialect: MINI_TEMPLATE_DIALECT.into(),
             package_path: package_rel.into(),
-            package: json!({ "schema": MINI_DEPLOY_PACKAGE_SCHEMA }),
+            package: data_json!({ "schema": MINI_DEPLOY_PACKAGE_SCHEMA }),
             route_server_style_status: rss.status,
             diagnostics,
         };
@@ -213,7 +218,7 @@ pub fn lower_miniprogram_tooling_deploy(root: &Path) -> MiniToolingDeployReport 
             status: CheckReportStatus::Failed,
             dialect: MINI_TEMPLATE_DIALECT.into(),
             package_path: package_rel.into(),
-            package: json!({ "schema": MINI_DEPLOY_PACKAGE_SCHEMA }),
+            package: data_json!({ "schema": MINI_DEPLOY_PACKAGE_SCHEMA }),
             route_server_style_status: rss.status,
             diagnostics,
         };
@@ -237,7 +242,7 @@ pub fn lower_miniprogram_tooling_deploy(root: &Path) -> MiniToolingDeployReport 
 
     // Host harness sidecar for Node test / dev discovery (same constraints as package.host).
     let harness_abs = root.join("dist").join("_vmz").join("mini-deploy").join("host-harness.json");
-    let harness = json!({
+    let harness = data_json!({
         "schema": MINI_HOST_SCHEMA,
         "packagePath": package_rel,
         "kind": "deterministic-interpreter",

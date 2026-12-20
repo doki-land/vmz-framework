@@ -27,8 +27,10 @@ pub fn rewrite_import_meta(source: &str, fields: &[ImportMetaField<'_>]) -> Resu
     }
     let mut literals = Vec::with_capacity(fields.len());
     for field in fields {
-        let literal = serde_json::to_string(field.value)
-            .map_err(|error| format!("import.meta.{} 字面量编码失败: {error}", field.member))?;
+        let literal = data_text_json::data::to_json_string(&data_model::DataValue::String(
+            field.value.to_owned(),
+        ))
+        .map_err(|error| format!("import.meta.{} 字面量编码失败: {error}", field.member))?;
         literals.push((field.member, literal));
     }
     let mut patches = Vec::new();

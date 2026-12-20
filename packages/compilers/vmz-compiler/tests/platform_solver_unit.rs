@@ -42,10 +42,10 @@ fn rejects_surface_no_match() {
     let delivery = DeliveryProfile::browser_bundled_example(&host);
     let mut input = ProfileSolverInput::browser_counter_example();
     input.regions[0].requirements.required_operations = vec!["NativeTextureMount".into()];
-    fs::write(dir.join("host-profile.json"), serde_json::to_string_pretty(&host).unwrap()).unwrap();
-    fs::write(dir.join("delivery-profile.json"), serde_json::to_string_pretty(&delivery).unwrap())
+    fs::write(dir.join("host-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&host)).unwrap()).unwrap();
+    fs::write(dir.join("delivery-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&delivery)).unwrap())
         .unwrap();
-    fs::write(dir.join("solver-input.json"), serde_json::to_string_pretty(&input).unwrap())
+    fs::write(dir.join("solver-input.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&input)).unwrap())
         .unwrap();
     let report = check_profile_solver(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -81,10 +81,10 @@ fn rejects_surface_ambiguous() {
     // Recompute digest not needed for solver; hostProfileRef still ok.
     delivery.resolution_digest = None;
     let input = ProfileSolverInput::browser_counter_example();
-    fs::write(dir.join("host-profile.json"), serde_json::to_string_pretty(&host).unwrap()).unwrap();
-    fs::write(dir.join("delivery-profile.json"), serde_json::to_string_pretty(&delivery).unwrap())
+    fs::write(dir.join("host-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&host)).unwrap()).unwrap();
+    fs::write(dir.join("delivery-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&delivery)).unwrap())
         .unwrap();
-    fs::write(dir.join("solver-input.json"), serde_json::to_string_pretty(&input).unwrap())
+    fs::write(dir.join("solver-input.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&input)).unwrap())
         .unwrap();
     let report = check_profile_solver(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -104,10 +104,10 @@ fn rejects_capability_unresolved() {
     let delivery = DeliveryProfile::browser_bundled_example(&host);
     let mut input = ProfileSolverInput::browser_counter_example();
     input.capabilities[0].capability_id = "vmz.capability.missing".into();
-    fs::write(dir.join("host-profile.json"), serde_json::to_string_pretty(&host).unwrap()).unwrap();
-    fs::write(dir.join("delivery-profile.json"), serde_json::to_string_pretty(&delivery).unwrap())
+    fs::write(dir.join("host-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&host)).unwrap()).unwrap();
+    fs::write(dir.join("delivery-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&delivery)).unwrap())
         .unwrap();
-    fs::write(dir.join("solver-input.json"), serde_json::to_string_pretty(&input).unwrap())
+    fs::write(dir.join("solver-input.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&input)).unwrap())
         .unwrap();
     let report = check_profile_solver(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -142,10 +142,10 @@ fn rejects_permission_undeclared() {
         permissions: vec!["camera".into()],
         region_id: None,
     });
-    fs::write(dir.join("host-profile.json"), serde_json::to_string_pretty(&host).unwrap()).unwrap();
-    fs::write(dir.join("delivery-profile.json"), serde_json::to_string_pretty(&delivery).unwrap())
+    fs::write(dir.join("host-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&host)).unwrap()).unwrap();
+    fs::write(dir.join("delivery-profile.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&delivery)).unwrap())
         .unwrap();
-    fs::write(dir.join("solver-input.json"), serde_json::to_string_pretty(&input).unwrap())
+    fs::write(dir.join("solver-input.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&input)).unwrap())
         .unwrap();
     let report = check_profile_solver(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);

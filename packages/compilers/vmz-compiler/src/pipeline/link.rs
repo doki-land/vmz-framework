@@ -92,7 +92,7 @@ pub fn parse_route_contract(block: &DataBlock) -> Result<RouteContractData, Stri
                 block.lang.as_deref().unwrap_or("")
             ));
         }
-        let value: serde_json::Value =
+        let value: data_model::DataValue =
             vmz_generator::json5::parse(body).map_err(|e| format!("invalid `<router>` JSON5: {e}"))?;
         let Some(obj) = value.as_object() else {
             return Err("`<router>` must be a JSON5 object".into());
@@ -112,7 +112,7 @@ pub fn parse_route_contract(block: &DataBlock) -> Result<RouteContractData, Stri
             .and_then(|v| v.as_str())
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
-        reject_wechat_tab_keys(obj.keys())?;
+        reject_wechat_tab_keys(obj.iter().map(|(key, _)| key))?;
         let tab = match obj.get("tab") {
             None => None,
             Some(v) => Some(parse_route_tab(v)?),
@@ -130,9 +130,9 @@ pub fn parse_route_contract(block: &DataBlock) -> Result<RouteContractData, Stri
     Ok(RouteContractData { id, path, load, tab: None })
 }
 
-fn reject_wechat_tab_keys<'a>(keys: impl Iterator<Item = &'a String>) -> Result<(), String> {
+fn reject_wechat_tab_keys<'a>(keys: impl Iterator<Item = &'a str>) -> Result<(), String> {
     for k in keys {
-        if matches!(k.as_str(), "tabBar" | "iconPath" | "selectedIconPath" | "pagePath" | "custom")
+        if matches!(k, "tabBar" | "iconPath" | "selectedIconPath" | "pagePath" | "custom")
         {
             return Err(format!(
                 "`<router>.{k}` is WeChat tabBar JSON; use `tab: {{ order, label, icon }}`"
@@ -142,14 +142,14 @@ fn reject_wechat_tab_keys<'a>(keys: impl Iterator<Item = &'a String>) -> Result<
     Ok(())
 }
 
-fn parse_route_tab(value: &serde_json::Value) -> Result<RouteTabDecl, String> {
+fn parse_route_tab(value: &data_model::DataValue) -> Result<RouteTabDecl, String> {
     let Some(obj) = value.as_object() else {
         return Err("`<router>.tab` must be an object".into());
     };
-    for k in obj.keys() {
-        if !matches!(k.as_str(), "order" | "label" | "icon" | "selectedIcon") {
+    for (k, _) in obj.iter() {
+        if !matches!(k, "order" | "label" | "icon" | "selectedIcon") {
             if matches!(
-                k.as_str(),
+                k,
                 "text" | "pagePath" | "iconPath" | "selectedIconPath" | "custom"
             ) {
                 return Err(format!(
@@ -187,19 +187,19 @@ fn parse_route_tab(value: &serde_json::Value) -> Result<RouteTabDecl, String> {
     Ok(RouteTabDecl { order, label, icon, selected_icon })
 }
 
-fn parse_tab_order(value: &serde_json::Value) -> Result<u32, String> {
-    let n = if let Some(u) = value.as_u64() {
+fn parse_tab_order(value: &data_model::DataValue) -> Result<u32, String> {
+    let n = if let Some(u) = value.as_u128() {
         u
-    } else if let Some(i) = value.as_i64() {
+    } else if let Some(i) = value.as_i128() {
         if i < 0 {
             return Err("`<router>.tab.order` must be >= 0".into());
         }
-        i as u64
+        i as u128
     } else if let Some(f) = value.as_f64() {
         if !f.is_finite() || f.fract() != 0.0 || f < 0.0 {
             return Err("`<router>.tab.order` must be a non-negative integer".into());
         }
-        f as u64
+        f as u128
     } else {
         return Err("`<router>.tab.order` must be a non-negative integer".into());
     };

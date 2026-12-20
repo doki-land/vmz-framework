@@ -5,8 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use data_model::{DataValue as Value, FromData, ToData};
 
 use crate::causal_replay;
 
@@ -47,7 +46,7 @@ impl McpSession {
 }
 
 /// JSON Schema property fragment for MCP `inputSchema`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 pub struct JsonSchemaProperty {
     /// JSON Schema `type` for this property (for example `"string"`).
     #[serde(rename = "type")]
@@ -58,7 +57,7 @@ pub struct JsonSchemaProperty {
 }
 
 /// JSON Schema object fragment for MCP tool `inputSchema`.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, ToData)]
 pub struct JsonSchemaObject {
     /// JSON Schema `type` for the root object (always `"object"` here).
     #[serde(rename = "type")]
@@ -71,7 +70,7 @@ pub struct JsonSchemaObject {
 }
 
 /// One tool entry returned by MCP `tools/list`.
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolDesc {
     /// Tool identifier passed to `tools/call`.
@@ -133,27 +132,27 @@ pub fn list_tools() -> Vec<ToolDesc> {
     ]
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 struct EmptyObject {}
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct McpToolsCapability {}
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct McpCapabilities {
     tools: McpToolsCapability,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct ServerInfo {
     name: &'static str,
     version: &'static str,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct McpInitializeResult {
     protocol_version: &'static str,
@@ -161,20 +160,20 @@ struct McpInitializeResult {
     server_info: ServerInfo,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct ToolsListResult {
     tools: Vec<ToolDesc>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 struct TextContentPart {
     #[serde(rename = "type")]
     part_type: &'static str,
     text: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct ToolSuccessResult {
     content: Vec<TextContentPart>,
@@ -182,35 +181,35 @@ struct ToolSuccessResult {
     is_error: bool,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct ToolErrorResult {
     content: Vec<TextContentPart>,
     is_error: bool,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 struct JsonRpcErrorBody {
     code: i64,
     message: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 struct JsonRpcOkEnvelope {
     jsonrpc: &'static str,
     id: Value,
     result: Value,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 struct JsonRpcErrEnvelope {
     jsonrpc: &'static str,
     id: Value,
     error: JsonRpcErrorBody,
 }
 
-fn to_rpc_value<T: Serialize>(value: &T) -> Value {
-    serde_json::to_value(value).unwrap_or(Value::Null)
+fn to_rpc_value<T: ToData + ?Sized>(value: &T) -> Value {
+    value.to_data()
 }
 
 /// Build the MCP `initialize` result (protocol version, tools capability, server info).
@@ -222,13 +221,13 @@ pub fn initialize_result() -> Value {
     })
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase")]
 struct ExplainArgs {
     target: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase")]
 struct TraceArgs {
     trace_json: String,
@@ -236,7 +235,11 @@ struct TraceArgs {
 
 fn text_content(body: Value) -> Value {
     to_rpc_value(&ToolSuccessResult {
-        content: vec![TextContentPart { part_type: "text", text: body.to_string() }],
+        content: vec![TextContentPart {
+            part_type: "text",
+            text: data_text_json::data::to_json_string(&body)
+                .unwrap_or_else(|_| "null".into()),
+        }],
         structured_content: body,
         is_error: false,
     })
@@ -253,7 +256,7 @@ fn error_content(message: impl Into<String>) -> Value {
 pub fn call_tool(session: &McpSession, name: &str, arguments: Value) -> Value {
     match name {
         TOOL_EXPLAIN => {
-            let Ok(args) = serde_json::from_value::<ExplainArgs>(arguments) else {
+            let Ok(args) = ExplainArgs::from_data(&arguments) else {
                 return error_content("invalid arguments: need { target }");
             };
             let target = args.target.trim();
@@ -267,14 +270,14 @@ pub fn call_tool(session: &McpSession, name: &str, arguments: Value) -> Value {
             text_content(to_rpc_value(&doc))
         }
         TOOL_INGEST_TRACE => {
-            let Ok(args) = serde_json::from_value::<TraceArgs>(arguments) else {
+            let Ok(args) = TraceArgs::from_data(&arguments) else {
                 return error_content("invalid arguments: need { traceJson }");
             };
             let doc = causal_replay::ingest_runtime_trace(&args.trace_json);
             text_content(to_rpc_value(&doc))
         }
         TOOL_REPLAY_CAUSAL => {
-            let Ok(args) = serde_json::from_value::<TraceArgs>(arguments) else {
+            let Ok(args) = TraceArgs::from_data(&arguments) else {
                 return error_content("invalid arguments: need { traceJson }");
             };
             let doc = causal_replay::replay_causal(
@@ -308,7 +311,7 @@ pub fn dispatch(session: &McpSession, request: &Value) -> Option<Value> {
             let args = params
                 .get("arguments")
                 .cloned()
-                .unwrap_or_else(|| Value::Object(serde_json::Map::new()));
+                .unwrap_or_else(|| Value::Object(data_model::DataObject::new()));
             call_tool(session, name, args)
         }
         "ping" => to_rpc_value(&EmptyObject {}),

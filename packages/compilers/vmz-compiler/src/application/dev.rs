@@ -140,13 +140,18 @@ fn load_unavailable(host_root: &Path) -> BTreeSet<String> {
     let Ok(text) = fs::read_to_string(path) else {
         return BTreeSet::new();
     };
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
+    let Ok(value) = data_text_json::data::parse_data(&text) else {
         return BTreeSet::new();
     };
     let arr = value
         .as_array()
-        .cloned()
-        .or_else(|| value.get("applications").and_then(|v| v.as_array().cloned()))
+        .map(<[data_model::DataValue]>::to_vec)
+        .or_else(|| {
+            value
+                .get("applications")
+                .and_then(data_model::DataValue::as_array)
+                .map(<[data_model::DataValue]>::to_vec)
+        })
         .unwrap_or_default();
     arr.into_iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect()
 }
@@ -509,7 +514,8 @@ fn build_deploy_proof(
     artifacts: &[ApplicationArtifact],
     diagnostics: &mut Vec<ApplicationDiagnostic>,
 ) -> ApplicationDeployAdapterProof {
-    let table_json = serde_json::to_string(mount_table).unwrap_or_default();
+    let table_json = data_text_json::data::to_json_string(&data_model::ToData::to_data(mount_table))
+        .unwrap_or_default();
     let refs_only = !table_json.contains("programGraph")
         && !table_json.contains("executionPlan")
         && !table_json.contains("\"program\"")

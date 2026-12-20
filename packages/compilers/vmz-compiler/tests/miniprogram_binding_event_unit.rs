@@ -72,8 +72,8 @@ fn counter_emits_handler_and_affected_text_binding() {
     assert!(tpl.contains("{{b.B_1}}"));
     assert!(!tpl.contains("@click"));
 
-    let events: serde_json::Value =
-        serde_json::from_str(art.event_table.as_deref().unwrap()).unwrap();
+    let events: data_model::DataValue =
+        data_text_json::data::parse_data(art.event_table.as_deref().unwrap()).unwrap();
     assert_eq!(events["schema"], MINI_EVENT_TABLE_SCHEMA);
     let h0 = &events["handlers"][0];
     assert_eq!(h0["handlerId"], "h0");
@@ -82,13 +82,13 @@ fn counter_emits_handler_and_affected_text_binding() {
     assert_eq!(h0["affectedBindings"][0], 1);
     assert_eq!(h0["patchPaths"][0], "b.B_1");
 
-    let patch: serde_json::Value =
-        serde_json::from_str(art.data_patch_table.as_deref().unwrap()).unwrap();
+    let patch: data_model::DataValue =
+        data_text_json::data::parse_data(art.data_patch_table.as_deref().unwrap()).unwrap();
     assert_eq!(patch["schema"], MINI_DATA_PATCH_TABLE_SCHEMA);
     assert!(patch["bindings"].as_array().unwrap().iter().any(|b| b["bindingId"] == 1));
     assert!(
         patch["fields"].as_array().unwrap().iter().any(|f| {
-            f["fieldId"] == 0 && f["affects"].as_array().unwrap().iter().any(|a| a == 1)
+            f["fieldId"] == 0 && f["affects"].as_array().unwrap().iter().any(|a| *a == 1)
         })
     );
 }

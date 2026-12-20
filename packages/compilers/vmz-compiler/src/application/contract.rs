@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
+use data_model::DataValue as Value;
 use vmz_protocol::{
     APPLICATION_CATALOG_SCHEMA, APPLICATION_CHECK_SCHEMA, APPLICATION_DESCRIPTOR_SCHEMA,
     APPLICATIONS_CONFIG_SCHEMA, ApplicationCatalog, ApplicationCatalogEntry,
@@ -90,7 +90,7 @@ fn resolve_descriptors(
                 continue;
             }
         };
-        let value: Value = match serde_json::from_str(&text) {
+        let value: Value = match data_text_json::data::parse_data(&text) {
             Ok(v) => v,
             Err(e) => {
                 diagnostics.push(error(

@@ -4,7 +4,7 @@
 //! protocol ids the native side speaks. Nested `dx()` / `test()` / ... helpers
 //! return the frozen per-domain catalogs without a second handshake round-trip.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 use crate::application::{APPLICATION_PROTOCOL, ApplicationProtocolCatalog};
 use crate::dx::{DX_PROTOCOL, DxCatalog};
@@ -22,7 +22,7 @@ use crate::test::{TEST_PROTOCOL, TestCatalog};
 pub const PROTOCOL_CATALOG_SCHEMA: &str = "vmz.protocol.v0";
 
 /// One named domain entry inside [`ProtocolCatalog::domains`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ProtocolDomain {
     /// Domain key (`dx`, `test`, `application`, `locale`, ...).
     pub kind: String,
@@ -31,7 +31,7 @@ pub struct ProtocolDomain {
 }
 
 /// Root handshake document: core schema pins plus the domain table.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ProtocolCatalog {
     /// Always [`PROTOCOL_CATALOG_SCHEMA`].
     pub schema: String,
@@ -74,7 +74,7 @@ impl ProtocolCatalog {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 
     /// Nested DX (rename / explain / symbols / ...) catalog.

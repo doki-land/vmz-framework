@@ -62,7 +62,7 @@ fn artifacts_are_independent_and_mount_table_is_refs_only() {
     let hashes: HashSet<_> =
         report.artifacts.iter().map(|x| x.program_graph_ref.hash.as_str()).collect();
     assert_eq!(hashes.len(), 2);
-    let mt = serde_json::to_string(&report.mount_table).unwrap();
+    let mt = data_text_json::data::to_json_string(&data_model::ToData::to_data(&report.mount_table)).unwrap();
     assert!(!mt.contains("programGraph"));
     assert!(mt.contains("artifactRef"));
     assert_eq!(

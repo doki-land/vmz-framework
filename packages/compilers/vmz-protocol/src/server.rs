@@ -4,7 +4,7 @@
 //! and Delivery decisions that place a server slice into the browser. Values of
 //! secrets never appear on the wire; only binding identities do.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 /// Umbrella server-boundary protocol.
 pub const SERVER_PROTOCOL: &str = "vmz.server.protocol.v0";
@@ -32,7 +32,7 @@ pub const DIAG_CLIENT_DATA_MAY_DUPLICATE_CAPABILITY: &str =
     "vmz::server::client_data_may_duplicate_capability";
 
 /// Protocol catalog for handshake / gates.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ServerProtocolCatalog {
     /// `SERVER_PROTOCOL`
     pub schema: String,
@@ -47,7 +47,7 @@ pub struct ServerProtocolCatalog {
 }
 
 /// One catalog document entry.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct ServerDocumentKind {
     /// Document kind id.
     pub kind: String,
@@ -84,6 +84,6 @@ impl ServerProtocolCatalog {
 
     /// Pretty JSON for N-API / gates.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }

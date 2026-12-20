@@ -13,10 +13,10 @@ use crate::plugin::{
     ApplyContributionsReport, ContributionBatch, ContributionStore, PLUGIN_PROTOCOL_V1,
 };
 use crate::session_graph::SessionGraph;
-use serde::Deserialize;
+use data_model::FromData;
 
 /// Typed slice of a deployment-unit JSON row for explain (avoids `serde_json::Value`).
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase")]
 struct ExplainDeploymentUnitSlice {
     #[serde(default)]
@@ -477,7 +477,9 @@ impl Workspace {
             .collect();
 
         let unit_value = matched_unit.and_then(|u| {
-            let slice: ExplainDeploymentUnitSlice = serde_json::from_str(&u).ok()?;
+            let slice: ExplainDeploymentUnitSlice = data_text_json::data::parse_data(&u)
+                .and_then(|value| FromData::from_data(&value))
+                .ok()?;
             Some(vmz_protocol::ExplainDeploymentUnit {
                 chunk_id: slice.chunk_id.or_else(|| chunk_id.clone()),
                 kind: slice.kind,
@@ -487,10 +489,18 @@ impl Workspace {
         let program_value = program_summary
             .as_str()
             .ne("null")
-            .then(|| serde_json::from_str::<vmz_protocol::ExplainProgramRef>(&program_summary).ok())
+            .then(|| {
+                data_text_json::data::parse_data(&program_summary)
+                    .and_then(|value| vmz_protocol::ExplainProgramRef::from_data(&value))
+                    .ok()
+            })
             .flatten();
         let edge_value = (edge_json.as_str() != "null")
-            .then(|| serde_json::from_str::<vmz_protocol::ExplainEdgeRef>(&edge_json).ok())
+            .then(|| {
+                data_text_json::data::parse_data(&edge_json)
+                    .and_then(|value| vmz_protocol::ExplainEdgeRef::from_data(&value))
+                    .ok()
+            })
             .flatten();
         let contrib_values: Vec<vmz_protocol::ExplainContribution> = matched_contribs
             .iter()
@@ -544,7 +554,9 @@ impl Workspace {
 
     /// plan RouteId/field rename → WorkspaceEditPlan with proven TextEdits.
     pub fn plan_rename(&self, intent_json: &str) -> String {
-        let intent: vmz_protocol::RenameIntent = match serde_json::from_str(intent_json) {
+        let intent: vmz_protocol::RenameIntent = match data_text_json::data::parse_data(intent_json)
+            .and_then(|value| vmz_protocol::RenameIntent::from_data(&value))
+        {
             Ok(v) => v,
             Err(e) => {
                 return vmz_protocol::WorkspaceEditPlan::rejected(
@@ -592,12 +604,14 @@ impl Workspace {
     /// explain rename causal chain (symbol → edits → chunks → tests).
     pub fn explain_rename_chain(&self, intent_json: &str) -> String {
         let plan_json = self.plan_rename(intent_json);
-        let plan: vmz_protocol::WorkspaceEditPlan = serde_json::from_str(&plan_json)
+        let plan: vmz_protocol::WorkspaceEditPlan = data_text_json::data::parse_data(&plan_json)
+            .and_then(|value| vmz_protocol::WorkspaceEditPlan::from_data(&value))
             .unwrap_or_else(|_| {
                 vmz_protocol::WorkspaceEditPlan::rejected("parse", "dx.rename.invalid_json")
             });
-        let intent: vmz_protocol::RenameIntent =
-            serde_json::from_str(intent_json).unwrap_or_else(|_| {
+        let intent: vmz_protocol::RenameIntent = data_text_json::data::parse_data(intent_json)
+            .and_then(|value| vmz_protocol::RenameIntent::from_data(&value))
+            .unwrap_or_else(|_| {
                 vmz_protocol::RenameIntent::new(vmz_protocol::StableIdKind::RouteId, "?", "?")
             });
         let kind = vmz_protocol::is_rename_kind(intent.kind)
@@ -644,7 +658,9 @@ impl Workspace {
 
     /// atomically apply a ready WorkspaceEditPlan and mark edited paths dirty.
     pub fn apply_workspace_edit(&mut self, plan_json: &str) -> String {
-        let plan: vmz_protocol::WorkspaceEditPlan = match serde_json::from_str(plan_json) {
+        let plan: vmz_protocol::WorkspaceEditPlan = match data_text_json::data::parse_data(plan_json)
+            .and_then(|value| vmz_protocol::WorkspaceEditPlan::from_data(&value))
+        {
             Ok(v) => v,
             Err(e) => {
                 return vmz_protocol::WorkspaceEditPlan::rejected(
@@ -695,7 +711,9 @@ impl Workspace {
 
     /// apply atomic TextEdit batch (`vmz.dx.semantic_transaction.v0`).
     pub fn apply_semantic_transaction(&mut self, edits_json: &str) -> String {
-        let edits: Vec<vmz_protocol::TextEdit> = match serde_json::from_str(edits_json) {
+        let edits: Vec<vmz_protocol::TextEdit> = match data_text_json::data::parse_data(edits_json)
+            .and_then(|value| <Vec<vmz_protocol::TextEdit> as FromData>::from_data(&value))
+        {
             Ok(v) => v,
             Err(e) => {
                 return vmz_protocol::SemanticTransactionDocument::rejected(
@@ -999,7 +1017,7 @@ fn resolve_explain_target(
             return (
                 vmz_protocol::ExplainKind::Capability,
                 Some(unit.chunk_id.clone()),
-                serde_json::to_string(unit).ok(),
+                data_text_json::data::to_json_string(&data_model::ToData::to_data(unit)).ok(),
                 None,
             );
         }
@@ -1052,8 +1070,10 @@ fn resolve_explain_target(
 }
 
 fn explain_edge(_program_json: &str, sel: &str) -> String {
-    serde_json::to_string(&vmz_protocol::ExplainEdgeRef { selector: sel.to_string() })
-        .unwrap_or_else(|_| "{}".into())
+    data_text_json::data::to_json_string(&data_model::ToData::to_data(
+        &vmz_protocol::ExplainEdgeRef { selector: sel.to_string() },
+    ))
+    .unwrap_or_else(|_| "{}".into())
 }
 
 fn extract_json_str_line(line: &str, key: &str) -> Option<String> {
@@ -1078,10 +1098,12 @@ fn summarize_program_json(text: &str) -> String {
         + text.matches("\"kind\": \"writes\"").count()
         + text.matches("\"kind\": \"calls\"").count()
         + text.matches("\"kind\": \"region_stable\"").count()) as u64;
-    serde_json::to_string(&vmz_protocol::ExplainProgramRef {
-        path: name,
-        edge_count: Some(edge_count),
-        binding_id: None,
-    })
+    data_text_json::data::to_json_string(&data_model::ToData::to_data(
+        &vmz_protocol::ExplainProgramRef {
+            path: name,
+            edge_count: Some(edge_count),
+            binding_id: None,
+        },
+    ))
     .unwrap_or_else(|_| "{}".into())
 }

@@ -1,9 +1,9 @@
 //! Language-neutral diagnostic severity.
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use data_model::{DataError, DataValue, FromData, ToData};
 
 /// Diagnostic severity carried by VMZ wire protocols.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 pub enum Severity {
     /// A compilation or validation error.
     Error,
@@ -27,21 +27,26 @@ pub fn parse_severity(value: &str) -> Option<Severity> {
 pub mod severity_wire {
     use super::*;
 
-    /// Serialize `Severity` as `error`, `warning`, or `advice`.
-    pub fn serialize<S: Serializer>(value: &Severity, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(match value {
-            Severity::Error => "error",
-            Severity::Warning => "warning",
-            Severity::Advice => "advice",
-        })
+    /// 将 `Severity` 映射为 `error`、`warning` 或 `advice`。
+    pub fn to_data(value: &Severity) -> DataValue {
+        DataValue::String(
+            match value {
+                Severity::Error => "error",
+                Severity::Warning => "warning",
+                Severity::Advice => "advice",
+            }
+            .to_owned(),
+        )
     }
 
-    /// Deserialize a stable wire label.
-    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Severity, D::Error> {
-        let value = String::deserialize(deserializer)?;
-        parse_severity(&value).ok_or_else(|| {
-            serde::de::Error::custom(format!(
-                "unknown severity `{value}` (expected error|warning|advice)"
+    /// 从稳定线标签恢复 `Severity`。
+    pub fn from_data(value: &DataValue) -> Result<Severity, DataError> {
+        let text = value
+            .as_str()
+            .ok_or_else(|| DataError::new(format!("expected string for severity, found {}", value.kind())))?;
+        parse_severity(text).ok_or_else(|| {
+            DataError::new(format!(
+                "unknown severity `{text}` (expected error|warning|advice)"
             ))
         })
     }

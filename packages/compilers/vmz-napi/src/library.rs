@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use binding_node::napi;
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 use vmz_compiler::pipeline::compile::CompileOptions;
 use vmz_compiler::pipeline::library::{LibraryEntry, compile_library};
 
@@ -16,7 +16,7 @@ use vmz_compiler::pipeline::library::{LibraryEntry, compile_library};
 const INVALID_REQUEST: &str = "vmz::napi::library::invalid_request";
 
 /// 库产物请求：入口清单 + 输出目录。
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RequestWire {
     /// 入口清单（发布名 → `.vmz` 绝对路径）。
@@ -32,7 +32,7 @@ struct RequestWire {
 }
 
 /// 单个库入口。
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct EntryWire {
     /// 产物名（`<Name>.js` / `<Name>.css`）。
@@ -42,7 +42,7 @@ struct EntryWire {
 }
 
 /// 库产物响应。
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct ResponseWire {
     /// 全部入口成功时为 true。
@@ -54,7 +54,7 @@ struct ResponseWire {
 }
 
 /// 一条诊断。
-#[derive(Debug, Serialize)]
+#[derive(Debug, ToData)]
 #[serde(rename_all = "camelCase")]
 struct DiagnosticWire {
     /// `error` | `warning` | `advice`。
@@ -75,12 +75,13 @@ pub fn library_compile(request_json: String) -> String {
         Ok(response) => response,
         Err(diagnostics) => ResponseWire { ok: false, emitted: Vec::new(), diagnostics },
     };
-    serde_json::to_string(&response)
+    data_text_json::data::to_json_string(&response.to_data())
         .unwrap_or_else(|_| "{\"ok\":false,\"emitted\":[],\"diagnostics\":[]}".to_string())
 }
 
 fn run(request_json: &str) -> Result<ResponseWire, Vec<DiagnosticWire>> {
-    let request: RequestWire = serde_json::from_str(request_json)
+    let request: RequestWire = data_text_json::data::parse_data(request_json)
+        .and_then(|value| RequestWire::from_data(&value))
         .map_err(|err| vec![invalid(format!("request json: {err}"))])?;
     if request.entries.is_empty() {
         return Err(vec![invalid("entries must not be empty")]);

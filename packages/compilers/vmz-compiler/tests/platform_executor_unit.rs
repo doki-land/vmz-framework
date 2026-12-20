@@ -39,7 +39,7 @@ fn rejects_missing_envelope_ids() {
     if let Some(ev) = sc.incoming_event.as_mut() {
         ev.header.application_id.clear();
     }
-    fs::write(dir.join("executor-scenario.json"), serde_json::to_string_pretty(&sc).unwrap())
+    fs::write(dir.join("executor-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&sc)).unwrap())
         .unwrap();
     let report = check_unified_executor(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -60,7 +60,7 @@ fn rejects_stale_generation_patches() {
     sc.must_discard_stale = true;
     sc.produced_patches_from_stale = true;
     // keep patch batches → fail
-    fs::write(dir.join("executor-scenario.json"), serde_json::to_string_pretty(&sc).unwrap())
+    fs::write(dir.join("executor-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&sc)).unwrap())
         .unwrap();
     let report = check_unified_executor(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -78,7 +78,7 @@ fn rejects_surface_owns_state() {
     let dir = tmp("vmz-p2-own-");
     let mut sc = ExecutorScenario::mixed_camera_t42_example();
     sc.state_slots[0].surface_driver_owns_business_state = true;
-    fs::write(dir.join("executor-scenario.json"), serde_json::to_string_pretty(&sc).unwrap())
+    fs::write(dir.join("executor-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&sc)).unwrap())
         .unwrap();
     let report = check_unified_executor(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -96,7 +96,7 @@ fn rejects_private_object_crossing() {
     let dir = tmp("vmz-p2-priv-");
     let mut sc = ExecutorScenario::mixed_camera_t42_example();
     sc.patch_batches[0].carries_private_runtime_object = true;
-    fs::write(dir.join("executor-scenario.json"), serde_json::to_string_pretty(&sc).unwrap())
+    fs::write(dir.join("executor-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&sc)).unwrap())
         .unwrap();
     let report = check_unified_executor(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -114,7 +114,7 @@ fn rejects_split_transaction() {
     let dir = tmp("vmz-p2-split-");
     let mut sc = ExecutorScenario::mixed_camera_t42_example();
     sc.transaction.as_mut().unwrap().split_per_surface = true;
-    fs::write(dir.join("executor-scenario.json"), serde_json::to_string_pretty(&sc).unwrap())
+    fs::write(dir.join("executor-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&sc)).unwrap())
         .unwrap();
     let report = check_unified_executor(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -133,7 +133,7 @@ fn rejects_dispose_not_authoritative() {
     let mut sc = ExecutorScenario::mixed_camera_t42_example();
     sc.driver_unload_cancels_foreign_tasks = true;
     sc.dispose_region = None;
-    fs::write(dir.join("executor-scenario.json"), serde_json::to_string_pretty(&sc).unwrap())
+    fs::write(dir.join("executor-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&sc)).unwrap())
         .unwrap();
     let report = check_unified_executor(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -164,7 +164,7 @@ fn rejects_cancel_not_propagated() {
         cancels_capabilities: false,
         is_authoritative_terminate: true,
     });
-    fs::write(dir.join("executor-scenario.json"), serde_json::to_string_pretty(&sc).unwrap())
+    fs::write(dir.join("executor-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&sc)).unwrap())
         .unwrap();
     let report = check_unified_executor(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);

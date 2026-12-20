@@ -472,7 +472,8 @@ fn is_marked_external(source: &str, lit_start: usize) -> bool {
 
 /// Relocate an arbitrary manifest JSON with a base string (N-API / CLI).
 pub fn relocate_manifest_json(manifest_json: &str, base: &str) -> Result<String, String> {
-    let manifest: ApplicationRelocationManifest = serde_json::from_str(manifest_json)
+    let manifest: ApplicationRelocationManifest = data_text_json::data::parse_data(manifest_json)
+        .and_then(|value| data_model::FromData::from_data(&value))
         .map_err(|e| format!("invalid relocation manifest JSON: {e}"))?;
     let app_base =
         parse_application_base(base, Some(manifest.application_id.clone())).map_err(|d| {

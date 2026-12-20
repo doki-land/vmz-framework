@@ -143,12 +143,27 @@ fn requested_source_map_is_real_v3_json() {
     let source = "const value = \"a   b\";\nconst other = value;\n";
     let options = JsPrintOptions::mapped("unit.js");
     let printed = print_js_source(source, "unit.js", &options).expect("print");
-    let map: serde_json::Value =
-        serde_json::from_str(printed.map.as_deref().expect("map must be emitted")).expect("json");
-    assert_eq!(map["version"], 3);
-    assert_eq!(map["sources"][0], "unit.js");
-    assert_eq!(map["sourcesContent"][0], source);
-    let mappings = map["mappings"].as_str().expect("mappings string");
+    let map = data_text_json::data::parse_data(printed.map.as_deref().expect("map must be emitted"))
+        .expect("json");
+    assert_eq!(map.get("version").and_then(data_model::DataValue::as_i128), Some(3));
+    assert_eq!(
+        map.get("sources")
+            .and_then(data_model::DataValue::as_array)
+            .and_then(|items| items.first())
+            .and_then(data_model::DataValue::as_str),
+        Some("unit.js")
+    );
+    assert_eq!(
+        map.get("sourcesContent")
+            .and_then(data_model::DataValue::as_array)
+            .and_then(|items| items.first())
+            .and_then(data_model::DataValue::as_str),
+        Some(source)
+    );
+    let mappings = map
+        .get("mappings")
+        .and_then(data_model::DataValue::as_str)
+        .expect("mappings string");
     assert_ne!(mappings, "{}", "an empty fake map is not acceptable");
     assert!(!mappings.is_empty(), "mappings must describe generated positions");
     assert!(mappings.starts_with("AAAA"), "first segment must map 0:0 to 0:0: {mappings}");
@@ -164,10 +179,13 @@ fn minified_source_map_tracks_generated_positions() {
     let source = "const value = \"a   b\";\nconst other = value;\n";
     let options = JsPrintOptions::release_mapped("unit.js");
     let printed = print_js_source(source, "unit.js", &options).expect("print");
-    let map: serde_json::Value =
-        serde_json::from_str(printed.map.as_deref().expect("map must be emitted")).expect("json");
-    assert_eq!(map["version"], 3);
-    let mappings = map["mappings"].as_str().expect("mappings string");
+    let map = data_text_json::data::parse_data(printed.map.as_deref().expect("map must be emitted"))
+        .expect("json");
+    assert_eq!(map.get("version").and_then(data_model::DataValue::as_i128), Some(3));
+    let mappings = map
+        .get("mappings")
+        .and_then(data_model::DataValue::as_str)
+        .expect("mappings string");
     assert_ne!(mappings, "{}");
     assert!(mappings.starts_with("AAAA"), "{mappings}");
     assert!(printed.code.contains("\"a   b\""), "{}", printed.code);

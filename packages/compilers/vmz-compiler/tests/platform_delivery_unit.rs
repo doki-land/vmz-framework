@@ -27,7 +27,7 @@ fn reject_constraint_exceeded() {
     let dir = tmp("vmz-p4-bytes-");
     let mut s = DeliveryProofScenario::cross_delivery_proof_example();
     s.units[0].proof.artifact.estimated_package_bytes = u64::MAX;
-    fs::write(dir.join("delivery-proof-scenario.json"), serde_json::to_string_pretty(&s).unwrap())
+    fs::write(dir.join("delivery-proof-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
         .unwrap();
     let report = check_delivery_proof(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -45,7 +45,7 @@ fn reject_plan_version_mismatch() {
     let dir = tmp("vmz-p4-plan-");
     let mut s = DeliveryProofScenario::cross_delivery_proof_example();
     s.units[1].proof.plan_version = "plan.stale".into();
-    fs::write(dir.join("delivery-proof-scenario.json"), serde_json::to_string_pretty(&s).unwrap())
+    fs::write(dir.join("delivery-proof-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
         .unwrap();
     let report = check_delivery_proof(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -63,7 +63,7 @@ fn reject_copies_semantic_ir() {
     let dir = tmp("vmz-p4-ir-");
     let mut s = DeliveryProofScenario::cross_delivery_proof_example();
     s.units[0].proof.artifact.copies_semantic_ir = true;
-    fs::write(dir.join("delivery-proof-scenario.json"), serde_json::to_string_pretty(&s).unwrap())
+    fs::write(dir.join("delivery-proof-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
         .unwrap();
     let report = check_delivery_proof(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -81,7 +81,7 @@ fn reject_update_without_reproof() {
     let dir = tmp("vmz-p4-upd-");
     let mut s = DeliveryProofScenario::cross_delivery_proof_example();
     s.units[0].proof.update_policy.requires_reproof_on_semantic_change = false;
-    fs::write(dir.join("delivery-proof-scenario.json"), serde_json::to_string_pretty(&s).unwrap())
+    fs::write(dir.join("delivery-proof-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
         .unwrap();
     let report = check_delivery_proof(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
@@ -101,7 +101,7 @@ fn reject_insecure_remote() {
     s.units[2].delivery.asset_strategy = ContentDeliveryMode::Remote;
     s.units[2].proof.security_policy.requires_integrity_for_remote = false;
     s.units[2].proof.security_policy.allows_arbitrary_remote = true;
-    fs::write(dir.join("delivery-proof-scenario.json"), serde_json::to_string_pretty(&s).unwrap())
+    fs::write(dir.join("delivery-proof-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
         .unwrap();
     let report = check_delivery_proof(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);

@@ -1,4 +1,9 @@
+use data_model::FromData;
 use vmz_protocol::*;
+
+fn parse_wire<T: FromData>(text: &str) -> T {
+    data_model::from_data(&data_text_json::data::parse_data(text).unwrap()).unwrap()
+}
 
 #[test]
 fn umbrella_catalog_lists_domains() {
@@ -225,7 +230,7 @@ fn dx_catalog_lists_x0_plus_x1_documents() {
 #[test]
 fn rename_intent_and_test_selection_roundtrip() {
     let intent = RenameIntent::new(StableIdKind::RouteId, "home", "landing");
-    let back: RenameIntent = serde_json::from_str(&intent.to_json()).unwrap();
+    let back: RenameIntent = parse_wire(&intent.to_json());
     assert_eq!(back.schema, RENAME_SCHEMA);
     assert_eq!(back.kind, StableIdKind::RouteId);
     assert_eq!(back.kind.as_str(), "route-id");
@@ -236,7 +241,7 @@ fn rename_intent_and_test_selection_roundtrip() {
     assert_eq!(normalize_rename_kind("route"), Some(StableIdKind::RouteId));
     assert_eq!(normalize_rename_kind("binding"), None); // not a rename-planning kind
     let sel = TestSelectionDocument::empty("no dirty units");
-    let sel_back: TestSelectionDocument = serde_json::from_str(&sel.to_json()).unwrap();
+    let sel_back: TestSelectionDocument = parse_wire(&sel.to_json());
     assert_eq!(sel_back.schema, TEST_SELECTION_SCHEMA);
     assert_eq!(sel_back.status, DxPreviewStatus::Empty);
 }
@@ -245,7 +250,7 @@ fn rename_intent_and_test_selection_roundtrip() {
 fn workspace_edit_roundtrip() {
     let plan = WorkspaceEditPlan::empty_preview();
     let json = plan.to_json();
-    let back: WorkspaceEditPlan = serde_json::from_str(&json).unwrap();
+    let back: WorkspaceEditPlan = parse_wire(&json);
     assert_eq!(back.schema, WORKSPACE_EDIT_SCHEMA);
     assert_eq!(back.status, WorkspaceEditStatus::Preview);
 }

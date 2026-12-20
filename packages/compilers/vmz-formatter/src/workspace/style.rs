@@ -43,12 +43,12 @@ pub fn load_format_options(
 
     let indent_width = value
         .pointer("/formatter/indentWidth")
-        .and_then(|v| v.as_u64())
+        .and_then(|v| v.as_u128())
         .and_then(|v| u8::try_from(v).ok())
         .unwrap_or(4);
     let line_width = value
         .pointer("/formatter/lineWidth")
-        .and_then(|v| v.as_u64())
+        .and_then(|v| v.as_u128())
         .and_then(|v| usize::try_from(v).ok())
         .unwrap_or(144);
     Ok(FormatOptions {

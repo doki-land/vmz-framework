@@ -4,7 +4,7 @@
 //! object). Rust degrades that input to [`DocumentRoutePlan`]; TypeScript hosts
 //! must not re-interpret the same author file.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 use crate::ReportedDiagnostic;
 
@@ -27,7 +27,7 @@ pub const DIAG_DOCUMENT_CONFIG_DEFAULT_LOCALE: &str = "document::config::default
 pub const DIAG_DOCUMENT_FALLBACK_SILENT: &str = "document::fallback::silent_forbidden";
 
 /// One collection entry inside a documents config / route plan.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentCollectionPlan {
     /// Stable collection id (`default`, …).
@@ -39,7 +39,7 @@ pub struct DocumentCollectionPlan {
 }
 
 /// Mount projection derived from a collection (integrated vs standalone).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentMountPlan {
     /// Owning collection id.
@@ -51,7 +51,7 @@ pub struct DocumentMountPlan {
 }
 
 /// Normalized document routing plan (config only; page tree scan stays host-side for now).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentRoutePlan {
     /// Always [`DOCUMENT_ROUTE_PLAN_SCHEMA`].
@@ -87,6 +87,6 @@ impl DocumentRoutePlan {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }

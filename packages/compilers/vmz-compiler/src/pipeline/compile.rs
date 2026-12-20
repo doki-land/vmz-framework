@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use boost_fs::walk::Walker;
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 use crate::affected::{AffectedPlan, chunk_id_for, plan_affected};
 use crate::analyze::analyze_script;
@@ -67,7 +67,7 @@ impl std::fmt::Debug for CompileOptions {
 }
 
 /// One HTTP route row written to `vmz-routes.json`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct EmittedRoute {
     /// Uppercase HTTP verb.
@@ -83,7 +83,7 @@ pub struct EmittedRoute {
 }
 
 /// One client->server call listed on a deployment unit.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentCallWire {
     /// Server method name.
@@ -94,7 +94,7 @@ pub struct DeploymentCallWire {
 }
 
 /// One Island resume entry listed on a deployment unit.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentResumeWire {
     /// Component tag / name.
@@ -104,7 +104,7 @@ pub struct DeploymentResumeWire {
 }
 
 /// One unit row inside [`DeploymentDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentUnitWire {
     /// Stable chunk id.
@@ -157,7 +157,7 @@ pub struct DeploymentUnitWire {
 }
 
 /// Wire document for `vmz-deployment.json`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct DeploymentDocument {
     /// Always [`DEPLOYMENT_SCHEMA`].
@@ -189,7 +189,7 @@ pub struct DeploymentDocument {
 }
 
 /// Per-method read/write summary inside [`VmzMetaDocument`].
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 pub struct MethodRwWire {
     /// Field / path reads.
     pub reads: Vec<String>,
@@ -201,7 +201,7 @@ pub struct MethodRwWire {
 }
 
 /// Per-file meta document (`*.vmz.json`) for tooling.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct VmzMetaDocument {
     /// Source `.vmz` path.
@@ -569,7 +569,7 @@ fn emit_stylesheets(
     Ok(())
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Default, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 struct StyleIncrementalCache {
     css_entry: Option<String>,
@@ -597,7 +597,11 @@ fn style_cache_path(root: &Path, out_dir: &Path) -> PathBuf {
 fn read_style_cache(root: &Path, out_dir: &Path) -> StyleIncrementalCache {
     fs::read_to_string(style_cache_path(root, out_dir))
         .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
+        .and_then(|text| {
+            data_text_json::data::parse_data(&text)
+                .and_then(|value| <StyleIncrementalCache as FromData>::from_data(&value))
+                .ok()
+        })
         .unwrap_or_default()
 }
 
@@ -606,7 +610,7 @@ fn write_style_cache(root: &Path, out_dir: &Path, cache: &StyleIncrementalCache)
     if let Some(parent) = path.parent() {
         let _ = fs::create_dir_all(parent);
     }
-    if let Ok(text) = serde_json::to_string_pretty(cache) {
+    if let Ok(text) = data_text_json::data::to_json_pretty_string(&cache.to_data()) {
         let _ = fs::write(path, text);
     }
 }
@@ -678,7 +682,9 @@ fn merge_routes_json(options: &CompileOptions, report: &mut CompileReport) -> cr
     let mut existing: Vec<EmittedRoute> = Vec::new();
     if out.is_file() {
         let text = fs::read_to_string(&out)?;
-        if let Ok(arr) = serde_json::from_str::<Vec<EmittedRoute>>(&text) {
+        if let Ok(arr) = data_text_json::data::parse_data(&text)
+            .and_then(|value| <Vec<EmittedRoute> as FromData>::from_data(&value))
+        {
             existing = arr;
         }
     }
@@ -877,14 +883,14 @@ fn rewrite_delivery_imports(text: &str, out_name: &str) -> String {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 struct DeliveryRuntimeFilesManifest {
     #[serde(rename = "flatBarrels")]
     flat_barrels: Vec<DeliveryRuntimeFileEntry>,
     nested: Vec<DeliveryRuntimeFileEntry>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 struct DeliveryRuntimeFileEntry {
     src: String,
     out: String,
@@ -892,22 +898,23 @@ struct DeliveryRuntimeFileEntry {
 
 fn delivery_runtime_files_manifest() -> DeliveryRuntimeFilesManifest {
     const RAW: &str = include_str!("../../../../runtimes/vmz/delivery-runtime-files.json");
-    let manifest: DeliveryRuntimeFilesManifest =
-        serde_json::from_str(RAW).expect("delivery-runtime-files.json must parse");
+    let manifest: DeliveryRuntimeFilesManifest = data_text_json::data::parse_data(RAW)
+        .and_then(|value| <DeliveryRuntimeFilesManifest as FromData>::from_data(&value))
+        .expect("delivery-runtime-files.json must parse");
     if manifest.flat_barrels.is_empty() || manifest.nested.is_empty() {
         panic!("delivery-runtime-files.json: flatBarrels and nested must be non-empty");
     }
     manifest
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 struct HostRuntimeFilesManifest {
     files: Vec<HostRuntimeFileEntry>,
     #[serde(rename = "launcherStub")]
     launcher_stub: HostLauncherStub,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 struct HostRuntimeFileEntry {
     src: String,
     out: String,
@@ -915,7 +922,7 @@ struct HostRuntimeFileEntry {
     rewrite_vmz_runtime_import: bool,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 struct HostLauncherStub {
     out: String,
     body: String,
@@ -924,7 +931,9 @@ struct HostLauncherStub {
 fn host_runtime_files_manifest() -> HostRuntimeFilesManifest {
     // packages/compilers/vmz-compiler → packages/runtimes/vmz/host-runtime-files.json
     const RAW: &str = include_str!("../../../../runtimes/vmz/host-runtime-files.json");
-    serde_json::from_str(RAW).expect("host-runtime-files.json must parse")
+    data_text_json::data::parse_data(RAW)
+        .and_then(|value| <HostRuntimeFilesManifest as FromData>::from_data(&value))
+        .expect("host-runtime-files.json must parse")
 }
 
 /// Transpile `src/server/**/*.ts` `dist/#server/**/*.js`.
@@ -1221,14 +1230,13 @@ fn finalize_output_revision(
     report: &mut CompileReport,
 ) {
     use crate::session::plugin::sha256_hex;
-    use serde_json::json;
 
-    let mut parts: Vec<serde_json::Value> = Vec::new();
+    let mut parts: Vec<data_model::DataValue> = Vec::new();
     if let Ok(bytes) = fs::read(options.out_dir.join("vmz-deployment.json")) {
-        parts.push(json!({"deployment": sha256_hex(&bytes)}));
+        parts.push(data_model::data_json!({"deployment": sha256_hex(&bytes)}));
     }
     if let Ok(bytes) = fs::read(options.out_dir.join("vmz-routes.json")) {
-        parts.push(json!({"routes": sha256_hex(&bytes)}));
+        parts.push(data_model::data_json!({"routes": sha256_hex(&bytes)}));
     }
 
     let mut written: Vec<String> = report
@@ -1243,11 +1251,14 @@ fn finalize_output_revision(
 
     for rel in &written {
         if let Ok(bytes) = fs::read(options.out_dir.join(rel)) {
-            parts.push(json!({rel.clone(): sha256_hex(&bytes)}));
+            let mut object = data_model::DataObject::new();
+            object.insert(rel.clone(), data_model::ToData::to_data(&sha256_hex(&bytes)));
+            parts.push(data_model::DataValue::Object(object));
         }
     }
     report.written_outputs = written;
-    let body = serde_json::to_string(&parts).unwrap_or_default();
+    let body = data_text_json::data::to_json_string(&data_model::ToData::to_data(&parts))
+        .unwrap_or_default();
     report.output_revision = sha256_hex(body.as_bytes());
     report.reload_required = !dirty.is_empty()
         && report.diagnostics.iter().all(|d| !d.is_error())
@@ -1669,7 +1680,9 @@ fn read_program_deployment_extras(path: &Path) -> ProgramDeploymentExtras {
     let Ok(text) = fs::read_to_string(path) else {
         return ProgramDeploymentExtras::default();
     };
-    let Ok(module) = serde_json::from_str::<ProgramModule>(&text) else {
+    let Ok(module) = data_text_json::data::parse_data(&text)
+        .and_then(|value| <ProgramModule as FromData>::from_data(&value))
+    else {
         return ProgramDeploymentExtras::default();
     };
     let Some(unit) = module.units.first() else {

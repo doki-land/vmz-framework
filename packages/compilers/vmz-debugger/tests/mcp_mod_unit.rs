@@ -1,6 +1,6 @@
 //! Moved from `src/mcp/mod.rs` (cargo-cry: tests next to Cargo.toml).
 
-use serde_json::{Map, Value};
+use data_model::{DataObject as Map, DataValue as Value};
 
 use vmz_debugger::mcp::*;
 

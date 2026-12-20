@@ -18,7 +18,7 @@ use vmz_generator::{MiniEmitError, MiniEmitErrorKind};
 use vmz_protocol::{DIAG_ARTIFACT_INVALID, DIAG_PLATFORM_UNSUPPORTED, Severity, TargetDiagnostic};
 
 /// Compact JSON text for Mini artifact fields (logic / event / patch / manifest).
-pub(crate) fn compact_json<T: serde::Serialize>(value: &T) -> String {
+pub(crate) fn compact_json<T: data_model::ToData + ?Sized>(value: &T) -> String {
     vmz_generator::to_json(value).unwrap_or_else(|_| "{}".into())
 }
 

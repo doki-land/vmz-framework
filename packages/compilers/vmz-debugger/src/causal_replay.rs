@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde::Deserialize;
+use data_model::FromData;
 
 use vmz_protocol::{
     CAUSAL_REPLAY_CHECK_SCHEMA, CAUSAL_REPLAY_SCHEMA, CausalReplayCheckReport,
@@ -39,13 +39,13 @@ pub struct ProgramUnitView {
 }
 
 /// Typed `*.program.json` loader slice (avoids `serde_json::Value` walks).
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 struct ProgramFileWire {
     #[serde(default)]
     units: Vec<ProgramUnitWire>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 struct ProgramUnitWire {
     #[serde(default)]
     name: Option<String>,
@@ -55,14 +55,14 @@ struct ProgramUnitWire {
     graph: Option<GraphWire>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 #[serde(rename_all = "camelCase")]
 struct DeploymentWire {
     #[serde(default)]
     chunk_id: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, FromData)]
 struct GraphWire {
     #[serde(default)]
     edges: Vec<ProgramGraphEdge>,
@@ -113,7 +113,9 @@ fn walk_programs(dir: &Path, out: &mut Vec<ProgramUnitView>) {
         let Ok(text) = fs::read_to_string(&path) else {
             continue;
         };
-        let Ok(root) = serde_json::from_str::<ProgramFileWire>(&text) else {
+        let Ok(root) = data_text_json::data::parse_data(&text)
+            .and_then(|value| <ProgramFileWire as FromData>::from_data(&value))
+        else {
             continue;
         };
         for unit in root.units {
@@ -351,7 +353,9 @@ fn allowed_stable_kind(kind: StableIdKind) -> bool {
 /// Validate / normalize an inbound trace JSON into `vmz.dx.trace.v0`.
 pub fn ingest_runtime_trace(trace_json: &str) -> TraceDocument {
     // Prefer full document; fall back to bare TraceEvent[].
-    if let Ok(doc) = serde_json::from_str::<TraceDocument>(trace_json) {
+    if let Ok(doc) = data_text_json::data::parse_data(trace_json)
+        .and_then(|value| <TraceDocument as FromData>::from_data(&value))
+    {
         let mut events = Vec::new();
         for (i, ev) in doc.events.into_iter().enumerate() {
             if !allowed_stable_kind(ev.stable_id.kind()) {
@@ -370,7 +374,9 @@ pub fn ingest_runtime_trace(trace_json: &str) -> TraceDocument {
         let status = if events.is_empty() { TraceStatus::Empty } else { TraceStatus::Ready };
         return TraceDocument { schema: TRACE_SCHEMA.into(), events, status, notes: doc.notes };
     }
-    let Ok(arr) = serde_json::from_str::<Vec<TraceEvent>>(trace_json) else {
+    let Ok(arr) = data_text_json::data::parse_data(trace_json)
+        .and_then(|value| <Vec<TraceEvent> as FromData>::from_data(&value))
+    else {
         return TraceDocument {
             schema: TRACE_SCHEMA.into(),
             events: vec![],

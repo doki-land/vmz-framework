@@ -8,13 +8,13 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 /// Schema id for [`SessionGraphDocument`].
 pub const SESSION_GRAPH_SCHEMA: &str = "vmz.session.v0";
 
 /// One client->server call edge on a session unit.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionClientCall {
     /// Server method name.
@@ -25,7 +25,7 @@ pub struct SessionClientCall {
 }
 
 /// One unit row in the session graph index / wire document.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionUnit {
     /// Chunk id (also the HashMap key in [`SessionGraph::units`]).
@@ -58,7 +58,7 @@ pub struct SessionUnit {
 }
 
 /// Wire document for [`SessionGraph::to_json`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionGraphDocument {
     /// Always [`SESSION_GRAPH_SCHEMA`].
@@ -107,7 +107,9 @@ impl SessionGraph {
         let Ok(text) = fs::read_to_string(&path) else {
             return false;
         };
-        let Ok(doc) = serde_json::from_str::<DeploymentIndexDocument>(&text) else {
+        let Ok(doc) = data_text_json::data::parse_data(&text)
+            .and_then(|value| <DeploymentIndexDocument as FromData>::from_data(&value))
+        else {
             return false;
         };
         self.generation = self.generation.saturating_add(1);
@@ -165,7 +167,7 @@ impl SessionGraph {
 }
 
 /// Subset of `vmz-deployment.json` needed to refresh the session index.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, FromData)]
 #[serde(rename_all = "camelCase")]
 struct DeploymentIndexDocument {
     #[serde(default)]

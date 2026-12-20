@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::path::Path;
 
-use serde_json::Value;
+use data_model::DataValue as Value;
 use vmz_protocol::{
     DIAG_CATALOG_PARSE, DIAG_LOCALE_DEFAULT_MISSING, DIAG_LOCALE_FALLBACK_CYCLE,
     DIAG_LOCALE_FALLBACK_UNKNOWN, DIAG_LOCALE_ID_COLLISION, DIAG_LOCALE_ID_INVALID,
@@ -87,7 +87,7 @@ pub fn load_locale_plan_from_source(source: &str, source_path: impl Into<String>
         }
     };
 
-    let file: LocaleManifestFile = match serde_json::from_value(value) {
+    let file: LocaleManifestFile = match data_model::FromData::from_data(&value) {
         Ok(f) => f,
         Err(e) => {
             return LocalePlan {
@@ -116,7 +116,8 @@ pub fn load_locale_plan_from_source(source: &str, source_path: impl Into<String>
 /// Not a public semantic API — TS must not use this to re-interpret locale policy.
 pub fn author_json5_to_canonical_json(source: &str) -> Result<String, String> {
     let value: Value = vmz_generator::json5::parse(source).map_err(|e| format!("JSON5 parse error: {e}"))?;
-    serde_json::to_string(&value).map_err(|e| format!("JSON serialize error: {e}"))
+    data_text_json::data::to_json_string(&value)
+        .map_err(|e| format!("JSON serialize error: {e}"))
 }
 
 fn default_routing() -> LocaleRoutingPolicy {
@@ -159,7 +160,8 @@ fn normalize_locale_manifest(file: LocaleManifestFile, source_path: String) -> L
                     "detail",
                     format!(
                         "defaultLocale {} missing from locales[]",
-                        serde_json::to_string(&default_locale).unwrap_or_else(|_| "\"\"".into())
+                        data_text_json::data::to_json_string(&Value::String(default_locale.clone()))
+                            .unwrap_or_else(|_| "\"\"".into())
                     ),
                 ),
         );
@@ -306,8 +308,8 @@ mod tests {
     #[test]
     fn author_json5_roundtrip() {
         let json = author_json5_to_canonical_json("{ a: 1, b: 'x', }").unwrap();
-        let v: Value = serde_json::from_str(&json).unwrap();
-        assert_eq!(v["a"], 1);
-        assert_eq!(v["b"], "x");
+        let v = data_text_json::data::parse_data(&json).unwrap();
+        assert_eq!(v.get("a").and_then(Value::as_i128), Some(1));
+        assert_eq!(v.get("b").and_then(Value::as_str), Some("x"));
     }
 }

@@ -191,12 +191,16 @@ pub fn index_test_chunk_edges(root: &Path) -> Vec<(String, String, String)> {
         let Ok(text) = fs::read_to_string(path) else {
             continue;
         };
-        let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
+        let Ok(v) = data_text_json::data::parse_data(&text) else {
             continue;
         };
         let test_id = v.get("id").and_then(|x| x.as_str()).unwrap_or(name).to_string();
-        let chunk =
-            v.pointer("/program/chunkId").and_then(|x| x.as_str()).unwrap_or("").to_string();
+        let chunk = v
+            .get("program")
+            .and_then(|program| program.get("chunkId"))
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_string();
         if chunk.is_empty() {
             continue;
         }

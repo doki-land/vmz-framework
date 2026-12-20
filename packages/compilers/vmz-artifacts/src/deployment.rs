@@ -1,13 +1,13 @@
 use std::collections::{BTreeSet, HashMap};
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 use vmz_compiler::{DEPLOYMENT_SCHEMA, DeploymentDocument};
 use vmz_protocol::VmzModuleKind;
 
 use crate::error::ArtifactError;
 
 /// One client component row derived from [`DeploymentDocument`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentEntry {
     /// Stable chunk id (`components/Button`, …).
@@ -22,12 +22,13 @@ pub struct ComponentEntry {
 
 /// Parse and validate `vmz-deployment.json` body.
 pub fn parse_deployment_json(text: &str) -> Result<DeploymentDocument, ArtifactError> {
-    let doc: DeploymentDocument = serde_json::from_str(text)?;
+    let value = data_text_json::data::parse_data(text)?;
+    let doc: DeploymentDocument = FromData::from_data(&value)?;
     validate_deployment(&doc)?;
     Ok(doc)
 }
 
-/// Validate schema id only (structure is enforced by serde).
+/// Validate schema id only (structure is enforced by the data-model mapping).
 pub fn validate_deployment(doc: &DeploymentDocument) -> Result<(), ArtifactError> {
     if doc.schema != DEPLOYMENT_SCHEMA {
         return Err(ArtifactError::Schema(doc.schema.clone()));

@@ -4,7 +4,7 @@
 //! application identity, and security/version fields.
 //! WebView reuses Browser lowering - no new View IR / no arbitrary JS bridge.
 
-use serde::{Deserialize, Serialize};
+use data_model::{FromData, ToData};
 
 use crate::check_status::CheckReportStatus;
 use crate::reported_diagnostic::ReportedDiagnostic;
@@ -102,7 +102,7 @@ pub const HIGH_VALUE_SURFACE_KINDS: &[&str] = &[
 ///
 /// **Closed** unit enum. Catalog handshake still mirrors labels via
 /// [`HIGH_VALUE_SURFACE_KINDS`]; wire payloads use this type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum NativeSurfaceKind {
     /// Camera preview / capture surface.
@@ -137,7 +137,7 @@ impl std::fmt::Display for NativeSurfaceKind {
 ///
 /// **Closed** unit enum (`local` | `hybrid` | `remote`). Remote must not be a
 /// silent default for production shells.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum AssetMode {
     /// Assets bundled with the host package.
@@ -173,7 +173,7 @@ impl std::fmt::Display for AssetMode {
 /// **Closed** unit enum. Wire labels stay **PascalCase** (frozen catalog
 /// exception; not kebab-case): `PureWeb` | `NativeBacked` | `NativeSurface` |
 /// `ServerBacked` | `Unsupported`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "PascalCase")]
 pub enum CapabilityClass {
     /// Pure Web / Browser capability (no native host call).
@@ -220,7 +220,7 @@ impl std::fmt::Display for CapabilityClass {
 ///
 /// **Closed** unit enum (`kebab-case`). Only typed capability calls are legal;
 /// arbitrary object / eval bridges are rejected elsewhere.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum BridgeMode {
     /// Typed capability allowlist calls only.
@@ -246,7 +246,7 @@ impl std::fmt::Display for BridgeMode {
 ///
 /// **Closed** unit enum. Wire uses **camelCase** so `DeepLink` stays `deepLink`
 /// (frozen shell catalog exception).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "camelCase")]
 pub enum ShellHook {
     /// Shell finished loading the WebSurface.
@@ -284,7 +284,7 @@ impl std::fmt::Display for ShellHook {
 }
 
 /// Shell log level for [`ShellLoggingPolicy`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ShellLogLevel {
     /// Debug verbosity.
@@ -319,7 +319,7 @@ impl std::fmt::Display for ShellLogLevel {
 ///
 /// **Closed** unit enum (`kebab-case`). Distinct from [`AssetMode`] (`local` |
 /// `hybrid` | `remote`) which names WebView shell packaging, not SSR/CDN.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ContentDeliveryMode {
     /// Content shipped inside the host / package.
@@ -352,7 +352,7 @@ impl std::fmt::Display for ContentDeliveryMode {
 }
 
 /// Crash/restore persistence mode (never implicit JS heap).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum PersistenceMode {
     /// Persist via typed native capabilities.
@@ -381,7 +381,7 @@ impl std::fmt::Display for PersistenceMode {
 ///
 /// **Closed** — `none` is not a legal variant (production hosts must stay
 /// offline-capable).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum OfflineMode {
     /// Serve only from the local bundle.
@@ -407,7 +407,7 @@ impl std::fmt::Display for OfflineMode {
 }
 
 /// Auth / session mode for NativeAppHost WebView isolation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 pub enum AuthSessionMode {
     /// Cookie + token session pair (frozen wire label `cookie+token`).
     #[serde(rename = "cookie+token")]
@@ -430,7 +430,7 @@ impl std::fmt::Display for AuthSessionMode {
 }
 
 /// Network policy mode for NativeAppHost.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum NetworkMode {
     /// HTTPS only (cleartext must stay disabled).
@@ -479,7 +479,7 @@ pub const REQUIRED_MULTI_PLATFORMS: &[&str] =
 /// Closed packaging-adapter kind for multi-platform freeze.
 ///
 /// **Closed** unit enum (`kebab-case`). Wire is `packaging-stub`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum MultiPlatformAdapterKind {
     /// Packaging stub only — not a second semantic core.
@@ -505,7 +505,7 @@ impl std::fmt::Display for MultiPlatformAdapterKind {
 pub const MULTI_PLATFORM_ADAPTER_KIND: &str = MultiPlatformAdapterKind::PackagingStub.as_str();
 
 /// Closed native platform id for shell / multi-platform adapters (`ios` | `android`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum NativePlatformId {
     /// Apple iOS packaging surface.
@@ -581,7 +581,7 @@ pub const REQUIRED_LIFECYCLE_EVENTS: &[&str] = &[
 ///
 /// **Closed** unit enum (`kebab-case`). Distinct from profile
 /// [`crate::profile::UnifiedLifecycleEvent`] (activate/visible/...).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum NativeLifecycleEvent {
     /// Process / shell launch.
@@ -694,7 +694,7 @@ pub const REQUIRED_SHELL_PLATFORMS: &[&str] =
 /// Closed WebView shell packaging-adapter kind.
 ///
 /// **Closed** unit enum (`kebab-case`). Wire is `webview-shell`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum ShellAdapterKind {
     /// WebView shell packaging adapter (shared shell schema).
@@ -719,7 +719,7 @@ impl std::fmt::Display for ShellAdapterKind {
 /// Closed host package update channel (shared by Delivery + Native update policy).
 ///
 /// **Closed** unit enum (`kebab-case`): `rebuild` | `store` | `hot` | `hybrid`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum UpdateChannel {
     /// Full rebuild delivery channel.
@@ -755,7 +755,7 @@ impl std::fmt::Display for UpdateChannel {
 }
 
 /// Closed rollback strategy token for update policies.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum UpdateRollback {
     /// Roll back to the previous signed bundle.
@@ -792,7 +792,7 @@ pub const DIAG_INVALID_PROFILE: &str = "vmz::native_host::invalid_profile";
 pub const DIAG_REMOTE_URL_DEFAULT: &str = "vmz::native_host::remote_url_default";
 
 /// One document kind entry inside [`NativeHostProtocolCatalog`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct NativeHostDocumentKind {
     /// Kind id (`webview_deployment`, `shell`, `lifecycle`, `native_surface`, ...).
     pub kind: String,
@@ -801,7 +801,7 @@ pub struct NativeHostDocumentKind {
 }
 
 /// Handshake catalog for the NativeAppHost protocol domain.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeHostProtocolCatalog {
     /// Always [`NATIVE_HOST_PROTOCOL`].
@@ -1038,7 +1038,7 @@ impl NativeHostProtocolCatalog {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
@@ -1052,7 +1052,7 @@ pub const FORBIDDEN_BRIDGE_PATTERNS: &[&str] = &[
 ];
 
 /// Application identity for a native host package (id / origin / optional store metadata).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationIdentity {
     /// Always [`APPLICATION_IDENTITY_SCHEMA`].
@@ -1083,12 +1083,12 @@ impl ApplicationIdentity {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Native capability declaration (versioned and schema'd; not arbitrary injection).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeCapability {
     /// Always [`NATIVE_CAPABILITY_SCHEMA`].
@@ -1154,12 +1154,12 @@ impl NativeCapability {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Versioned bridge protocol between WebSurface and NativeAppHost.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BridgeProtocolManifest {
     /// Always [`BRIDGE_PROTOCOL_SCHEMA`].
@@ -1198,12 +1198,12 @@ impl BridgeProtocolManifest {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// WebView deployment profile - Delivery for WebSurface inside NativeAppHost.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct WebViewDeploymentProfile {
     /// Always [`WEBVIEW_DEPLOYMENT_SCHEMA`].
@@ -1256,7 +1256,7 @@ impl WebViewDeploymentProfile {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
@@ -1264,7 +1264,7 @@ impl WebViewDeploymentProfile {
 pub type NativeHostDiagnostic = ReportedDiagnostic;
 
 /// Umbrella native-host check report (deployment + catalog + diagnostics).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeHostCheckReport {
     /// Always [`NATIVE_HOST_CHECK_SCHEMA`].
@@ -1283,12 +1283,12 @@ pub struct NativeHostCheckReport {
 impl NativeHostCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Local bundled WebSurface entry artifacts (Browser Direct reuse).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalBundledEntry {
     /// Always [`LOCAL_BUNDLE_SCHEMA`].
@@ -1318,7 +1318,7 @@ impl LocalBundledEntry {
 }
 
 /// Deep link / universal link map entry into a route id.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeepLinkEntry {
     /// Always [`DEEP_LINK_SCHEMA`].
@@ -1348,7 +1348,7 @@ impl DeepLinkEntry {
 }
 
 /// Platform adapter stub - shared shell schema with platform-specific packaging only.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ShellPlatformAdapter {
     /// Platform id (closed [`NativePlatformId`]).
@@ -1360,7 +1360,7 @@ pub struct ShellPlatformAdapter {
 }
 
 /// Native WebView shell manifest (algebraic contract; not Xcode/Gradle projects).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeWebViewShellManifest {
     /// Always [`SHELL_SCHEMA`].
@@ -1387,7 +1387,7 @@ pub struct NativeWebViewShellManifest {
 }
 
 /// Logging policy for the native WebView shell.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ShellLoggingPolicy {
     /// Log level (closed [`ShellLogLevel`]).
@@ -1423,12 +1423,12 @@ impl NativeWebViewShellManifest {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Shell-contract check report (manifest + catalog + diagnostics).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct NativeShellCheckReport {
     /// Always [`SHELL_CHECK_SCHEMA`].
     pub schema: String,
@@ -1446,12 +1446,12 @@ pub struct NativeShellCheckReport {
 impl NativeShellCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Bridge call trace context (must redact sensitive data).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BridgeTraceContext {
     /// Always [`BRIDGE_TRACE_SCHEMA`].
@@ -1478,7 +1478,7 @@ impl BridgeTraceContext {
 }
 
 /// Versioned typed capability call envelope (not arbitrary JS injection).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeCapabilityCall {
     /// Always [`CAPABILITY_CALL_SCHEMA`].
@@ -1533,12 +1533,12 @@ impl NativeCapabilityCall {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// First-batch stub catalog (algebraic stubs; not real-device adapters yet).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BridgeStubCatalog {
     /// Always [`BRIDGE_STUB_CATALOG_SCHEMA`].
@@ -1625,12 +1625,12 @@ impl BridgeStubCatalog {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Bridge-contract check report (stub catalog + sample calls + diagnostics).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeBridgeCheckReport {
     /// Always [`BRIDGE_CHECK_SCHEMA`].
@@ -1652,12 +1652,12 @@ pub struct NativeBridgeCheckReport {
 impl NativeBridgeCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Persistence policy for WebView state across crash/restore (explicit, not JS heap).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PersistencePolicy {
     /// Always [`PERSISTENCE_SCHEMA`].
@@ -1671,7 +1671,7 @@ pub struct PersistencePolicy {
 }
 
 /// Update / rollback channel policy for host package delivery.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct UpdatePolicy {
     /// Always [`UPDATE_POLICY_SCHEMA`].
     pub schema: String,
@@ -1682,7 +1682,7 @@ pub struct UpdatePolicy {
 }
 
 /// Offline resource policy for local/hybrid WebSurface delivery.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct OfflinePolicy {
     /// Always [`OFFLINE_POLICY_SCHEMA`].
     pub schema: String,
@@ -1691,7 +1691,7 @@ pub struct OfflinePolicy {
 }
 
 /// NativeAppHost lifecycle policy (events, restore rules, nested policies).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeAppLifecyclePolicy {
     /// Always [`LIFECYCLE_SCHEMA`].
@@ -1741,12 +1741,12 @@ impl NativeAppLifecyclePolicy {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Lifecycle-contract check report (policy + catalog + diagnostics).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct NativeLifecycleCheckReport {
     /// Always [`LIFECYCLE_CHECK_SCHEMA`].
     pub schema: String,
@@ -1764,12 +1764,12 @@ pub struct NativeLifecycleCheckReport {
 impl NativeLifecycleCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// SSR first-paint policy for WebSurface inside NativeAppHost.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SsrFirstPaintPolicy {
     /// Always [`SSR_FIRST_PAINT_SCHEMA`].
@@ -1789,7 +1789,7 @@ pub struct SsrFirstPaintPolicy {
 }
 
 /// `#server` transport binding - Native bridge must not bypass this.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerTransportPolicy {
     /// Always [`SERVER_TRANSPORT_SCHEMA`].
@@ -1804,7 +1804,7 @@ pub struct ServerTransportPolicy {
 }
 
 /// Auth / session isolation for the WebView host.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AuthSessionPolicy {
     /// Always [`AUTH_SESSION_SCHEMA`].
@@ -1819,7 +1819,7 @@ pub struct AuthSessionPolicy {
 }
 
 /// Push capability declaration (stub allowed for algebraic hosts).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PushPolicy {
     /// Always [`PUSH_POLICY_SCHEMA`].
@@ -1831,7 +1831,7 @@ pub struct PushPolicy {
 }
 
 /// Network policy for NativeAppHost (HTTPS / cleartext).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NetworkPolicy {
     /// Always [`NETWORK_POLICY_SCHEMA`].
@@ -1844,7 +1844,7 @@ pub struct NetworkPolicy {
 }
 
 /// NativeAppHost full-stack profile (SSR, `#server`, auth, push, network, delivery).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeFullstackProfile {
     /// Always [`FULLSTACK_SCHEMA`].
@@ -1908,12 +1908,12 @@ impl NativeFullstackProfile {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Full-stack contract check report (profile + catalog + diagnostics).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct NativeFullstackCheckReport {
     /// Always [`FULLSTACK_CHECK_SCHEMA`].
     pub schema: String,
@@ -1931,12 +1931,12 @@ pub struct NativeFullstackCheckReport {
 impl NativeFullstackCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Cross-boundary data contract between WebSurface and NativeSurface.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeSurfaceBoundary {
     /// Always [`NATIVE_SURFACE_BOUNDARY_SCHEMA`].
@@ -1950,7 +1950,7 @@ pub struct NativeSurfaceBoundary {
 }
 
 /// NativeSurface manifest (local surface driver - not a second semantic core).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeSurfaceManifest {
     /// Always [`NATIVE_SURFACE_SCHEMA`].
@@ -2012,12 +2012,12 @@ impl NativeSurfaceManifest {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Native-surface check report (manifest + catalog + diagnostics).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct NativeSurfaceCheckReport {
     /// Always [`NATIVE_SURFACE_CHECK_SCHEMA`].
     pub schema: String,
@@ -2035,12 +2035,12 @@ pub struct NativeSurfaceCheckReport {
 impl NativeSurfaceCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Shared Host Profile schema pointers - identical for every platform adapter.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct MultiPlatformSharedContracts {
     /// Always [`MULTI_PLATFORM_SHARED_SCHEMA`].
@@ -2078,7 +2078,7 @@ impl MultiPlatformSharedContracts {
 }
 
 /// Platform packaging adapter (stub only - not Xcode/Gradle semantics).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct MultiPlatformAdapter {
     /// Always [`MULTI_PLATFORM_ADAPTER_SCHEMA`].
@@ -2132,7 +2132,7 @@ impl MultiPlatformAdapter {
 }
 
 /// Multi-platform Host Profile freeze (iOS + Android, shared schemas).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NativeMultiPlatformManifest {
     /// Always [`MULTI_PLATFORM_SCHEMA`].
@@ -2167,12 +2167,12 @@ impl NativeMultiPlatformManifest {
 
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }
 
 /// Multi-platform check report (manifest + catalog + diagnostics).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 pub struct NativeMultiPlatformCheckReport {
     /// Always [`MULTI_PLATFORM_CHECK_SCHEMA`].
     pub schema: String,
@@ -2190,6 +2190,6 @@ pub struct NativeMultiPlatformCheckReport {
 impl NativeMultiPlatformCheckReport {
     /// Pretty-printed JSON for N-API / CLI dump.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+        data_text_json::data::to_json_pretty_string(&self.to_data()).unwrap_or_else(|_| "{}".into())
     }
 }

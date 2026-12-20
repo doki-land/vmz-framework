@@ -9,8 +9,7 @@ description = "VMZ CodeGenerators: JS/CSS/Markup/JSON/JSON5/YAML/Lang artifact p
 publish = false
 
 [dependencies]
-serde.workspace = true
-serde_json.workspace = true
+data-model.workspace = true
 boost-crypto.workspace = true
 vmz-protocol.workspace = true
 vmz-types.workspace = true
@@ -19,6 +18,3 @@ data-text-core.workspace = true
 data-text-typescript.workspace = true
 data-text-yaml.workspace = true
 data-text-json.workspace = true
-
-[dev-dependencies]
-serde = { workspace = true, features = ["derive"] }

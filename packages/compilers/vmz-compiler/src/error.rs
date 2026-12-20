@@ -19,7 +19,7 @@ pub enum Error {
     Io(io::Error),
 
     /// JSON encode/decode.
-    Json(serde_json::Error),
+    Json(data_model::DataError),
 
     /// `.vmz` SFC split / structure.
     Sfc(SfcError),
@@ -75,8 +75,8 @@ impl From<io::Error> for Error {
     }
 }
 
-impl From<serde_json::Error> for Error {
-    fn from(error: serde_json::Error) -> Self {
+impl From<data_model::DataError> for Error {
+    fn from(error: data_model::DataError) -> Self {
         Self::Json(error)
     }
 }

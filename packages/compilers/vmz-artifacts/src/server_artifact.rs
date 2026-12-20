@@ -3,8 +3,7 @@
 //! Mirrors the historical TS assembler in `@vmz/vmz` (`emitServerArtifact`); hosts
 //! only read / write files and call N-API.
 
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use data_model::{DataValue, FromData, ToData};
 
 use crate::error::ArtifactError;
 
@@ -33,62 +32,84 @@ pub struct ServerArtifactOpts {
     pub pack_digest: Option<String>,
 }
 
+fn text(value: &str) -> DataValue {
+    DataValue::String(value.to_owned())
+}
+
+fn number(value: usize) -> DataValue {
+    DataValue::Integer(value as i128)
+}
+
+/// 构造按键字典序排列的对象，保持与原有无类型 JSON 值一致的输出顺序。
+fn json_obj(entries: &[(&str, DataValue)]) -> DataValue {
+    let mut fields: Vec<(String, DataValue)> =
+        entries.iter().map(|(key, value)| ((*key).to_owned(), value.clone())).collect();
+    fields.sort_by(|a, b| a.0.cmp(&b.0));
+    DataValue::Object(fields.into_iter().collect())
+}
+
+/// 解析无类型 JSON 值，并按字典序排列对象键（对齐既有 `Value` 行为）。
+fn parse_value(text_input: &str) -> Option<DataValue> {
+    data_text_json::data::parse_data(text_input).ok().map(|value| sort_keys(&value))
+}
+
 /// Normalize deployment + routes JSON into a ServerArtifact document value.
 pub fn normalize_server_artifact(
     deployment_json: &str,
     routes_json: &str,
     opts: &ServerArtifactOpts,
-) -> Result<Value, ArtifactError> {
-    let deployment: Value = if deployment_json.trim().is_empty() {
-        Value::Null
+) -> Result<DataValue, ArtifactError> {
+    let deployment: DataValue = if deployment_json.trim().is_empty() {
+        DataValue::Null
     } else {
-        serde_json::from_str(deployment_json).unwrap_or(Value::Null)
+        parse_value(deployment_json).unwrap_or(DataValue::Null)
     };
-    let routes: Value = if routes_json.trim().is_empty() {
-        Value::Array(vec![])
+    let routes: DataValue = if routes_json.trim().is_empty() {
+        DataValue::Array(vec![])
     } else {
-        serde_json::from_str(routes_json).unwrap_or(Value::Array(vec![]))
+        parse_value(routes_json).unwrap_or(DataValue::Array(vec![]))
     };
 
     let deployment_obj = match &deployment {
-        Value::Object(m) => m.clone(),
-        _ => {
-            let mut m = Map::new();
-            m.insert("schema".into(), Value::Null);
-            m.insert("units".into(), Value::Array(vec![]));
-            m
-        }
+        DataValue::Object(m) => m.clone(),
+        _ => match json_obj(&[
+            ("schema", DataValue::Null),
+            ("units", DataValue::Array(vec![])),
+        ]) {
+            DataValue::Object(m) => m,
+            _ => unreachable!(),
+        },
     };
 
     let route_rows = match &routes {
-        Value::Array(a) => a.clone(),
+        DataValue::Array(a) => a.clone(),
         _ => vec![],
     };
 
     let selected_runtime = normalize_runtime(opts.server_runtime.as_deref());
     let units = match deployment_obj.get("units") {
-        Some(Value::Array(a)) => a.clone(),
+        Some(DataValue::Array(a)) => a.clone(),
         _ => vec![],
     };
 
-    let mut public_routes: Vec<Value> = Vec::new();
+    let mut public_routes: Vec<DataValue> = Vec::new();
     for r in &route_rows {
         let verb = str_field(r, "verb", "GET").to_uppercase();
         let path = str_field(r, "path", "");
         let module_id = str_field(r, "moduleId", "");
         let method = str_field(r, "method", "");
         let class_name = match r.get("className") {
-            Some(Value::Null) | None => Value::Null,
-            Some(v) => Value::String(v.as_str().unwrap_or("").to_string()),
+            Some(DataValue::Null) | None => DataValue::Null,
+            Some(v) => text(v.as_str().unwrap_or("")),
         };
         public_routes.push(json_obj(&[
-            ("verb", Value::String(verb)),
-            ("path", Value::String(path)),
-            ("moduleId", Value::String(module_id)),
-            ("method", Value::String(method)),
+            ("verb", text(&verb)),
+            ("path", text(&path)),
+            ("moduleId", text(&module_id)),
+            ("method", text(&method)),
             ("className", class_name),
-            ("visibility", Value::String("public".into())),
-            ("kind", Value::String("server-route".into())),
+            ("visibility", text("public")),
+            ("kind", text("server-route")),
         ]));
     }
 
@@ -97,17 +118,17 @@ pub fn normalize_server_artifact(
         .map(|r| format!("{}::{}", str_field(r, "moduleId", ""), str_field(r, "method", "")))
         .collect();
 
-    let mut internal_capabilities: Vec<Value> = Vec::new();
+    let mut internal_capabilities: Vec<DataValue> = Vec::new();
     for u in &units {
         let module_id = match u.get("serverModuleId") {
-            Some(Value::Null) | None => String::new(),
+            Some(DataValue::Null) | None => String::new(),
             Some(v) => v.as_str().unwrap_or("").to_string(),
         };
         if module_id.is_empty() {
             continue;
         }
         let caps: Vec<String> = match u.get("capabilities") {
-            Some(Value::Array(a)) => {
+            Some(DataValue::Array(a)) => {
                 a.iter().map(|c| c.as_str().unwrap_or("").to_string()).collect()
             }
             _ => vec![],
@@ -119,67 +140,64 @@ pub fn normalize_server_artifact(
                 continue;
             }
             internal_capabilities.push(json_obj(&[
-                ("chunkId", Value::String(chunk_id.clone())),
-                ("moduleId", Value::String(module_id.clone())),
-                ("method", Value::String(method)),
-                ("visibility", Value::String("internal".into())),
-                ("kind", Value::String("capability".into())),
+                ("chunkId", text(&chunk_id)),
+                ("moduleId", text(&module_id)),
+                ("method", text(&method)),
+                ("visibility", text("internal")),
+                ("kind", text("capability")),
             ]));
         }
     }
 
-    let mut route_decision_tree: Vec<Value> = vec![json_obj(&[
-        ("id", Value::String("rpc".into())),
+    let mut route_decision_tree: Vec<DataValue> = vec![json_obj(&[
+        ("id", text("rpc")),
         (
             "match",
-            json_obj(&[
-                ("method", Value::String("POST".into())),
-                ("path", Value::String(DEFAULT_RPC_PATH.into())),
-            ]),
+            json_obj(&[("method", text("POST")), ("path", text(DEFAULT_RPC_PATH))]),
         ),
-        ("action", Value::String("invoke-rpc".into())),
-        ("visibility", Value::String("internal-transport".into())),
+        ("action", text("invoke-rpc")),
+        ("visibility", text("internal-transport")),
     ])];
     for (i, r) in public_routes.iter().enumerate() {
         route_decision_tree.push(json_obj(&[
-            ("id", Value::String(format!("public-route-{i}"))),
+            ("id", text(&format!("public-route-{i}"))),
             (
                 "match",
                 json_obj(&[
-                    ("method", Value::String(str_field(r, "verb", "GET"))),
-                    ("path", Value::String(str_field(r, "path", ""))),
+                    ("method", text(&str_field(r, "verb", "GET"))),
+                    ("path", text(&str_field(r, "path", ""))),
                 ]),
             ),
-            ("action", Value::String("invoke-server-route".into())),
+            ("action", text("invoke-server-route")),
             (
                 "target",
                 json_obj(&[
-                    ("moduleId", Value::String(str_field(r, "moduleId", ""))),
-                    ("method", Value::String(str_field(r, "method", ""))),
+                    ("moduleId", text(&str_field(r, "moduleId", ""))),
+                    ("method", text(&str_field(r, "method", ""))),
                 ]),
             ),
-            ("visibility", Value::String("public".into())),
+            ("visibility", text("public")),
         ]));
     }
 
-    let http_public: Vec<Value> = public_routes
+    let http_public: Vec<DataValue> = public_routes
         .iter()
         .map(|r| {
             json_obj(&[
-                ("verb", Value::String(str_field(r, "verb", "GET"))),
-                ("path", Value::String(str_field(r, "path", ""))),
-                ("moduleId", Value::String(str_field(r, "moduleId", ""))),
-                ("method", Value::String(str_field(r, "method", ""))),
+                ("verb", text(&str_field(r, "verb", "GET"))),
+                ("path", text(&str_field(r, "path", ""))),
+                ("moduleId", text(&str_field(r, "moduleId", ""))),
+                ("method", text(&str_field(r, "method", ""))),
             ])
         })
         .collect();
 
     let http_contract_body = json_obj(&[
-        ("schema", Value::String(HTTP_CONTRACT_SCHEMA.into())),
-        ("rpcPath", Value::String(DEFAULT_RPC_PATH.into())),
-        ("publicRoutes", Value::Array(http_public)),
-        ("internalCapabilityCount", Value::Number(internal_capabilities.len().into())),
-        ("entry", Value::String("fetch".into())),
+        ("schema", text(HTTP_CONTRACT_SCHEMA)),
+        ("rpcPath", text(DEFAULT_RPC_PATH)),
+        ("publicRoutes", DataValue::Array(http_public)),
+        ("internalCapabilityCount", number(internal_capabilities.len())),
+        ("entry", text("fetch")),
     ]);
     let http_contract_digest = sha256_hex(&canonical_json(&http_contract_body));
 
@@ -187,88 +205,89 @@ pub fn normalize_server_artifact(
         (
             "node",
             json_obj(&[
-                ("kind", Value::String("node-http".into())),
-                ("status", Value::String("runtime".into())),
-                ("entry", Value::String("handleNodeRequest".into())),
+                ("kind", text("node-http")),
+                ("status", text("runtime")),
+                ("entry", text("handleNodeRequest")),
             ]),
         ),
         (
             "worker",
             json_obj(&[
-                ("kind", Value::String("fetch".into())),
-                ("status", Value::String("runtime".into())),
-                ("entry", Value::String("handleFetchRequest".into())),
+                ("kind", text("fetch")),
+                ("status", text("runtime")),
+                ("entry", text("handleFetchRequest")),
             ]),
         ),
         (
             "deno",
             json_obj(&[
-                ("kind", Value::String("fetch".into())),
-                ("status", Value::String("projected".into())),
-                ("entry", Value::String("handleFetchRequest".into())),
+                ("kind", text("fetch")),
+                ("status", text("projected")),
+                ("entry", text("handleFetchRequest")),
             ]),
         ),
         (
             "bun",
             json_obj(&[
-                ("kind", Value::String("fetch".into())),
-                ("status", Value::String("projected".into())),
-                ("entry", Value::String("handleFetchRequest".into())),
+                ("kind", text("fetch")),
+                ("status", text("projected")),
+                ("entry", text("handleFetchRequest")),
             ]),
         ),
         (
             "rust-host",
             json_obj(&[
-                ("kind", Value::String("contract-projection".into())),
-                ("status", Value::String("projected".into())),
-                ("entry", Value::String("fetch".into())),
+                ("kind", text("contract-projection")),
+                ("status", text("projected")),
+                ("entry", text("fetch")),
             ]),
         ),
     ]);
 
-    let deployment_schema = deployment_obj.get("schema").cloned().unwrap_or(Value::Null);
+    let deployment_schema = deployment_obj.get("schema").cloned().unwrap_or(DataValue::Null);
 
     let mut artifact = json_obj(&[
-        ("schema", Value::String(SERVER_ARTIFACT_SCHEMA.into())),
+        ("schema", text(SERVER_ARTIFACT_SCHEMA)),
         ("profileId", opt_string_or_null(opts.profile_id.as_deref())),
         ("assembly", opt_string_or_null(opts.assembly.as_deref())),
-        ("selectedRuntime", Value::String(selected_runtime)),
+        ("selectedRuntime", text(&selected_runtime)),
         (
             "entry",
             json_obj(&[
-                ("kind", Value::String("fetch".into())),
+                ("kind", text("fetch")),
                 (
                     "standards",
-                    Value::Array(vec![
-                        Value::String("Request".into()),
-                        Value::String("Response".into()),
-                        Value::String("Streams".into()),
-                        Value::String("AbortSignal".into()),
+                    DataValue::Array(vec![
+                        text("Request"),
+                        text("Response"),
+                        text("Streams"),
+                        text("AbortSignal"),
                     ]),
                 ),
-                ("rpcPath", Value::String(DEFAULT_RPC_PATH.into())),
+                ("rpcPath", text(DEFAULT_RPC_PATH)),
             ]),
         ),
         (
             "httpContract",
             json_obj(&[
-                ("schema", Value::String(HTTP_CONTRACT_SCHEMA.into())),
-                ("digest", Value::String(http_contract_digest)),
+                ("schema", text(HTTP_CONTRACT_SCHEMA)),
+                ("digest", text(&http_contract_digest)),
             ]),
         ),
-        ("publicRoutes", Value::Array(public_routes)),
-        ("internalCapabilities", Value::Array(internal_capabilities)),
-        ("middlewareUnits", Value::Array(vec![])),
-        ("routeDecisionTree", Value::Array(route_decision_tree)),
+        ("publicRoutes", DataValue::Array(public_routes)),
+        ("internalCapabilities", DataValue::Array(internal_capabilities)),
+        ("middlewareUnits", DataValue::Array(vec![])),
+        ("routeDecisionTree", DataValue::Array(route_decision_tree)),
         ("deploymentSchema", deployment_schema),
         ("packDigest", opt_string_or_null(opts.pack_digest.as_deref())),
         ("adapters", adapters),
     ]);
 
     let artifact_digest = sha256_hex(&canonical_json(&artifact));
-    if let Value::Object(ref mut m) = artifact {
-        m.insert("artifactDigest".into(), Value::String(artifact_digest));
+    if let DataValue::Object(ref mut m) = artifact {
+        m.insert("artifactDigest", text(&artifact_digest));
     }
+    let artifact = sort_keys(&artifact);
 
     Ok(artifact)
 }
@@ -280,14 +299,23 @@ pub fn normalize_server_artifact_json(
     opts: &ServerArtifactOpts,
 ) -> Result<String, ArtifactError> {
     let artifact = normalize_server_artifact(deployment_json, routes_json, opts)?;
-    Ok(serde_json::to_string(&artifact)?)
+    Ok(data_text_json::data::to_json_string(&artifact)?)
+}
+
+/// 按 JSON Pointer 读取嵌套值。
+fn pointer<'a>(value: &'a DataValue, path: &str) -> Option<&'a DataValue> {
+    let mut current = value;
+    for segment in path.split('/').skip(1) {
+        current = current.get(segment)?;
+    }
+    Some(current)
 }
 
 /// Project a runtime adapter document from a normalized ServerArtifact value.
 pub fn project_server_runtime_adapter(
-    artifact: &Value,
+    artifact: &DataValue,
     adapter_id: &str,
-) -> Result<Value, ArtifactError> {
+) -> Result<DataValue, ArtifactError> {
     let id = adapter_id.trim();
     if !SERVER_RUNTIMES.contains(&id) && id != "worker" {
         return Err(ArtifactError::Message(format!(
@@ -295,34 +323,34 @@ pub fn project_server_runtime_adapter(
         )));
     }
 
-    let artifact_digest = artifact.get("artifactDigest").cloned().unwrap_or(Value::Null);
-    let http_digest = artifact.pointer("/httpContract/digest").cloned().unwrap_or(Value::Null);
+    let artifact_digest = artifact.get("artifactDigest").cloned().unwrap_or(DataValue::Null);
+    let http_digest = pointer(artifact, "/httpContract/digest").cloned().unwrap_or(DataValue::Null);
     let public_count = match artifact.get("publicRoutes") {
-        Some(Value::Array(a)) => a.len(),
+        Some(DataValue::Array(a)) => a.len(),
         _ => 0,
     };
     let internal_count = match artifact.get("internalCapabilities") {
-        Some(Value::Array(a)) => a.len(),
+        Some(DataValue::Array(a)) => a.len(),
         _ => 0,
     };
-    let entry = artifact.get("entry").cloned().unwrap_or(Value::Null);
+    let entry = artifact.get("entry").cloned().unwrap_or(DataValue::Null);
 
     let mut base = json_obj(&[
-        ("schema", Value::String(SERVER_RUNTIME_ADAPTER_SCHEMA.into())),
-        ("adapterId", Value::String(id.into())),
+        ("schema", text(SERVER_RUNTIME_ADAPTER_SCHEMA)),
+        ("adapterId", text(id)),
         ("artifactDigest", artifact_digest),
         ("httpContractDigest", http_digest),
-        ("spaFallback", Value::Bool(false)),
+        ("spaFallback", DataValue::Bool(false)),
         ("entry", entry),
-        ("publicRouteCount", Value::Number(public_count.into())),
-        ("internalCapabilityCount", Value::Number(internal_count.into())),
+        ("publicRouteCount", number(public_count)),
+        ("internalCapabilityCount", number(internal_count)),
     ]);
 
     let extra = if id == "node" {
         json_obj(&[
-            ("host", Value::String("node:http".into())),
-            ("invoke", Value::String("handleNodeRequest".into())),
-            ("status", Value::String("runtime".into())),
+            ("host", text("node:http")),
+            ("invoke", text("handleNodeRequest")),
+            ("status", text("runtime")),
         ])
     } else if id == "worker" || id == "deno" || id == "bun" {
         let note = if id == "worker" {
@@ -332,41 +360,39 @@ pub fn project_server_runtime_adapter(
         };
         let status = if id == "worker" { "runtime" } else { "projected" };
         json_obj(&[
-            ("host", Value::String("fetch".into())),
-            ("invoke", Value::String("handleFetchRequest".into())),
-            ("status", Value::String(status.into())),
-            ("note", Value::String(note.into())),
+            ("host", text("fetch")),
+            ("invoke", text("handleFetchRequest")),
+            ("status", text(status)),
+            ("note", text(note)),
         ])
     } else {
         // rust-host
         json_obj(&[
-            ("host", Value::String("rust-fetch-consumer".into())),
-            ("invoke", Value::String("fetch".into())),
-            ("status", Value::String("projected".into())),
+            ("host", text("rust-fetch-consumer")),
+            ("invoke", text("fetch")),
+            ("status", text("projected")),
             (
                 "note",
-                Value::String(
-                    "contract projection only — live Rust host binary parity not gated".into(),
-                ),
+                text("contract projection only — live Rust host binary parity not gated"),
             ),
             (
                 "consumes",
-                Value::Array(vec![
-                    Value::String("server-artifact.json".into()),
-                    Value::String("vmz-routes.json".into()),
-                    Value::String("vmz-deployment.json".into()),
+                DataValue::Array(vec![
+                    text("server-artifact.json"),
+                    text("vmz-routes.json"),
+                    text("vmz-deployment.json"),
                 ]),
             ),
         ])
     };
 
-    if let (Value::Object(base_m), Value::Object(extra_m)) = (&mut base, extra) {
-        for (k, v) in extra_m {
+    if let (DataValue::Object(base_m), DataValue::Object(extra_m)) = (&mut base, extra) {
+        for (k, v) in extra_m.into_fields() {
             base_m.insert(k, v);
         }
     }
 
-    Ok(base)
+    Ok(sort_keys(&base))
 }
 
 /// Project adapter and serialize as JSON string.
@@ -374,9 +400,10 @@ pub fn project_server_runtime_adapter_json(
     artifact_json: &str,
     adapter_id: &str,
 ) -> Result<String, ArtifactError> {
-    let artifact: Value = serde_json::from_str(artifact_json)?;
+    let artifact: DataValue = data_text_json::data::parse_data(artifact_json)?;
+    let artifact = sort_keys(&artifact);
     let projection = project_server_runtime_adapter(&artifact, adapter_id)?;
-    Ok(serde_json::to_string(&projection)?)
+    Ok(data_text_json::data::to_json_string(&projection)?)
 }
 
 fn normalize_runtime(raw: Option<&str>) -> String {
@@ -384,53 +411,44 @@ fn normalize_runtime(raw: Option<&str>) -> String {
     if SERVER_RUNTIMES.contains(&v) { v.to_string() } else { "node".into() }
 }
 
-fn str_field(v: &Value, key: &str, default: &str) -> String {
+fn str_field(v: &DataValue, key: &str, default: &str) -> String {
     match v.get(key) {
-        Some(Value::String(s)) => s.clone(),
+        Some(DataValue::String(s)) => s.clone(),
         Some(other) => other.as_str().unwrap_or(default).to_string(),
         None => default.to_string(),
     }
 }
 
-fn opt_string_or_null(v: Option<&str>) -> Value {
+fn opt_string_or_null(v: Option<&str>) -> DataValue {
     match v {
-        Some(s) if !s.is_empty() => Value::String(s.to_string()),
-        _ => Value::Null,
+        Some(s) if !s.is_empty() => text(s),
+        _ => DataValue::Null,
     }
-}
-
-fn json_obj(entries: &[(&str, Value)]) -> Value {
-    let mut m = Map::new();
-    for (k, v) in entries {
-        m.insert((*k).into(), v.clone());
-    }
-    Value::Object(m)
 }
 
 /// Recursively sort object keys (parity with TS `sortKeys` + `JSON.stringify`).
-pub fn sort_keys(value: &Value) -> Value {
+pub fn sort_keys(value: &DataValue) -> DataValue {
     match value {
-        Value::Object(map) => {
-            let mut keys: Vec<&String> = map.keys().collect();
-            keys.sort();
-            let mut out = Map::new();
-            for k in keys {
-                out.insert(k.clone(), sort_keys(&map[k]));
-            }
-            Value::Object(out)
+        DataValue::Object(object) => {
+            let mut fields: Vec<(String, DataValue)> = object
+                .iter()
+                .map(|(key, value)| (key.to_owned(), sort_keys(value)))
+                .collect();
+            fields.sort_by(|a, b| a.0.cmp(&b.0));
+            DataValue::Object(fields.into_iter().collect())
         }
-        Value::Array(arr) => Value::Array(arr.iter().map(sort_keys).collect()),
+        DataValue::Array(arr) => DataValue::Array(arr.iter().map(sort_keys).collect()),
         other => other.clone(),
     }
 }
 
 /// Compact JSON with recursively sorted object keys.
-pub fn canonical_json(value: &Value) -> String {
-    serde_json::to_string(&sort_keys(value)).expect("canonical json serialize")
+pub fn canonical_json(value: &DataValue) -> String {
+    data_text_json::data::to_json_string(&sort_keys(value)).expect("canonical json serialize")
 }
 
-fn sha256_hex(text: &str) -> String {
-    let dig = boost_crypto::hash::sha256(text.as_bytes());
+fn sha256_hex(text_input: &str) -> String {
+    let dig = boost_crypto::hash::sha256(text_input.as_bytes());
     let mut out = String::with_capacity(dig.len() * 2);
     for b in dig {
         out.push_str(&format!("{b:02x}"));
@@ -439,7 +457,7 @@ fn sha256_hex(text: &str) -> String {
 }
 
 /// Typed public-route row (documentation / tests).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, ToData, FromData, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PublicRouteWire {
     /// HTTP verb.
@@ -462,14 +480,18 @@ pub struct PublicRouteWire {
 mod tests {
     use super::*;
 
+    fn field<'a>(value: &'a DataValue, key: &str) -> &'a DataValue {
+        value.get(key).unwrap_or_else(|| panic!("missing field {key}"))
+    }
+
     #[test]
     fn empty_inputs_produce_artifact_digest() {
         let art =
             normalize_server_artifact("{}", "[]", &ServerArtifactOpts::default()).expect("ok");
-        assert_eq!(art["schema"], SERVER_ARTIFACT_SCHEMA);
-        assert_eq!(art["selectedRuntime"], "node");
-        assert!(art["artifactDigest"].as_str().unwrap().len() == 64);
-        assert_eq!(art["routeDecisionTree"].as_array().unwrap().len(), 1);
+        assert_eq!(field(&art, "schema").as_str(), Some(SERVER_ARTIFACT_SCHEMA));
+        assert_eq!(field(&art, "selectedRuntime").as_str(), Some("node"));
+        assert!(field(&art, "artifactDigest").as_str().unwrap().len() == 64);
+        assert_eq!(field(&art, "routeDecisionTree").as_array().unwrap().len(), 1);
     }
 
     #[test]
@@ -491,10 +513,10 @@ mod tests {
         }]"##;
         let art = normalize_server_artifact(deployment, routes, &ServerArtifactOpts::default())
             .expect("ok");
-        assert_eq!(art["publicRoutes"].as_array().unwrap().len(), 1);
-        let internals = art["internalCapabilities"].as_array().unwrap();
+        assert_eq!(field(&art, "publicRoutes").as_array().unwrap().len(), 1);
+        let internals = field(&art, "internalCapabilities").as_array().unwrap();
         assert_eq!(internals.len(), 1);
-        assert_eq!(internals[0]["method"], "secretFn");
+        assert_eq!(field(&internals[0], "method").as_str(), Some("secretFn"));
     }
 
     #[test]
@@ -502,8 +524,8 @@ mod tests {
         let art =
             normalize_server_artifact("{}", "[]", &ServerArtifactOpts::default()).expect("ok");
         let proj = project_server_runtime_adapter(&art, "worker").expect("proj");
-        assert_eq!(proj["schema"], SERVER_RUNTIME_ADAPTER_SCHEMA);
-        assert_eq!(proj["host"], "fetch");
-        assert_eq!(proj["status"], "runtime");
+        assert_eq!(field(&proj, "schema").as_str(), Some(SERVER_RUNTIME_ADAPTER_SCHEMA));
+        assert_eq!(field(&proj, "host").as_str(), Some("fetch"));
+        assert_eq!(field(&proj, "status").as_str(), Some("runtime"));
     }
 }

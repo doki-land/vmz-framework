@@ -1,6 +1,19 @@
 //! Lang CodeGenerator (Rust server glue).
 
+use data_model::DataValue;
 use vmz_types::ComponentDecl;
+
+fn text(value: &str) -> DataValue {
+    DataValue::String(value.to_owned())
+}
+
+/// 构造按键字典序排列的对象。
+fn object(entries: Vec<(&str, DataValue)>) -> DataValue {
+    let mut fields: Vec<(String, DataValue)> =
+        entries.into_iter().map(|(key, value)| (key.to_owned(), value)).collect();
+    fields.sort_by(|a, b| a.0.cmp(&b.0));
+    DataValue::Object(fields.into_iter().collect())
+}
 
 /// Emit rustc-facing glue for one server unit + JSON capability table.
 pub fn emit_rust_server_unit(
@@ -39,23 +52,24 @@ pub type ServerType = {type_name};
 "#
     );
 
-    let table = serde_json::json!({
-        "schema": "vmz.server.capability_table.v0",
-        "moduleId": module_id,
-        "lang": "rust",
-        "className": type_name,
-        "capabilities": decl
-            .methods
-            .iter()
-            .filter(|m| !m.is_private && m.name != "constructor")
-            .map(|m| {
-                serde_json::json!({
-                    "name": m.name,
-                    "async": m.is_async,
-                })
-            })
-            .collect::<Vec<_>>(),
-    });
+    let capabilities = decl
+        .methods
+        .iter()
+        .filter(|m| !m.is_private && m.name != "constructor")
+        .map(|m| {
+            object(vec![
+                ("name", text(&m.name)),
+                ("async", DataValue::Bool(m.is_async)),
+            ])
+        })
+        .collect::<Vec<_>>();
+    let table = object(vec![
+        ("schema", text("vmz.server.capability_table.v0")),
+        ("moduleId", text(module_id)),
+        ("lang", text("rust")),
+        ("className", text(type_name)),
+        ("capabilities", DataValue::Array(capabilities)),
+    ]);
 
     (rs, crate::to_pretty_json(&table).unwrap_or_else(|_| "{}".into()))
 }

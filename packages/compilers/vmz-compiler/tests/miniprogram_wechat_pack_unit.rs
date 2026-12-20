@@ -210,7 +210,7 @@ export default class HomePage {
         source: "src/pages/home.vmz".into(),
         units: vec![home_unit()],
     };
-    let body = serde_json::to_string_pretty(&module).unwrap();
+    let body = data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&module)).unwrap();
     fs::write(dir.join("dist").join("home.program.json"), body).unwrap();
     fs::write(dir.join("dist").join("vmz.css"), ".page { color: #3d6b2f; }\n").unwrap();
     fs::create_dir_all(dir.join("dist/_vmz")).unwrap();
@@ -251,14 +251,14 @@ export default class HomePage {
         "{}",
         fs::read_to_string(&app_js).unwrap()
     );
-    let project_json: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(project).unwrap()).unwrap();
+    let project_json: data_model::DataValue =
+        data_text_json::data::parse_data(&fs::read_to_string(project).unwrap()).unwrap();
     assert_eq!(project_json["compileType"].as_str(), Some("miniprogram"), "{project_json}");
     assert_eq!(project_json["miniprogramRoot"].as_str(), Some("./"), "{project_json}");
     assert_eq!(project_json["appid"].as_str(), Some("wx47094018073f0644"), "{project_json}");
     assert_eq!(project_json["projectname"].as_str(), Some("waitrose-vmz-shell"), "{project_json}");
-    let app: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(app_json).unwrap()).unwrap();
+    let app: data_model::DataValue =
+        data_text_json::data::parse_data(&fs::read_to_string(app_json).unwrap()).unwrap();
     assert_eq!(app["window"]["navigationBarTitleText"].as_str(), Some("Waitrose"), "{app}");
     assert_eq!(app["window"]["navigationBarBackgroundColor"].as_str(), Some("#3D6B2F"), "{app}");
     assert_eq!(app["window"]["navigationBarTextStyle"].as_str(), Some("white"), "{app}");
@@ -312,14 +312,14 @@ fn custom_tab_bar_from_route_tab_and_svg() {
     };
     fs::write(
         dir.join("dist").join("pages.program.json"),
-        serde_json::to_string_pretty(&module).unwrap(),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&module)).unwrap(),
     )
     .unwrap();
 
     let report = lower_miniprogram_wechat_packaging(&dir);
     assert!(report.status == vmz_protocol::CheckReportStatus::Ready, "{:?}", report.diagnostics);
-    let app: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("dist/wechat/app.json")).unwrap())
+    let app: data_model::DataValue =
+        data_text_json::data::parse_data(&fs::read_to_string(dir.join("dist/wechat/app.json")).unwrap())
             .unwrap();
     assert_eq!(app["tabBar"]["custom"].as_bool(), Some(true), "{app}");
     let list = app["tabBar"]["list"].as_array().expect("list");
@@ -371,9 +371,9 @@ fn page_wxss_stays_on_owning_sfc() {
         source: "src/pages/cart.vmz".into(),
         units: vec![cart_unit],
     };
-    fs::write(dir.join("dist/home.program.json"), serde_json::to_string_pretty(&home).unwrap())
+    fs::write(dir.join("dist/home.program.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&home)).unwrap())
         .unwrap();
-    fs::write(dir.join("dist/cart.program.json"), serde_json::to_string_pretty(&cart).unwrap())
+    fs::write(dir.join("dist/cart.program.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&cart)).unwrap())
         .unwrap();
 
     let report = lower_miniprogram_wechat_packaging(&dir);

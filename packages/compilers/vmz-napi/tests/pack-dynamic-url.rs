@@ -5,7 +5,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use serde_json::{Value, json};
+use data_model::{DataValue as Value, data_json as json};
 
 fn temp_tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
     let root =
@@ -21,18 +21,18 @@ fn temp_tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
 }
 
 fn request(root: &PathBuf) -> String {
-    json!({
+    data_text_json::data::to_json_string(&json!({
         "entries": [{ "logical": "main", "path": root.join("src/entry.js").display().to_string() }],
         "target": "browser",
         "root": root.display().to_string(),
         "uses": [{ "logical": "main", "execution": "full", "exports": { "kind": "all" } }],
         "publicBase": "/"
-    })
-    .to_string()
+    }))
+    .expect("request must serialize")
 }
 
 fn parse(raw: &str) -> Value {
-    serde_json::from_str(raw).expect("response must always be valid JSON")
+    data_text_json::data::parse_data(raw).expect("response must always be valid JSON")
 }
 
 /// `import('/dom.browser.js')`（站点运行时 URL，可带缓存破坏查询）必须
@@ -50,7 +50,7 @@ fn root_absolute_dynamic_import_kept_verbatim_on_the_wire() {
         ],
     );
     let response = parse(&vmz_napi::pack::pack_plan(request(&root)));
-    assert_eq!(response["ok"], Value::Bool(true), "{response}");
+    assert_eq!(response["ok"], Value::Bool(true), "{response:?}");
 
     let artifacts = response["plan"]["artifacts"].as_array().unwrap();
     assert!(
@@ -83,8 +83,8 @@ fn root_absolute_static_import_missing_target_still_fails() {
         ],
     );
     let response = parse(&vmz_napi::pack::pack_plan(request(&root)));
-    assert_eq!(response["ok"], Value::Bool(false), "{response}");
-    assert!(response.get("plan").is_none(), "{response}");
+    assert_eq!(response["ok"], Value::Bool(false), "{response:?}");
+    assert!(response.get("plan").is_none(), "{response:?}");
     let codes: Vec<&str> = response["diagnostics"]
         .as_array()
         .unwrap()

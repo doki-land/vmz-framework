@@ -314,9 +314,9 @@ fn map_batch(batch: JsContributionBatch) -> Result<ContributionBatch> {
                 let manifest_raw = it
                     .manifest_json
                     .ok_or_else(|| Error::from_reason("target.manifestJson required"))?;
-                let manifest: serde_json::Value = serde_json::from_str(&manifest_raw)
+                let manifest: data_model::DataValue = data_text_json::data::parse_data(&manifest_raw)
                     .map_err(|e| Error::from_reason(format!("target.manifestJson: {e}")))?;
-                if !manifest.is_object() {
+                if manifest.as_object().is_none() {
                     return Err(Error::from_reason("target.manifestJson must be a JSON object"));
                 }
                 ContributionKind::Target {
@@ -1555,7 +1555,7 @@ pub fn generate_locale_typed_module(
 /// Returns pretty-printed JSON **without** a trailing newline (callers add `\n` when writing files).
 #[napi]
 pub fn generate_pretty_json(json_text: String) -> Result<String> {
-    let value: serde_json::Value = serde_json::from_str(&json_text)
+    let value: data_model::DataValue = data_text_json::data::parse_data(&json_text)
         .map_err(|e| Error::from_reason(format!("generatePrettyJson: invalid JSON: {e}")))?;
     vmz_generator::to_pretty_json(&value)
         .map_err(|e| Error::from_reason(format!("generatePrettyJson: {e}")))
@@ -1624,7 +1624,7 @@ pub fn rewrite_import_meta(
 /// Defaults: `tsExtToJs` true when rules omitted or empty; other flags false.
 #[napi]
 pub fn rewrite_module_specifiers(source: String, rules_json: Option<String>) -> Result<String> {
-    #[derive(Default, serde::Deserialize)]
+    #[derive(Default, data_model::FromData)]
     #[serde(rename_all = "camelCase")]
     struct Rules {
         #[serde(default)]
@@ -1637,9 +1637,11 @@ pub fn rewrite_module_specifiers(source: String, rules_json: Option<String>) -> 
 
     let rules: Rules = match rules_json.as_deref() {
         None | Some("") => Rules { ts_ext_to_js: Some(true), ..Rules::default() },
-        Some(raw) => serde_json::from_str(raw).map_err(|e| {
-            Error::from_reason(format!("rewriteModuleSpecifiers: invalid rules JSON: {e}"))
-        })?,
+        Some(raw) => data_text_json::data::parse_data(raw)
+            .and_then(|value| <Rules as data_model::FromData>::from_data(&value))
+            .map_err(|e| {
+                Error::from_reason(format!("rewriteModuleSpecifiers: invalid rules JSON: {e}"))
+            })?,
     };
     let ts_ext = rules.ts_ext_to_js.unwrap_or(true);
     let exact = rules.exact;
@@ -1667,7 +1669,7 @@ pub fn rewrite_module_specifiers(source: String, rules_json: Option<String>) -> 
 /// Compact JSON via JsonCodeGenerator (same parse → print contract as pretty).
 #[napi]
 pub fn generate_json(json_text: String) -> Result<String> {
-    let value: serde_json::Value = serde_json::from_str(&json_text)
+    let value: data_model::DataValue = data_text_json::data::parse_data(&json_text)
         .map_err(|e| Error::from_reason(format!("generateJson: invalid JSON: {e}")))?;
     vmz_generator::to_json(&value).map_err(|e| Error::from_reason(format!("generateJson: {e}")))
 }

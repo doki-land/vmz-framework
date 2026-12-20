@@ -27,7 +27,7 @@ pub struct ServerBridge {
 }
 
 fn q(s: &str) -> String {
-    serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
+    super::print::js_string_literal(s)
 }
 
 fn str_array(items: &[&str]) -> String {
@@ -428,15 +428,13 @@ pub fn emit_entry_client(
     for (name, entry) in eager {
         imports.push_str(&format!(
             "import {name} from {spec};\n",
-            spec = serde_json::to_string(&format!("./{entry}{q}"))
-                .unwrap_or_else(|_| format!("\"./{entry}{q}\""))
+            spec = super::print::js_string_literal(&format!("./{entry}{q}"))
         ));
     }
     let lazy_regs: Vec<String> = lazy
         .iter()
         .map(|(name, entry)| {
-            let spec = serde_json::to_string(&format!("./{entry}{q}"))
-                .unwrap_or_else(|_| format!("\"./{entry}{q}\""));
+            let spec = super::print::js_string_literal(&format!("./{entry}{q}"));
             format!("[{name:?}, () => import({spec})]")
         })
         .collect();
@@ -451,8 +449,7 @@ const __vmzLazy = new Map([
 ]);
 export {{ hydrate, mount, __vmzLazy }};
 "#,
-        dom = serde_json::to_string(&format!("./dom.browser.js{q}"))
-            .unwrap_or_else(|_| "\"./dom.browser.js\"".into()),
+        dom = super::print::js_string_literal(&format!("./dom.browser.js{q}")),
         lazy_block = lazy_regs.join(",\n"),
     );
     EmittedJs { code, map: None }
