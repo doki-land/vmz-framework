@@ -46,24 +46,24 @@ vmz-pack = { path = "packages/compilers/vmz-pack" }
 # `data.text` frontend (Vue SFC / CST). Git deps are pinned to a fixed `rev` so CI and
 # local resolve the exact same commit.
 # Overlaid by local path `.cargo/config.toml` (git ignored).
-data-text-core = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470" }
-data-text-vue = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470", default-features = false }
-data-text-typescript = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470", default-features = false }
-data-text-yaml = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470", default-features = false }
-data-text-json = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470", default-features = false }
-data-model = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470" }
+data-text-core = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1" }
+data-text-vue = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1", default-features = false }
+data-text-typescript = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1", default-features = false }
+data-text-yaml = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1", default-features = false }
+data-text-json = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1", default-features = false }
+data-model = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1" }
 
 
-boost-crypto = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470" }
+boost-crypto = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1" }
 # Overlaid by local path `.cargo/config.toml` (git ignored).
-boost-fs = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470" }
-boost-net = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470" }
-media-svg = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470" }
-compiler-style = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470" }
-language-format = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470" }
-language-typescript = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470", default-features = false }
-compiler-bundle = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470" }
-odm-generate = { git = "https://github.com/oovm/rust-boost", rev = "e3515915d39acd97b2a5fa975cf8537a398f2470", default-features = false, features = ["aot", "templates-typescript"] }
+boost-fs = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1" }
+boost-net = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1" }
+media-svg = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1" }
+compiler-style = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1" }
+language-format = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1" }
+language-typescript = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1", default-features = false }
+compiler-bundle = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1" }
+odm-generate = { git = "https://github.com/oovm/rust-boost", rev = "be5cc0f14b67b5dc3e579ac8f9c4ffb57247b8e1", default-features = false, features = ["aot", "templates-typescript"] }
 
 binding-node = { git = "https://github.com/oovm/boost-binding.rs", rev = "6c7972d506afd4e9ae0dd48ea92bf07ff11ab4fe" }
 
