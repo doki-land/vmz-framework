@@ -146,10 +146,7 @@ export const CRATES_IO_SOURCE = 'crates.io';
  * Explicit third-party debt still awaiting removal.
  * Adding a name here requires a removal owner and acceptance case.
  */
-export const ALLOWED_THIRD_PARTY = new Set([
-    'serde',
-    'serde_json',
-]);
+export const ALLOWED_THIRD_PARTY = new Set([]);
 
 /** Deps already cleared by this branch: re-adding them directly must fail. */
 export const REMOVED_THIRD_PARTY = [
@@ -163,6 +160,8 @@ export const REMOVED_THIRD_PARTY = [
     'resvg',
     'sasso',
     'schemars',
+    'serde',
+    'serde_json',
     'sha2',
     'tailwind',
     'tailwind-css',

@@ -54,11 +54,10 @@ function evaluate(metadata, baseline) {
     return result;
 }
 
-test('allowlisted, workspace and pinned Boost dependencies pass', () => {
+test('workspace and pinned Boost dependencies pass with an empty third-party allowlist', () => {
     const metadata = baseMetadata({
         memberDeps: [
             dep('vmz-b', { path: 'packages/b' }),
-            dep('serde', { source: REGISTRY }),
             dep('boost-crypto', { source: BOOST_PINNED }),
         ],
         extraPackages: [
@@ -66,11 +65,11 @@ test('allowlisted, workspace and pinned Boost dependencies pass', () => {
             pkg('boost-crypto', 'boost-crypto', { source: BOOST_PINNED }),
         ],
         extraNodes: [node('vmz-b'), node('boost-crypto')],
-        edges: [['vmz-b'], ['serde@1'], ['boost-crypto']],
+        edges: [['vmz-b'], ['boost-crypto']],
     });
-    const result = evaluate(metadata, { packages: { serde: { sources: ['crates.io'] } } });
+    const result = evaluate(metadata, { packages: {} });
     assert.equal(result.ok, true, result.errors.join('\n'));
-    assert.deepEqual(result.used, ['serde']);
+    assert.deepEqual(result.used, []);
 });
 
 test('a new third-party direct dependency is rejected', () => {
@@ -102,7 +101,7 @@ test('Boost git dependency without a fixed rev is rejected', () => {
 });
 
 test('cleared third-party dependencies cannot be re-added directly', () => {
-    for (const name of ['editorconfig', 'json5', 'resvg', 'sasso', 'sha2', 'tailwind', 'tailwind-css', 'thiserror', 'clap', 'tokio', 'yaml_serde']) {
+    for (const name of ['editorconfig', 'json5', 'resvg', 'sasso', 'serde', 'serde_json', 'sha2', 'tailwind', 'tailwind-css', 'thiserror', 'clap', 'tokio', 'yaml_serde']) {
         const metadata = baseMetadata({ memberDeps: [dep(name, { source: REGISTRY })] });
         const result = evaluate(metadata);
         assert.equal(result.ok, false, name);
@@ -150,10 +149,7 @@ test('ARM64-only edge reports only the arm64 targets', () => {
 
 test('proc-macro crates and their closure are reported as host macros, not runtime', () => {
     const metadata = baseMetadata({
-        memberDeps: [
-            dep('serde', { source: REGISTRY }),
-            dep('boost-crypto', { source: BOOST_PINNED }),
-        ],
+        memberDeps: [dep('boost-crypto', { source: BOOST_PINNED })],
         extraPackages: [
             pkg('serde', 'serde', { source: REGISTRY, targets: [{ kind: ['proc-macro'], name: 'serde_macro' }] }),
             pkg('syn', 'syn', { source: REGISTRY }),
@@ -161,12 +157,12 @@ test('proc-macro crates and their closure are reported as host macros, not runti
             pkg('runtimecrate', 'runtimecrate', { source: REGISTRY }),
         ],
         extraNodes: [
+            node('boost-crypto', [['serde'], ['runtimecrate']]),
             node('serde', [['syn']]),
             node('syn'),
-            node('boost-crypto', [['runtimecrate']]),
             node('runtimecrate'),
         ],
-        edges: [['serde'], ['boost-crypto']],
+        edges: [['boost-crypto']],
     });
     const baseline = {
         packages: {
