@@ -8,6 +8,7 @@
  */
 
 import { requireNativeAddon } from './native-addon.js';
+import { resolveCoreRuntimeDist } from './runtime-dist.js';
 
 export interface LibraryCompileEntry {
     /** Artifact name: `<Name>.js` / `<Name>.css`. */
@@ -102,5 +103,9 @@ export function runLibraryCompile(request: LibraryCompileRequest): LibraryCompil
     if (typeof binding.libraryCompile !== 'function') {
         throw new Error('[vmz.lib.binding-missing] rebuild the N-API addon (libraryCompile unavailable)');
     }
-    return parseResult(binding.libraryCompile(JSON.stringify(request)));
+    const requestWithRuntime =
+        request.runtimeDist === undefined
+            ? { ...request, runtimeDist: resolveCoreRuntimeDist() ?? undefined }
+            : request;
+    return parseResult(binding.libraryCompile(JSON.stringify(requestWithRuntime)));
 }
