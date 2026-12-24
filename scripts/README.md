@@ -31,8 +31,11 @@ Name claim before Trusted Publisher releases — delegated to `@doki-land/nifty`
 ```bash
 pnpm placeholder          # nifty publish --placeholder --dry-run
 pnpm placeholder:publish  # publish missing workspace packages @0.0.0
-pnpm placeholder:trust    # configure Trusted Publisher (NPM_TOTP_SECRET in .env.placeholder.local)
+pnpm placeholder:trust    # configure Trusted Publisher (npmTotpSecret in .secrets/nifty.json)
 ```
+
+Local secrets (gitignored): `.secrets/nifty.json` with `npmToken`, `npmTotpSecret` and optional `npmOtp`.
+nifty does not read npm secrets from process env.
 
 Conformance and product-test suites live next to the code (see the table above); `scripts/` stays build / CI / dev
 automation.

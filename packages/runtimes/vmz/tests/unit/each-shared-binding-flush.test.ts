@@ -2,7 +2,7 @@
  * Shared IR BindingId across keyed-each items must not skip sibling patches when
  * a cf patch untrack/retracks mid-flush (Tabs aria-selected regression).
  */
-import { parseHTML } from 'linkedom';
+import { parseHTML } from '../conformance/_lib/parse-html.ts';
 import { describe, it } from 'node:test';
 import { expect } from '../../../../../scripts/test/expect.mjs';
 import { flushPending, mount } from '@vmz/core/dom';
@@ -40,6 +40,15 @@ describe('each-item shared BindingId flush', () => {
                     const keyed = new Map();
                     function apply() {
                         const items = inst.items || [];
+                        const nextKeys = new Set(items.map((item) => item.id));
+                        for (const [key, old] of keyed) {
+                            if (nextKeys.has(key)) continue;
+                            for (const pfn of old.patches || []) {
+                                api.untrackPatch(inst, pfn.__vmzItemDeps || [], pfn, null);
+                            }
+                            if (old.dom?.parentNode) old.dom.parentNode.removeChild(old.dom);
+                            keyed.delete(key);
+                        }
                         for (let i = 0; i < items.length; i++) {
                             const item = items[i];
                             const key = item.id;
@@ -110,5 +119,14 @@ describe('each-item shared BindingId flush', () => {
         expect(host.querySelector('[data-id="a"]')?.getAttribute('aria-selected')).toBe('false');
         expect(host.querySelector('[data-id="b"]')?.getAttribute('aria-selected')).toBe('true');
         expect(host.querySelector('[data-id="c"]')?.getAttribute('aria-selected')).toBe('false');
+
+        // Regression: removing a keyed row must remove its patches from the
+        // shared binding. The generated each loop passes `null` as bindingId
+        // during removal; the patch itself remembers the real id.
+        inst.items = inst.items.filter((item) => item.id !== 'b');
+        await flushPending(inst);
+        const entry = inst.__vmzBindings?.[7] as { patches?: unknown[] } | undefined;
+        expect(entry?.patches?.length).toBe(2);
+        expect(host.querySelector('[data-id="b"]')).toBe(null);
     });
 });

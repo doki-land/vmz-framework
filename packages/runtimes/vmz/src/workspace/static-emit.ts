@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { collectDependsOnClosure, listClientComponentsSync, readDeploymentDocument } from '@vmz/core/component-registry';
 import { createRenderHost } from '@vmz/core/render-host';
 import { resolveRouteLayoutChain } from '@vmz/core/route-layout-chain';
-import { emitCdnPolicy } from './cdn-policy.js';
+import { emitCdnPolicy, parseHeadersFile, parseRedirectsFile } from './cdn-policy.js';
 import { emitContentAddressedAssets, hashedAssetHref } from './content-addressed-assets.js';
 import { LOCALE_LINK_PLAN_REL } from '../locale/locale-route-emit.js';
 import {
@@ -96,6 +96,7 @@ export async function emitWebStatic(distDir: string, opts: EmitWebStaticOpts = {
     if (!fs.existsSync(domPath)) {
         throw new Error(`emitWebStatic: missing ${domPath} — run vmz build first`);
     }
+    const previousManifest = readPreviousStaticManifest(distDir);
     emitSiteFavicon(distDir, { projectRoot: opts.projectRoot });
     const faviconHead = readSiteFaviconHeadHtml(distDir);
     const publicAssets = emitPublicStaticAssets(distDir, { projectRoot: opts.projectRoot });
@@ -245,6 +246,9 @@ export async function emitWebStatic(distDir: string, opts: EmitWebStaticOpts = {
         }
     }
 
+    // Reusing a dirty dist must not leave pages for routes that no longer exist.
+    pruneStaleRouteHtml(distDir, previousManifest, generations);
+
     const notFoundHtml = wrapDocument({
         bodyHtml: '<main><h1>Not Found</h1><p>route-static-404</p></main>',
         chunkId: '',
@@ -348,7 +352,11 @@ export async function emitWebStatic(distDir: string, opts: EmitWebStaticOpts = {
         })),
     });
 
-    const cdn = emitCdnPolicy(distDir, manifest);
+    const redirectsFile = path.join(distDir, '_redirects');
+    const redirects = fs.existsSync(redirectsFile) ? parseRedirectsFile(fs.readFileSync(redirectsFile, 'utf8')) : [];
+    const headersFile = path.join(distDir, '_headers');
+    const headers = fs.existsSync(headersFile) ? parseHeadersFile(fs.readFileSync(headersFile, 'utf8')) : [];
+    const cdn = emitCdnPolicy(distDir, manifest, { redirects, headers });
 
     return {
         manifest,
@@ -842,6 +850,40 @@ function collectFaceClosure(abs: string): Set<string> {
     return closure;
 }
 
+function readPreviousStaticManifest(distDir: string): { routes?: Array<{ htmlPath?: unknown }> } | null {
+    const p = path.join(distDir, '_vmz', 'static-delivery-manifest.json');
+    if (!fs.existsSync(p)) return null;
+    try {
+        const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
+        return raw && Array.isArray(raw.routes) ? raw : null;
+    } catch {
+        return null;
+    }
+}
+
+function pruneStaleRouteHtml(
+    distDir: string,
+    previous: { routes?: Array<{ htmlPath?: unknown }> } | null,
+    generations: RouteGeneration[],
+): void {
+    if (!previous?.routes?.length) return;
+    const root = path.resolve(distDir);
+    const current = new Set(generations.map((g) => g.htmlPath.replaceAll('\\', '/')));
+    for (const route of previous.routes) {
+        if (typeof route?.htmlPath !== 'string') continue;
+        const rel = route.htmlPath.replaceAll('\\', '/').replace(/^\/+/, '');
+        if (!rel || rel.includes('..') || current.has(rel)) continue;
+        const target = path.resolve(root, ...rel.split('/'));
+        if (target === root || !target.startsWith(root + path.sep)) continue;
+        fs.rmSync(target, { force: true });
+        let dir = path.dirname(target);
+        while (dir !== root && dir.startsWith(root + path.sep) && fs.existsSync(dir) && fs.readdirSync(dir).length === 0) {
+            fs.rmdirSync(dir);
+            dir = path.dirname(dir);
+        }
+    }
+}
+
 function listFilesRecursive(abs: string, rel = ''): string[] {
     const out: string[] = [];
     for (const entry of fs.readdirSync(path.join(abs, ...rel.split('/')), { withFileTypes: true })) {
@@ -896,6 +938,13 @@ export function pruneWebStaticDelivery(outDir: string): { removed: number; keptF
             if (entry.isFile()) removed++;
         }
         fs.rmSync(nodePackDir, { recursive: true, force: true });
+    }
+    // Dev-only redirect rules from `public/_redirects` must never ship in a
+    // web-static artifact.
+    const devRedirectsPath = path.join(abs, '_vmz', 'dev-redirects.json');
+    if (fs.existsSync(devRedirectsPath)) {
+        fs.rmSync(devRedirectsPath, { force: true });
+        removed++;
     }
     const nodeManifestPath = path.join(abs, ...PACK_NODE_MANIFEST_REL.split('/'));
     if (fs.existsSync(nodeManifestPath)) {

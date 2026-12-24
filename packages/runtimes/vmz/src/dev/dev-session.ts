@@ -12,13 +12,16 @@
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { buildIntegratedDocuments, projectHasDocuments } from '../document/document-integrate.js';
 import { createWorkspace, resolveNativePath } from '../workspace/public-api.js';
 import { loadVmzConfig } from '../workspace/plugin-host.js';
 import { materializeWechatPackaging } from '../workspace/wechat-packaging.js';
 import { emitLocaleRuntimeModules, localeHasErrors } from '../locale/locale-check.js';
+import { emitLocaleRouteRealization } from '../locale/locale-route-emit.js';
+import { emitRouteCatalog } from '../workspace/route-catalog-emit.js';
+import { parseRedirectsFile } from '../workspace/cdn-policy.js';
 import { log } from '../workspace/log.js';
 import {
     coalesceRootBurst,
@@ -315,7 +318,16 @@ export function createDevSession(options: DevSessionOptions) {
         const { emitPublicStaticAssets } = await import('../workspace/public-static-assets.js');
         const artifact = emitPublicStaticAssets(outDir, { projectRoot: project });
         lastStaticRevision = staticRevisionFromArtifact(artifact);
+        emitDevRedirectPolicy();
         return artifact;
+    }
+
+    function emitDevRedirectPolicy() {
+        const redirectsFile = path.join(project, 'public', '_redirects');
+        const redirects = existsSync(redirectsFile) ? parseRedirectsFile(readFileSync(redirectsFile, 'utf8')) : [];
+        const vmzDir = path.join(outDir, '_vmz');
+        mkdirSync(vmzDir, { recursive: true });
+        writeFileSync(path.join(vmzDir, 'dev-redirects.json'), `${JSON.stringify(redirects, null, 2)}\n`, 'utf8');
     }
 
     async function maybeReloadAfterBuild(report, hmrPlan, opts: { force?: boolean; staticOnly?: boolean } = {}) {
@@ -346,6 +358,12 @@ export function createDevSession(options: DevSessionOptions) {
             log.error('locale runtime emit failed');
             return false;
         }
+        const localeRoutes = emitLocaleRouteRealization(project, outDir);
+        if (!localeRoutes.ok) {
+            log.diagnostics(localeRoutes.diagnostics ?? []);
+            log.error('locale route realization emit failed');
+            return false;
+        }
         return true;
     }
 
@@ -356,6 +374,11 @@ export function createDevSession(options: DevSessionOptions) {
             return false;
         }
         if (!emitLocales()) return false;
+        const routeCatalog = emitRouteCatalog(outDir);
+        if (!routeCatalog.ok) {
+            log.error(routeCatalog.error || 'route catalog emit failed');
+            return false;
+        }
         const mode = report.full ? 'full' : 'affected';
         const chunks = (report.affectedChunks || []).join(', ') || '(none)';
         log.info(`${label} ok (${mode}; chunks=[${chunks}]; ${(report.emitted ?? []).length} emitted; ${lastBuildMs}ms build)`);
@@ -538,8 +561,10 @@ export function createDevSession(options: DevSessionOptions) {
         let dependencyRoots: string[] = [...watched.dependencyRoots];
         /** @type {Map<string, Map<string, string>>} */
         const fingerprints = new Map();
+        const fingerprintRoot = (root: string) =>
+            fileFingerprintMap(root, { allFiles: publicRoot !== null && path.resolve(root) === path.resolve(publicRoot) });
         for (const root of watchRoots) {
-            fingerprints.set(root, fileFingerprintMap(root));
+            fingerprints.set(root, fingerprintRoot(root));
         }
         let configFingerprints = configFingerprintMap(configPaths);
 
@@ -616,7 +641,7 @@ export function createDevSession(options: DevSessionOptions) {
          * Scan all watch roots into a batch. Does not update fingerprints.
          */
         function scanBatch() {
-            /** @type {{ srcChanged: string[], srcDeleted: string[], depChanged: string[], depDeleted: string[], designsChanged: string[], designsDeleted: string[], publicChanged: string[], docsDirty: boolean, localesDirty: boolean, designsDirty: boolean, configDirty: boolean }} */
+            /** @type {{ srcChanged: string[], srcDeleted: string[], depChanged: string[], depDeleted: string[], designsChanged: string[], designsDeleted: string[], publicChanged: string[], publicDeleted: string[], docsDirty: boolean, localesDirty: boolean, designsDirty: boolean, configDirty: boolean }} */
             const batch = {
                 srcChanged: [],
                 srcDeleted: [],
@@ -625,6 +650,7 @@ export function createDevSession(options: DevSessionOptions) {
                 designsChanged: [],
                 designsDeleted: [],
                 publicChanged: [],
+                publicDeleted: [],
                 docsDirty: false,
                 localesDirty: false,
                 designsDirty: false,
@@ -633,7 +659,7 @@ export function createDevSession(options: DevSessionOptions) {
             const watchCtx = { src, docsRoot, localesRoot, designsRoot, publicRoot, dependencyRoots };
             for (const root of watchRoots) {
                 const prev = fingerprints.get(root) || new Map();
-                const next = fileFingerprintMap(root);
+                const next = fingerprintRoot(root);
                 const diff = diffFingerprints(prev, next);
                 if (!diff.changed.length && !diff.deleted.length) continue;
                 const kind = classifyWatchRoot(root, watchCtx);
@@ -642,6 +668,7 @@ export function createDevSession(options: DevSessionOptions) {
                     batch.srcDeleted.push(...diff.deleted);
                 } else if (kind === 'public') {
                     batch.publicChanged.push(...diff.changed);
+                    batch.publicDeleted.push(...diff.deleted);
                 } else if (kind === 'locales') {
                     batch.localesDirty = true;
                 } else if (kind === 'docs') {
@@ -662,7 +689,7 @@ export function createDevSession(options: DevSessionOptions) {
 
         function commitFingerprints() {
             for (const root of watchRoots) {
-                fingerprints.set(root, fileFingerprintMap(root));
+                fingerprints.set(root, fingerprintRoot(root));
             }
         }
 
@@ -699,7 +726,7 @@ export function createDevSession(options: DevSessionOptions) {
                 const srcDirty = batch.srcChanged.length + batch.srcDeleted.length;
                 const depDirty = batch.depChanged.length + batch.depDeleted.length;
                 const designsDirty = batch.designsDirty || batch.designsChanged.length + batch.designsDeleted.length;
-                const publicDirty = batch.publicChanged.length;
+                const publicDirty = batch.publicChanged.length + batch.publicDeleted.length;
                 if (!srcDirty && !depDirty && !batch.docsDirty && !batch.localesDirty && !designsDirty && !publicDirty && !batch.configDirty) {
                     continue;
                 }
@@ -761,7 +788,8 @@ export function createDevSession(options: DevSessionOptions) {
                 }
 
                 if (publicDirty && !srcDirty && !depDirty && !batch.docsDirty && !batch.localesDirty && !designsDirty) {
-                    log.info(`public change detected (${publicDirty} file(s)) — re-emit static assets…`);
+                    const total = batch.publicChanged.length + batch.publicDeleted.length;
+                    log.info(`public change detected (${total} file(s)) — re-emit static assets…`);
                     await emitPublicAndTrack();
                     commitFingerprints();
                     if (!wechatPreview) {
@@ -825,6 +853,8 @@ export function createDevSession(options: DevSessionOptions) {
                     batch.docsDirty = batch.docsDirty || residual.docsDirty;
                     batch.localesDirty = batch.localesDirty || residual.localesDirty;
                     batch.designsDirty = batch.designsDirty || residual.designsDirty;
+                    batch.publicChanged.push(...residual.publicChanged.filter((f) => !batch.publicChanged.includes(f)));
+                    batch.publicDeleted.push(...residual.publicDeleted.filter((f) => !batch.publicDeleted.includes(f)));
                     const designsMerged = mergeDirtySets(
                         { changed: batch.designsChanged, deleted: batch.designsDeleted },
                         { changed: residual.designsChanged, deleted: residual.designsDeleted },
@@ -861,7 +891,7 @@ export function createDevSession(options: DevSessionOptions) {
                     for (const r of refreshed.roots) {
                         if (!watchRoots.includes(r)) {
                             watchRoots.push(r);
-                            fingerprints.set(r, fileFingerprintMap(r));
+                            fingerprints.set(r, fingerprintRoot(r));
                         }
                     }
                     dependencyRoots = [...refreshed.dependencyRoots];

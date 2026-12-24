@@ -133,6 +133,15 @@ test('dev session restarts the config cycle on config change and packs after it'
         },
         running: () => true,
     };
+    // Dev emits route catalog after each build; model the deployment artifact a real
+    // Workspace build writes so start() can finish and the config-cycle behavior is exercised.
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(
+        path.join(outDir, 'vmz-deployment.json'),
+        JSON.stringify({
+            units: [{ kind: 'page', chunkId: 'pages/index', pathPattern: '/', clientEntry: 'pages/index.client.js' }],
+        }),
+    );
     const session = createDevSession({
         project: dir,
         outDir,

@@ -1,4 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { handleNodeRequest } from '../../faces/vmz-runtime.js';
 import { SHUTDOWN_TIMEOUT_MS } from './constants.js';
 import { abortReload, commitReload, normalizeDevError, notifySse, prepareReload } from './hmr-dev.js';
@@ -12,6 +14,68 @@ function readRequestBody(req: http.IncomingMessage) {
         req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
         req.on('error', reject);
     });
+}
+
+interface DevRedirectRule {
+    from?: unknown;
+    to?: unknown;
+    status?: unknown;
+}
+
+/**
+ * Dev parity with `vmz serve --profile static`: apply explicit `public/_redirects`
+ * rules projected by the dev session into `_vmz/dev-redirects.json`.
+ */
+function applyDevRedirect(url: URL, res: http.ServerResponse): boolean {
+    if (!serveState.isDev || url.pathname.startsWith('/__vmz/')) return false;
+    const rulesPath = path.join(serveState.distDir, '_vmz', 'dev-redirects.json');
+    if (!existsSync(rulesPath)) return false;
+    let rules: DevRedirectRule[];
+    try {
+        const raw = JSON.parse(readFileSync(rulesPath, 'utf8'));
+        if (!Array.isArray(raw)) return false;
+        rules = raw;
+    } catch {
+        return false;
+    }
+    let pathname: string;
+    try {
+        pathname = decodeURIComponent(url.pathname || '/');
+    } catch {
+        return false;
+    }
+    const normalized = pathname.replace(/\/+$/, '') || '/';
+    for (const rule of rules) {
+        const pattern = String(rule?.from || '').replace(/\/+$/, '') || '/';
+        /** @type {Record<string, string>} */
+        const params: Record<string, string> = {};
+        if (pattern.includes(':')) {
+            const fromSegments = pattern.split('/').filter(Boolean);
+            const pathSegments = normalized.split('/').filter(Boolean);
+            if (fromSegments.length !== pathSegments.length) continue;
+            let matched = true;
+            for (let i = 0; i < fromSegments.length; i += 1) {
+                const segment = fromSegments[i];
+                if (segment.startsWith(':')) params[segment.slice(1)] = pathSegments[i];
+                else if (segment !== pathSegments[i]) {
+                    matched = false;
+                    break;
+                }
+            }
+            if (!matched) continue;
+        } else if (pattern !== normalized) {
+            continue;
+        }
+        const target = String(rule?.to || '').replace(/:([A-Za-z_][A-Za-z0-9_]*)/g, (token, key: string) => {
+            if (!Object.hasOwn(params, key)) return token;
+            return encodeURIComponent(params[key]);
+        });
+        const status = Number(rule?.status) || 301;
+        res.writeHead(status, { Location: target });
+        res.end();
+        return true;
+    }
+    return false;
 }
 
 async function gracefulShutdown(signal: string) {
@@ -60,6 +124,20 @@ export function startServeHttp() {
             res.end(JSON.stringify({ status: 'shutting-down' }));
             return;
         }
+        // Dev host listens before the CLI's two-phase prepare/commit finishes. Requests
+        // from a browser opened during that window should wait for the first publish
+        // instead of hitting an empty page catalog and getting a spurious 500.
+        if (serveState.isDev && !serveState.ready && !serveState.lastDevError && !url.pathname.startsWith('/__vmz/')) {
+            res.writeHead(503, {
+                'content-type': 'text/html; charset=utf-8',
+                'cache-control': 'no-store',
+                'retry-after': '1',
+            });
+            res.end('<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="1"><title>VMZ dev starting</title></head><body><p>VMZ dev server is starting…</p></body></html>');
+            return;
+        }
+
+        if (applyDevRedirect(url, res)) return;
 
         serveState.inFlight += 1;
         let settled = false;

@@ -7,12 +7,17 @@ import path from 'node:path';
 
 const WATCH_EXT = new Set(['.vmz', '.ts', '.tsx', '.js', '.mjs', '.css', '.json']);
 
-export function fileFingerprintMap(srcDir: string): Map<string, string> {
+export interface FileFingerprintOptions {
+    /** Include every regular file (public/ assets may use any extension, e.g. .txt, .png, .wasm). */
+    allFiles?: boolean;
+}
+
+export function fileFingerprintMap(srcDir: string, opts: FileFingerprintOptions = {}): Map<string, string> {
     const map = new Map<string, string>();
     walk(srcDir, (file) => {
         const st = statSync(file);
         map.set(file, `${st.mtimeMs}|${st.size}`);
-    });
+    }, Boolean(opts.allFiles));
     return map;
 }
 
@@ -28,12 +33,12 @@ export function diffFingerprints(prev: Map<string, string>, next: Map<string, st
     return { changed, deleted };
 }
 
-function walk(dir: string, fn: (file: string) => void): void {
+function walk(dir: string, fn: (file: string) => void, allFiles: boolean): void {
     if (!existsSync(dir)) return;
     for (const name of readdirSync(dir)) {
         const full = path.join(dir, name);
         const st = statSync(full);
-        if (st.isDirectory()) walk(full, fn);
-        else if (WATCH_EXT.has(path.extname(name))) fn(full);
+        if (st.isDirectory()) walk(full, fn, allFiles);
+        else if (allFiles || WATCH_EXT.has(path.extname(name))) fn(full);
     }
 }

@@ -24,9 +24,13 @@ interface SiteFaviconOpts {
 export function emitSiteFavicon(distDir: string, opts: SiteFaviconOpts = {}) {
     const absDist = path.resolve(distDir);
     const projectRoot = opts.projectRoot ? path.resolve(opts.projectRoot) : null;
+    const previous = readFaviconArtifact(absDist);
     const src = discoverFaviconSvg(absDist, projectRoot);
     if (!src) {
-        return { status: 'skipped', reason: 'no assets/favicon.svg' };
+        removePreviousFaviconOutputs(absDist, previous, { svg: false, ico: false, png: new Set() });
+        const skipped = { schema: SITE_FAVICON_SCHEMA, status: 'skipped', reason: 'no assets/favicon.svg' };
+        writeFaviconArtifact(absDist, skipped);
+        return skipped;
     }
 
     const svgText = fs.readFileSync(src.path, 'utf8');
@@ -38,16 +42,36 @@ export function emitSiteFavicon(distDir: string, opts: SiteFaviconOpts = {}) {
     }
 
     /** @type {Buffer[]} */
-    const pngs = [];
+    let pngs: Buffer[] = [];
+    /** @type {string[]} */
+    const warnings: string[] = [];
+    let rasterFailed = false;
     if (!opts.skipNative) {
         const native = requireNativeAddon();
         if (typeof native.rasterizeSvgPng !== 'function') {
             throw new Error('vmz native addon missing rasterizeSvgPng — rebuild with `pnpm napi:build`');
         }
-        for (const px of ICO_SIZES) {
-            const buf = Buffer.from(native.rasterizeSvgPng(svgText, px));
-            pngs.push(buf);
-            fs.writeFileSync(path.join(assetsDir, `favicon-${px}.png`), buf);
+        try {
+            // Render all sizes before touching disk so a failed favicon never leaves a
+            // half-written set of PNGs behind.
+            const rasterize = native.rasterizeSvgPng as (svg: string, size: number) => unknown;
+            pngs = ICO_SIZES.map((px) => Buffer.from(rasterize(svgText, px) as Uint8Array));
+        } catch (err) {
+            // Favicon PNG/ICO generation is an optional enhancement: an SVG feature
+            // the native rasterizer does not support must not fail the whole static
+            // build. Keep the author SVG (copied above) and emit the SVG icon link.
+            pngs = [];
+            rasterFailed = true;
+            const message = err instanceof Error ? err.message : String(err);
+            warnings.push(`favicon rasterization skipped: ${message}`);
+        }
+    }
+    const writtenPngs = new Set<string>();
+    if (pngs.length) {
+        for (let i = 0; i < ICO_SIZES.length; i += 1) {
+            const rel = `assets/favicon-${ICO_SIZES[i]}.png`;
+            fs.writeFileSync(path.join(absDist, ...rel.split('/')), pngs[i]);
+            writtenPngs.add(rel);
         }
     }
 
@@ -57,6 +81,17 @@ export function emitSiteFavicon(distDir: string, opts: SiteFaviconOpts = {}) {
         icoPath = path.join(absDist, 'favicon.ico');
         fs.writeFileSync(icoPath, ico);
     }
+    if (rasterFailed && previous) {
+        // A failed rasterizer must not leave PNG/ICO from an older build linked
+        // from the new HTML shell.
+        removePreviousFaviconOutputs(absDist, previous, { svg: true, ico: false, png: new Set() });
+    } else if (previous) {
+        removePreviousFaviconOutputs(absDist, previous, {
+            svg: true,
+            ico: Boolean(icoPath),
+            png: writtenPngs,
+        });
+    }
 
     const headParts = [];
     if (icoPath) {
@@ -64,7 +99,7 @@ export function emitSiteFavicon(distDir: string, opts: SiteFaviconOpts = {}) {
     }
     headParts.push('<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">');
     for (const px of ICO_SIZES) {
-        if (fs.existsSync(path.join(assetsDir, `favicon-${px}.png`))) {
+        if (writtenPngs.has(`assets/favicon-${px}.png`)) {
             headParts.push(`<link rel="icon" type="image/png" sizes="${px}x${px}" href="/assets/favicon-${px}.png">`);
         }
     }
@@ -76,13 +111,55 @@ export function emitSiteFavicon(distDir: string, opts: SiteFaviconOpts = {}) {
         source: src.rel,
         svg: 'assets/favicon.svg',
         ico: icoPath ? 'favicon.ico' : null,
-        png: ICO_SIZES.filter((px) => fs.existsSync(path.join(assetsDir, `favicon-${px}.png`))).map((px) => `assets/favicon-${px}.png`),
+        png: ICO_SIZES.filter((px) => writtenPngs.has(`assets/favicon-${px}.png`)).map((px) => `assets/favicon-${px}.png`),
         headHtml,
+        ...(warnings.length ? { warnings } : {}),
     };
+    writeFaviconArtifact(absDist, artifact);
+    return artifact;
+}
+
+function readFaviconArtifact(absDist: string): { ico?: string | null; png?: string[]; svg?: string } | null {
+    const p = path.join(absDist, '_vmz', 'site-favicon.json');
+    if (!fs.existsSync(p)) return null;
+    try {
+        const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
+        if (!raw || raw.status !== 'ready') return null;
+        return {
+            ico: typeof raw.ico === 'string' ? raw.ico : null,
+            png: Array.isArray(raw.png) ? raw.png.filter((x: unknown): x is string => typeof x === 'string') : [],
+            svg: typeof raw.svg === 'string' ? raw.svg : undefined,
+        };
+    } catch {
+        return null;
+    }
+}
+
+function writeFaviconArtifact(absDist: string, artifact: Record<string, unknown>): void {
     const vmzDir = path.join(absDist, '_vmz');
     fs.mkdirSync(vmzDir, { recursive: true });
     writePrettyJsonFile(path.join(vmzDir, 'site-favicon.json'), artifact);
-    return artifact;
+}
+
+function removePreviousFaviconOutputs(
+    absDist: string,
+    previous: { ico?: string | null; png?: string[]; svg?: string } | null,
+    keep: { svg: boolean; ico: boolean; png: Set<string> },
+): void {
+    if (!previous) return;
+    const root = path.resolve(absDist);
+    const remove = (rel: string | null | undefined) => {
+        const clean = String(rel || '').replace(/\\/g, '/').replace(/^\/+/, '');
+        if (!clean || clean.startsWith('..')) return;
+        const target = path.resolve(root, ...clean.split('/'));
+        if (target !== root && !target.startsWith(root + path.sep)) return;
+        fs.rmSync(target, { force: true });
+    };
+    if (!keep.svg && previous.svg) remove(previous.svg);
+    if (!keep.ico && previous.ico) remove(previous.ico);
+    for (const rel of previous.png || []) {
+        if (!keep.png.has(rel)) remove(rel);
+    }
 }
 
 /**
@@ -106,15 +183,18 @@ export function readSiteFaviconHeadHtml(distDir) {
  * @param {string|null} projectRoot
  */
 function discoverFaviconSvg(distDir, projectRoot) {
-    const candidates = [path.join(distDir, 'assets', 'favicon.svg'), path.join(distDir, 'favicon.svg')];
-    if (projectRoot) {
-        candidates.push(
-            path.join(projectRoot, 'assets', 'favicon.svg'),
-            path.join(projectRoot, 'favicon.svg'),
-            path.join(projectRoot, 'public', 'assets', 'favicon.svg'),
-            path.join(projectRoot, 'public', 'favicon.svg'),
-        );
-    }
+    // Authored project sources win over copies left in dist by an older build;
+    // otherwise editing `public/favicon.svg` would keep rebuilding the stale icon.
+    const candidates = projectRoot
+        ? [
+              path.join(projectRoot, 'assets', 'favicon.svg'),
+              path.join(projectRoot, 'favicon.svg'),
+              path.join(projectRoot, 'public', 'assets', 'favicon.svg'),
+              path.join(projectRoot, 'public', 'favicon.svg'),
+              path.join(distDir, 'assets', 'favicon.svg'),
+              path.join(distDir, 'favicon.svg'),
+          ]
+        : [path.join(distDir, 'assets', 'favicon.svg'), path.join(distDir, 'favicon.svg')];
     for (const abs of candidates) {
         if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
             return {

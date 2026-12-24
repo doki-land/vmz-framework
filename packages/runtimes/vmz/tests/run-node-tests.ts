@@ -32,6 +32,7 @@ const files = [
     'test-delivery-static-html.test.ts',
     'locale-import-rewrite.test.ts',
     'layout-slot-inject.test.ts',
+    'hydrate-route-page.test.ts',
     'slot-fragment-anchor.test.ts',
     'named-slot-projection.test.ts',
     'rowkernel-ssr.test.ts',
@@ -40,6 +41,8 @@ const files = [
     'pack-native-contract.test.ts',
     'pack-delivery-native.test.ts',
     'serve-pack-entry.test.ts',
+    'cdn-policy-redirects.test.ts',
+    'static-cleanup.test.ts',
     'format-scope.test.ts',
     'conformance-registry.test.ts',
 ].map((f) => path.join(here, 'unit', f));

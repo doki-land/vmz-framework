@@ -1,6 +1,6 @@
 import { mergeClassParts, mergeStyleParts } from '../../shared/dom-attr-normalize.js';
 import { HTML_HASH_ATTR, htmlDigest } from '../../shared/html-digest.js';
-import type { BindingId, DirectInstance, PatchFn } from '../direct-api.types.js';
+import type { BindingId, DirectInstance, PatchFn, TrackedPatchFn } from '../direct-api.types.js';
 import { applyDirectHostBox, resolveDirectHostTag } from '../direct-host-box.js';
 import type {
     ComponentCtor,
@@ -333,6 +333,11 @@ export const directApi = {
      */
     trackPatch(inst, deps, patch, bindingId = null) {
         if (typeof patch !== 'function') return;
+        // Keyed-each removal unregisters with `bindingId = null` because the
+        // generated loop only stored the dependency list. Remember the id on
+        // the function so removal can also drop it from the shared binding's
+        // patch list; otherwise every destroyed row stays registered forever.
+        (patch as TrackedPatchFn).__vmzBindingId = bindingId;
         if (directApi._branchBinds) {
             directApi._branchBinds.push({ deps: deps || [], fn: patch, bindingId });
             try {
@@ -370,7 +375,9 @@ export const directApi = {
     },
     untrackPatch(inst, deps, patch, bindingId = null) {
         if (typeof patch !== 'function') return;
-        unregisterBind(inst, deps || [], patch, bindingId);
+        const tracked = patch as TrackedPatchFn;
+        const effectiveId = bindingId ?? tracked.__vmzBindingId ?? null;
+        unregisterBind(inst, deps || [], patch, effectiveId);
     },
     disposeTree(root) {
         disposeDomTree(root);

@@ -41,8 +41,10 @@ export function emitPublicStaticAssets(distDir: string, opts: PublicStaticAssets
     const absDist = path.resolve(distDir);
     const projectRoot = opts.projectRoot ? path.resolve(opts.projectRoot) : null;
     const publicDir = opts.publicDir ? path.resolve(opts.publicDir) : projectRoot ? path.join(projectRoot, 'public') : null;
+    const previousFiles = readPreviousPublicFiles(absDist);
 
     if (!publicDir || !fs.existsSync(publicDir) || !fs.statSync(publicDir).isDirectory()) {
+        pruneRemovedPublicFiles(absDist, previousFiles, new Set());
         const skipped = {
             schema: PUBLIC_STATIC_ASSETS_SCHEMA,
             status: 'skipped',
@@ -78,6 +80,7 @@ export function emitPublicStaticAssets(distDir: string, opts: PublicStaticAssets
     });
 
     files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    pruneRemovedPublicFiles(absDist, previousFiles, new Set(files.map((file) => file.path)));
     const artifact = {
         schema: PUBLIC_STATIC_ASSETS_SCHEMA,
         status: 'ready',
@@ -88,6 +91,44 @@ export function emitPublicStaticAssets(distDir: string, opts: PublicStaticAssets
     };
     writeArtifact(absDist, artifact);
     return artifact;
+}
+
+function readPreviousPublicFiles(absDist: string): string[] {
+    const artifactPath = path.join(absDist, '_vmz', 'public-static-assets.json');
+    if (!fs.existsSync(artifactPath)) return [];
+    try {
+        const raw = JSON.parse(fs.readFileSync(artifactPath, 'utf8'));
+        if (!Array.isArray(raw?.files)) return [];
+        return raw.files
+            .map((file: { path?: unknown }) => (typeof file?.path === 'string' ? file.path.replace(/\\/g, '/') : ''))
+            .filter((rel: string) => rel && !rel.startsWith('..') && !rel.startsWith('/'));
+    } catch {
+        return [];
+    }
+}
+
+function pruneRemovedPublicFiles(absDist: string, previousFiles: string[], currentFiles: Set<string>): void {
+    for (const rel of previousFiles) {
+        if (currentFiles.has(rel)) continue;
+        const target = path.resolve(absDist, ...rel.split('/'));
+        const root = path.resolve(absDist);
+        if (target !== root && !target.startsWith(root + path.sep)) continue;
+        fs.rmSync(target, { force: true });
+        pruneEmptyParents(root, path.dirname(target));
+    }
+}
+
+function pruneEmptyParents(root: string, startDir: string): void {
+    let current = path.resolve(startDir);
+    while (current !== root && current.startsWith(root + path.sep)) {
+        if (!fs.existsSync(current)) {
+            current = path.dirname(current);
+            continue;
+        }
+        if (fs.readdirSync(current).length > 0) break;
+        fs.rmdirSync(current);
+        current = path.dirname(current);
+    }
 }
 
 /**

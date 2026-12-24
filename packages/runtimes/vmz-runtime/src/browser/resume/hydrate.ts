@@ -112,6 +112,10 @@ export async function hydrateRoutePage(Page, container, props: any = {}, opts: a
         destroy(pageHost.__vmzInst);
         pageHost.__vmzInst = null;
     }
+    // Client-side layout retention has no SSR DOM for the incoming page: the
+    // host still holds the outgoing page tree. Clear it so hydrate() creates
+    // the new page instead of resuming the stale DOM as if it were its SSR.
+    while (pageHost.firstChild) pageHost.removeChild(pageHost.firstChild);
     const pageInst = await hydrate(Page, pageHost, props, opts);
     container.__vmzPageHost = pageHost;
     const layouts = container.__vmzLayoutInsts;

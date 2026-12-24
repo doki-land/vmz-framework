@@ -27,6 +27,7 @@ export interface CdnRedirect {
 
 interface BuildCdnPolicyOpts {
     redirects?: CdnRedirect[];
+    headers?: Array<{ match: string; headers: Record<string, string> }>;
     localeArtifact?: Record<string, unknown> | null;
 }
 
@@ -47,6 +48,7 @@ export interface CdnPolicyManifest {
 
 interface EmitCdnPolicyOpts {
     redirects?: CdnRedirect[];
+    headers?: Array<{ match: string; headers: Record<string, string> }>;
 }
 
 interface LocalStaticHostOpts {
@@ -81,6 +83,7 @@ export function buildCdnPolicyManifest(staticManifest: Record<string, unknown>, 
         { match: '**/*.{js,css,mjs}', headers: { 'cache-control': CACHE_ASSET_IMMUTABLE } },
         { match: '**/sitemap.xml', headers: { 'cache-control': CACHE_META } },
         { match: '**/robots.txt', headers: { 'cache-control': CACHE_META } },
+        ...(opts.headers || []),
     ];
     const errorDocuments = Array.isArray(staticManifest.errorDocuments) ? staticManifest.errorDocuments : [{ status: 404, path: '404.html' }];
 
@@ -319,11 +322,12 @@ export function createLocalStaticHandler(distDir, policy) {
             const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
             let pathname = decodeURIComponent(url.pathname || '/');
 
-            const redirect = matchRedirect(policy.redirects || [], pathname);
-            if (redirect) {
-                const status = Number(redirect.status) || 301;
+            const redirectMatch = matchRedirect(policy.redirects || [], pathname);
+            if (redirectMatch) {
+                const status = Number(redirectMatch.redirect.status) || 301;
+                const location = resolveRedirectTarget(redirectMatch.redirect.to, redirectMatch.params);
                 const headers = applyHeaderRules(policy.headers || [], pathname, {
-                    Location: redirect.to,
+                    Location: location,
                 });
                 res.writeHead(status, headers);
                 res.end();
@@ -345,7 +349,8 @@ export function createLocalStaticHandler(distDir, policy) {
             if (file && fs.existsSync(file) && fs.statSync(file).isFile()) {
                 const body = fs.readFileSync(file);
                 const type = contentType(file);
-                const headers = applyHeaderRules(policy.headers || [], rel, {
+                const servedRel = `/${path.relative(root, file).split(path.sep).join('/')}`;
+                const headers = applyHeaderRules(policy.headers || [], servedRel, {
                     'content-type': type,
                 });
                 res.writeHead(200, headers);
@@ -375,16 +380,108 @@ export function createLocalStaticHandler(distDir, policy) {
 }
 
 /**
+ * Parse a Netlify/Cloudflare-style `_redirects` file into policy redirects.
+ * Only explicit 3xx redirects (exact or `:param` segments) are projected into
+ * the CDN policy; wildcard/rewrite rules are left for the deployment host.
+ * @param {string} text
+ * @returns {CdnRedirect[]}
+ */
+export function parseRedirectsFile(text: string): CdnRedirect[] {
+    const out: CdnRedirect[] = [];
+    for (const rawLine of String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const fields = line.split(/\s+/).filter(Boolean);
+        if (fields.length < 2) continue;
+        const [from, to] = fields;
+        if (!from.startsWith('/') || !to) continue;
+        if (from.includes('*') || to.includes('*') || from.includes(':splat') || to.includes(':splat')) continue;
+        let status = 301;
+        const statusField = fields.slice(2).find((field) => /^\d{3}!?$/.test(field));
+        if (statusField) status = Number(statusField.replace(/!$/, ''));
+        if (status < 300 || status > 399) continue;
+        out.push({ from, to, status, reason: 'public/_redirects' });
+    }
+    return out;
+}
+
+/**
+ * Parse a Netlify/Cloudflare-style `_headers` file into header rules.
+ * @param {string} text
+ * @returns {Array<{ match: string, headers: Record<string, string> }>}
+ */
+export function parseHeadersFile(text: string): Array<{ match: string; headers: Record<string, string> }> {
+    const out: Array<{ match: string; headers: Record<string, string> }> = [];
+    let current: { match: string; headers: Record<string, string> } | null = null;
+    for (const rawLine of String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/)) {
+        if (!rawLine.trim() || rawLine.trim().startsWith('#')) continue;
+        if (!/^\s/.test(rawLine)) {
+            const match = rawLine.trim();
+            current = match.startsWith('/') ? { match, headers: {} } : null;
+            if (current) out.push(current);
+            continue;
+        }
+        if (!current) continue;
+        const idx = rawLine.indexOf(':');
+        if (idx <= 0) continue;
+        const key = rawLine.slice(0, idx).trim().toLowerCase();
+        const value = rawLine.slice(idx + 1).trim();
+        if (key && value) current.headers[key] = value;
+    }
+    return out.filter((rule) => Object.keys(rule.headers).length > 0);
+}
+
+/**
  * @param {Array<{ from: string, to: string, status?: number }>} redirects
  * @param {string} pathname
  */
 function matchRedirect(redirects, pathname) {
     const p = pathname.replace(/\/+$/, '') || '/';
     for (const r of redirects) {
-        const from = String(r.from || '').replace(/\/+$/, '') || '/';
-        if (from === p || from === pathname) return r;
+        const params = matchRedirectPattern(String(r.from || ''), p);
+        if (params) return { redirect: r, params };
     }
     return null;
+}
+
+/**
+ * Match an exact path or a `:param` segment pattern and capture its values.
+ * @param {string} pattern
+ * @param {string} pathname
+ * @returns {Record<string, string> | null}
+ */
+function matchRedirectPattern(pattern, pathname) {
+    const from = pattern.replace(/\/+$/, '') || '/';
+    if (!from.includes(':')) return from === pathname ? {} : null;
+    const fromSegments = from.split('/').filter(Boolean);
+    const pathSegments = pathname.split('/').filter(Boolean);
+    if (fromSegments.length !== pathSegments.length) return null;
+    const params: Record<string, string> = {};
+    for (let i = 0; i < fromSegments.length; i += 1) {
+        const segment = fromSegments[i];
+        if (segment.startsWith(':')) {
+            // `pathname` is already decoded once by the request handler; decoding a
+            // segment again breaks literal `%` values (e.g. `/chat/100%25`).
+            params[segment.slice(1)] = pathSegments[i];
+        } else if (segment !== pathSegments[i]) {
+            return null;
+        }
+    }
+    return params;
+}
+
+/**
+ * Substitute captured `:param` values into a redirect target.
+ * @param {string} target
+ * @param {Record<string, string>} params
+ */
+export function resolveRedirectTarget(target: string, params: Record<string, string>): string {
+    // Replace whole parameter tokens only: sequential `replaceAll(':id')` corrupts
+    // longer names such as `:id2` when both appear in the same target.
+    return String(target || '').replace(/:([A-Za-z_][A-Za-z0-9_]*)/g, (token, key: string) => {
+        if (!Object.hasOwn(params, key)) return token;
+        return encodeURIComponent(String(params[key]));
+    });
 }
 
 /**
@@ -447,20 +544,41 @@ function headerCase(name) {
         .join('-');
 }
 
+const CONTENT_TYPES: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.map': 'application/json; charset=utf-8',
+    '.webmanifest': 'application/manifest+json; charset=utf-8',
+    '.wasm': 'application/wasm',
+    '.woff2': 'font/woff2',
+    '.woff': 'font/woff',
+    '.otf': 'font/otf',
+    '.ttf': 'font/ttf',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.gif': 'image/gif',
+    '.webp': 'image/webp',
+    '.avif': 'image/avif',
+    '.ico': 'image/x-icon',
+    '.xml': 'application/xml; charset=utf-8',
+    '.txt': 'text/plain; charset=utf-8',
+    '.csv': 'text/csv; charset=utf-8',
+    '.pdf': 'application/pdf',
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
+    '.ogg': 'audio/ogg',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.zip': 'application/zip',
+};
+
 function contentType(file) {
-    if (file.endsWith('.html')) return 'text/html; charset=utf-8';
-    if (file.endsWith('.js') || file.endsWith('.mjs')) return 'text/javascript; charset=utf-8';
-    if (file.endsWith('.css')) return 'text/css; charset=utf-8';
-    if (file.endsWith('.wasm')) return 'application/wasm';
-    if (file.endsWith('.woff2')) return 'font/woff2';
-    if (file.endsWith('.woff')) return 'font/woff';
-    if (file.endsWith('.otf')) return 'font/otf';
-    if (file.endsWith('.ttf')) return 'font/ttf';
-    if (file.endsWith('.svg')) return 'image/svg+xml';
-    if (file.endsWith('.xml')) return 'application/xml';
-    if (file.endsWith('.txt')) return 'text/plain; charset=utf-8';
-    if (file.endsWith('.json')) return 'application/json; charset=utf-8';
-    return 'application/octet-stream';
+    return CONTENT_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
 }
 
 /**

@@ -97,9 +97,19 @@ describe('vmz Node CLI host (N2)', () => {
         let packed = 0;
         /** @type {string[]} */
         const spawned = [];
+        // Dev emits route catalog after each build; model the deployment artifact a real
+        // Workspace build writes so the session can publish a host-ready output dir.
+        const outDir = path.join(dir, 'dist');
+        fs.mkdirSync(outDir, { recursive: true });
+        fs.writeFileSync(
+            path.join(outDir, 'vmz-deployment.json'),
+            JSON.stringify({
+                units: [{ kind: 'page', chunkId: 'pages/index', pathPattern: '/', clientEntry: 'pages/index.client.js' }],
+            }),
+        );
         const session = createDevSession({
             project: dir,
-            outDir: path.join(dir, 'dist'),
+            outDir,
             target: 'mini-program-wechat',
             pollMs: 40,
             createWorkspaceFn: () => ({

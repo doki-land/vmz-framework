@@ -40,7 +40,7 @@ import { loadVmzConfig } from '../workspace/plugin-host.js';
 import { findAvailablePort } from '../workspace/port.js';
 import { registerRefactorCommands } from './refactor-cmd.js';
 import { registerArtifactCommands } from './release-cmd.js';
-import { findPackageJson, readPackageMeta, resolveWorkspaceDirs } from '../workspace/resolve.js';
+import { findFormatConfigRoot, readPackageMeta, resolveWorkspaceDirs } from '../workspace/resolve.js';
 import { emitRouteCatalog } from '../workspace/route-catalog-emit.js';
 import { resolveCoreRuntimeDist } from '../workspace/runtime-dist.js';
 import { registerTestCommand } from './test-cmd.js';
@@ -453,7 +453,21 @@ async function cmdServe(args: ParsedOptions): Promise<number> {
     }
     const outDir = resolveProfileArtifactDir(outDirRoot, selected.profile);
     const host = typeof args.host === 'string' ? args.host : '127.0.0.1';
-    const port = Number(args.port ?? 5173);
+    const portLocked = Object.hasOwn(args, 'port');
+    let port;
+    if (portLocked) {
+        port = Number(args.port);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) {
+            log.error(`invalid --port ${String(args.port)}`);
+            return 1;
+        }
+    } else {
+        const preferred = 5173;
+        port = await findAvailablePort(host, preferred);
+        if (port !== preferred) {
+            log.info(`port ${preferred} busy → using ${port}`);
+        }
+    }
     // `web-static` assemblies are pruned for delivery: the Node runtime face, page
     // modules and `_vmz/pack-node/` are deliberately absent, so spawning the SSR
     // host here fails with `ERR_MODULE_NOT_FOUND`. Serve the emitted HTML instead.
@@ -526,11 +540,18 @@ async function serveWebStaticArtifact(outDir: string, host: string, port: number
     if (existsSync(policyPath)) {
         try {
             policy = JSON.parse(readFileSync(policyPath, 'utf8'));
-        } catch {
-            policy = {};
+        } catch (err) {
+            log.error(`invalid ${policyPath}: ${err instanceof Error ? err.message : String(err)}`);
+            return 1;
         }
     }
-    const server = await listenLocalStaticHost(outDir, policy, { host, port });
+    let server;
+    try {
+        server = await listenLocalStaticHost(outDir, policy, { host, port });
+    } catch (err) {
+        log.error(`serve failed on ${host}:${port}: ${err instanceof Error ? err.message : String(err)}`);
+        return 1;
+    }
     log.info(`serve static ${server.baseUrl} (web-static artifact, no SSR host)`);
     return await new Promise((resolve) => {
         const shutdown = () => {
@@ -639,8 +660,7 @@ async function cmdFormat(args: ParsedOptions): Promise<number> {
         return 1;
     }
     const startDir = statSync(target).isDirectory() ? target : path.dirname(target);
-    const pkg = findPackageJson(startDir);
-    const configRoot = pkg ? path.dirname(pkg) : startDir;
+    const configRoot = findFormatConfigRoot(startDir);
     const checkOnly = Boolean(args.check);
     log.info(`format ${target}${checkOnly ? ' --check' : ''}`);
     const { runFormatCommand } = await import('./format-cmd.js');

@@ -6,6 +6,12 @@ export type BindingId = number | string | null;
 
 export type PatchFn = (this: DirectInstance) => void;
 
+/** Per-patch metadata used when keyed-each rows are removed. */
+export type TrackedPatchFn = PatchFn & {
+    __vmzBindingId?: BindingId;
+    __vmzItemDeps?: string[];
+};
+
 export type DirectBranchCreate = (api: DirectApi) => Node;
 
 export type DirectIfBranch = {
