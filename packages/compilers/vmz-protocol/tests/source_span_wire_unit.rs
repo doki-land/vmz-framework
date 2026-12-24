@@ -8,10 +8,7 @@ use vmz_protocol::SourceSpan;
 fn source_span_wire_round_trip_is_path_and_byte_offsets() {
     let span = SourceSpan { path: "src/App.vmz".into(), start: 12, end: 40 };
     let value = to_data(&span);
-    assert_eq!(
-        value,
-        parse_data(r#"{"path":"src/App.vmz","start":12,"end":40}"#).unwrap()
-    );
+    assert_eq!(value, parse_data(r#"{"path":"src/App.vmz","start":12,"end":40}"#).unwrap());
     let back: SourceSpan = from_data(&value).expect("deserialize");
     assert_eq!(back, span);
 }

@@ -96,7 +96,9 @@ fn yaml_node(value: &DataValue) -> data_text_yaml::emit::DataNode {
             let mut fields: Vec<(String, &DataValue)> =
                 object.iter().map(|(key, item)| (key.to_owned(), item)).collect();
             fields.sort_by(|a, b| a.0.cmp(&b.0));
-            DataNode::Mapping(fields.into_iter().map(|(key, item)| (key, yaml_node(item))).collect())
+            DataNode::Mapping(
+                fields.into_iter().map(|(key, item)| (key, yaml_node(item))).collect(),
+            )
         }
     }
 }

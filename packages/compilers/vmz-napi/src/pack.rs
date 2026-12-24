@@ -27,6 +27,7 @@
 
 use std::path::{Path, PathBuf};
 
+#[cfg(not(test))]
 use binding_node::napi;
 use data_model::{FromData, ToData};
 use vmz_pack::diag::PackDiagnostic;
@@ -341,8 +342,9 @@ fn canonicalize_origins(
 /// Parse + validate the request, then run graph → link → chunks → plan_emit.
 /// Never panics; every failure is a diagnostic vector for the response.
 fn run_chain(request_json: &str, cache: &mut EmitCache) -> Result<Chain, ResponseWire> {
-    let request: RequestWire =
-        match data_text_json::data::parse_data(request_json).and_then(|value| RequestWire::from_data(&value)) {
+    let request: RequestWire = match data_text_json::data::parse_data(request_json)
+        .and_then(|value| RequestWire::from_data(&value))
+    {
         Ok(request) => request,
         Err(err) => return Err(invalid_request(err.to_string())),
     };
@@ -483,6 +485,7 @@ fn pack_write_core(request_json: &str, out_dir: &str) -> String {
 
 /// vmz-pack plan-only entry (`v0` contract). Request and response are JSON
 /// strings; failures are reported in-band as `ok: false` diagnostics.
+#[cfg(not(test))]
 #[napi]
 pub fn pack_plan(request_json: String) -> String {
     pack_plan_core(&request_json)
@@ -490,6 +493,7 @@ pub fn pack_plan(request_json: String) -> String {
 
 /// vmz-pack plan + write entry (`v0` contract). Same JSON shapes as
 /// [`pack_plan`]; artifacts are written under `out_dir` on success.
+#[cfg(not(test))]
 #[napi]
 pub fn pack_write(request_json: String, out_dir: String) -> String {
     pack_write_core(&request_json, &out_dir)
@@ -585,7 +589,8 @@ mod tests {
         assert_eq!(entry["sourceMapFileName"].as_str(), Some(&format!("{file_name}.map")[..]));
         // manifestJson is a JSON string under the frozen `v0` namespace.
         let manifest: Value =
-            data_text_json::data::parse_data(response["plan"]["manifestJson"].as_str().unwrap()).unwrap();
+            data_text_json::data::parse_data(response["plan"]["manifestJson"].as_str().unwrap())
+                .unwrap();
         assert_eq!(manifest["version"], "v0");
     }
 
@@ -849,10 +854,7 @@ mod tests {
 
         // 有 origins：裸导入从源树解析并 vendor 进 chunk。
         let mut origins = data_model::DataObject::new();
-        origins.insert(
-            emitted.display().to_string(),
-            Value::String(source.display().to_string()),
-        );
+        origins.insert(emitted.display().to_string(), Value::String(source.display().to_string()));
         let with = wire(json!({
             "entries": [{ "logical": "main", "path": entry.display().to_string() }],
             "target": "browser",
@@ -885,6 +887,85 @@ mod tests {
         assert_eq!(response["ok"], Value::Bool(false));
         assert_eq!(response["diagnostics"][0]["code"], INVALID_REQUEST);
 
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// Pack wire 回归：根绝对 URL 动态 import 是发射层原样保留的支持形态
+    /// （`vmz::pack::emit::dynamic_url_kept`），链接诊断升级过滤不得把它当成
+    /// 未解析文件边打成 `ok: false`。
+    #[test]
+    fn root_absolute_dynamic_import_kept_verbatim_on_the_wire() {
+        let root =
+            std::env::temp_dir().join(format!("vmz-napi-pack-url-kept-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("src")).unwrap();
+        fs::write(root.join("package.json"), r#"{"name":"app","version":"0.0.0"}"#).unwrap();
+        fs::write(
+            root.join("src/entry.js"),
+            "const face = () => import(/* @vite-ignore */ '/dom.browser.js');\nexport const load = face;\n",
+        )
+        .unwrap();
+        let root = fs::canonicalize(root).unwrap();
+        let wire = wire(json!({
+            "entries": [{ "logical": "main", "path": root.join("src/entry.js").display().to_string() }],
+            "target": "browser",
+            "root": root.display().to_string(),
+            "uses": [{ "logical": "main", "execution": "full", "exports": { "kind": "all" } }],
+            "publicBase": "/"
+        }));
+        let response = parse(&pack_plan_core(&wire));
+        assert_eq!(response["ok"], Value::Bool(true), "{response:?}");
+
+        let artifacts = response["plan"]["artifacts"].as_array().unwrap();
+        assert!(
+            artifacts.iter().any(|a| a["code"].as_str().unwrap().contains("'/dom.browser.js'")),
+            "URL 原文必须保留在产物里：{artifacts:?}"
+        );
+        let codes: Vec<&str> = response["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| d["code"].as_str().unwrap())
+            .collect();
+        assert!(codes.iter().any(|code| *code == "vmz::pack::emit::dynamic_url_kept"), "{codes:?}");
+        assert!(
+            !codes.iter().any(|code| code.starts_with("vmz::pack::resolve::not_found")),
+            "{codes:?}"
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// 对照：静态根绝对说明符指向缺失文件仍是构建失败（悬空 import 不得放行）。
+    #[test]
+    fn root_absolute_static_import_missing_target_still_fails() {
+        let root = std::env::temp_dir()
+            .join(format!("vmz-napi-pack-url-staticmissing-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("src")).unwrap();
+        fs::write(root.join("package.json"), r#"{"name":"app","version":"0.0.0"}"#).unwrap();
+        fs::write(
+            root.join("src/entry.js"),
+            "import { missing } from '/ghost.js';\nexport const x = missing;\n",
+        )
+        .unwrap();
+        let root = fs::canonicalize(root).unwrap();
+        let wire = wire(json!({
+            "entries": [{ "logical": "main", "path": root.join("src/entry.js").display().to_string() }],
+            "target": "browser",
+            "root": root.display().to_string(),
+            "uses": [{ "logical": "main", "execution": "full", "exports": { "kind": "all" } }],
+            "publicBase": "/"
+        }));
+        let response = parse(&pack_plan_core(&wire));
+        assert_eq!(response["ok"], Value::Bool(false), "{response:?}");
+        assert!(response.get("plan").is_none(), "{response:?}");
+        let codes: Vec<&str> = response["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| d["code"].as_str().unwrap())
+            .collect();
+        assert!(codes.iter().any(|code| *code == "vmz::pack::resolve::not_found"), "{codes:?}");
         let _ = fs::remove_dir_all(&root);
     }
 }

@@ -114,11 +114,8 @@ fn compile_file(path: &Path, project_root: &Path, designs_styles: &Path) -> Resu
     }
     let load_paths = vec![designs_styles.to_path_buf(), project_root.to_path_buf()];
     let importer = FsImporter::new(load_paths);
-    let id = path
-        .canonicalize()
-        .unwrap_or_else(|_| path.to_path_buf())
-        .to_string_lossy()
-        .into_owned();
+    let id =
+        path.canonicalize().unwrap_or_else(|_| path.to_path_buf()).to_string_lossy().into_owned();
     compile_scss_with_id(&text, Some(&id), &importer).map_err(|e| e.to_string())
 }
 

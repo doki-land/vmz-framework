@@ -98,12 +98,19 @@ try {
         });
         try {
             const deadline = Date.now() + 25_000;
+            let lastStatus = null;
             while (Date.now() < deadline) {
                 if (child.exitCode !== null) break;
                 try {
                     const res = await fetch(`http://127.0.0.1:${port}/`);
                     const body = await res.text();
-                    if (res.status !== 200) fail(`${label} responded ${res.status}`);
+                    // `dev` answers 503 until its first compile settles; keep polling like a
+                    // browser reload instead of treating startup as a failed response.
+                    if (res.status !== 200) {
+                        lastStatus = res.status;
+                        await new Promise((resolve) => setTimeout(resolve, 250));
+                        continue;
+                    }
                     if (!body.includes('node compat smoke')) {
                         fail(`${label} HTML missing page content: ${body.slice(0, 400)}`);
                     }
@@ -113,7 +120,9 @@ try {
                     await new Promise((resolve) => setTimeout(resolve, 250));
                 }
             }
-            fail(`${label} did not answer on ${port}\nstdout:\n${stdout.slice(-1500)}\nstderr:\n${stderr.slice(-1500)}`);
+            fail(
+                `${label} did not answer on ${port}${lastStatus !== null ? ` (last status ${lastStatus})` : ''}\nstdout:\n${stdout.slice(-1500)}\nstderr:\n${stderr.slice(-1500)}`,
+            );
         } finally {
             if (child.exitCode === null) {
                 try {

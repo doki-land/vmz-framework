@@ -29,8 +29,11 @@ fn reject_duplicate_owner() {
     let dir = tmp("vmz-p3-dup-");
     let mut s = LifecycleScenario::cross_host_recovery_example();
     s.recovery.creates_new_owner_on_recover = true;
-    fs::write(dir.join("lifecycle-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("lifecycle-scenario.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap(),
+    )
+    .unwrap();
     let report = check_lifecycle_recovery(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(
@@ -47,8 +50,11 @@ fn reject_assumes_heap() {
     let dir = tmp("vmz-p3-heap-");
     let mut s = LifecycleScenario::cross_host_recovery_example();
     s.recovery.assumes_js_heap_survived = true;
-    fs::write(dir.join("lifecycle-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("lifecycle-scenario.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap(),
+    )
+    .unwrap();
     let report = check_lifecycle_recovery(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(
@@ -66,8 +72,11 @@ fn reject_missing_host_kind() {
     let mut s = LifecycleScenario::cross_host_recovery_example();
     s.hosts.retain(|h| h.host_kind != LifecycleHostKind::Mini);
     s.mapping_table = vmz_protocol::LifecycleMappingTable::from_hosts(&s.hosts);
-    fs::write(dir.join("lifecycle-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("lifecycle-scenario.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap(),
+    )
+    .unwrap();
     let report = check_lifecycle_recovery(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(
@@ -91,8 +100,11 @@ fn reject_invalid_persistence() {
         .expect("recover binding");
     recover.persistence_window = PersistenceWindow::None;
     s.mapping_table = vmz_protocol::LifecycleMappingTable::from_hosts(&s.hosts);
-    fs::write(dir.join("lifecycle-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("lifecycle-scenario.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap(),
+    )
+    .unwrap();
     let report = check_lifecycle_recovery(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(

@@ -96,7 +96,9 @@ fn load_or_example(root: &Path, diags: &mut Vec<NativeHostDiagnostic>) -> Native
     let path = root.join("native-lifecycle.json");
     if path.is_file() {
         match fs::read_to_string(&path) {
-            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| <NativeAppLifecyclePolicy as data_model::FromData>::from_data(&value)) {
+            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| {
+                <NativeAppLifecyclePolicy as data_model::FromData>::from_data(&value)
+            }) {
                 Ok(p) => return p,
                 Err(e) => diags.push(diag(
                     "native-lifecycle.json",
@@ -126,7 +128,9 @@ pub fn check_native_lifecycle_contract(root: &Path) -> NativeLifecycleCheckRepor
     let foul = root.join("native-lifecycle.foul.json");
     if foul.is_file() {
         if let Ok(text) = fs::read_to_string(&foul) {
-            if let Ok(bad) = data_text_json::data::parse_data(&text).and_then(|value| <NativeAppLifecyclePolicy as data_model::FromData>::from_data(&value)) {
+            if let Ok(bad) = data_text_json::data::parse_data(&text).and_then(|value| {
+                <NativeAppLifecyclePolicy as data_model::FromData>::from_data(&value)
+            }) {
                 validate_lifecycle(&bad, &mut diagnostics);
             } else if text.contains("backgroundEqualsDestroy")
                 || text.contains("crashRestoreAssumesJsHeap")

@@ -616,6 +616,16 @@ async function proveInspectorFieldDialogRtl(distDir: string): Promise<{ field: s
             const page = await browser.newPage();
             await page.goto(`http://127.0.0.1:${PORT_UI}/`, { waitUntil: 'load', timeout: NAV_TIMEOUT_MS });
             await page.waitForSelector('#inspector-query', { timeout: 15000 });
+            // SSR ships the input before client resume attaches its input handler. Wait for the
+            // Field host instance so the first keystroke is delivered instead of landing on the
+            // pre-hydration DOM and being replaced when resume completes.
+            await page.waitForFunction(
+                () => {
+                    const el = document.getElementById('inspector-query');
+                    return !!(el && (el.closest('[data-vmz]') as (Element & { __vmzInst?: unknown }) | null)?.__vmzInst);
+                },
+                { timeout: 15000 },
+            );
 
             // Controlled Field: keystrokes so onInput binding updates page state.
             await page.click('#inspector-query');

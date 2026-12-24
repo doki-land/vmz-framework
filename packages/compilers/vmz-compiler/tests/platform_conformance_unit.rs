@@ -27,8 +27,11 @@ fn reject_stable_id_divergence() {
     let dir = tmp("vmz-p5-id-");
     let mut s = ConformanceScenario::counter_cross_host_example();
     s.runs[0].observed_stable_ids.push("binding:host-private".into());
-    fs::write(dir.join("conformance-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("conformance-scenario.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap(),
+    )
+    .unwrap();
     let report = check_cross_host_conformance(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(
@@ -45,8 +48,11 @@ fn reject_state_divergence() {
     let dir = tmp("vmz-p5-state-");
     let mut s = ConformanceScenario::counter_cross_host_example();
     s.runs[1].state.slot_values[0].value = "99".into();
-    fs::write(dir.join("conformance-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("conformance-scenario.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap(),
+    )
+    .unwrap();
     let report = check_cross_host_conformance(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(
@@ -63,8 +69,11 @@ fn reject_trace_invariant_broken() {
     let dir = tmp("vmz-p5-trace-");
     let mut s = ConformanceScenario::counter_cross_host_example();
     s.runs[2].trace.invariant_keys.pop();
-    fs::write(dir.join("conformance-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("conformance-scenario.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap(),
+    )
+    .unwrap();
     let report = check_cross_host_conformance(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(
@@ -81,8 +90,11 @@ fn reject_missing_surface_role() {
     let dir = tmp("vmz-p5-role-");
     let mut s = ConformanceScenario::counter_cross_host_example();
     s.runs.retain(|r| r.surface_role != ConformanceSurfaceRole::Template);
-    fs::write(dir.join("conformance-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("conformance-scenario.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap(),
+    )
+    .unwrap();
     let report = check_cross_host_conformance(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(
@@ -101,8 +113,11 @@ fn reject_mixed_without_native() {
     let mixed =
         s.runs.iter_mut().find(|r| r.surface_role == ConformanceSurfaceRole::Mixed).unwrap();
     mixed.surface_kinds = vec![SurfaceKind::Web];
-    fs::write(dir.join("conformance-scenario.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("conformance-scenario.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&s)).unwrap(),
+    )
+    .unwrap();
     let report = check_cross_host_conformance(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(

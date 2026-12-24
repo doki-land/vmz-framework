@@ -32,9 +32,7 @@ pub const CROSS_SFC_CHECK_SCHEMA: &str = "vmz.dx.cross_sfc_check.v0";
 pub const DIAG_CLASS_NAME_MISMATCH: &str = "vmz::dx::class_name_mismatch";
 
 /// One template↔script source-map edge (absolute file byte offsets).
-#[derive(
-    Debug, Clone, data_model::ToData, data_model::FromData, PartialEq, Eq,
-)]
+#[derive(Debug, Clone, data_model::ToData, data_model::FromData, PartialEq, Eq)]
 pub struct TemplateScriptMapEntry {
     /// Always [`SOURCE_MAP_SCHEMA`].
     pub schema: String,
@@ -54,9 +52,7 @@ pub struct TemplateScriptMapEntry {
 }
 
 /// Workspace-wide Symbol/Reference index plus template↔script source map.
-#[derive(
-    Debug, Clone, data_model::ToData, data_model::FromData, PartialEq, Eq,
-)]
+#[derive(Debug, Clone, data_model::ToData, data_model::FromData, PartialEq, Eq)]
 pub struct SymbolIndexDocument {
     /// Always [`SYMBOL_INDEX_SCHEMA`].
     pub schema: String,
@@ -70,9 +66,7 @@ pub struct SymbolIndexDocument {
 }
 
 /// Cross-SFC check report: index + safe-fix CodeActions + diagnostics.
-#[derive(
-    Debug, Clone, data_model::ToData, data_model::FromData, PartialEq, Eq,
-)]
+#[derive(Debug, Clone, data_model::ToData, data_model::FromData, PartialEq, Eq)]
 pub struct CrossSfcCheckReport {
     /// Always [`CROSS_SFC_CHECK_SCHEMA`].
     pub schema: String,

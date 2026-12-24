@@ -206,7 +206,9 @@ fn load_or_example_shell(
     let path = root.join("native-shell.json");
     if path.is_file() {
         match fs::read_to_string(&path) {
-            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| <NativeWebViewShellManifest as data_model::FromData>::from_data(&value)) {
+            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| {
+                <NativeWebViewShellManifest as data_model::FromData>::from_data(&value)
+            }) {
                 Ok(s) => return s,
                 Err(e) => diags.push(diag(
                     "native-shell.json",
@@ -236,7 +238,9 @@ pub fn check_native_shell_contract(root: &Path) -> NativeShellCheckReport {
     let foul = root.join("native-shell.fork.foul.json");
     if foul.is_file() {
         if let Ok(text) = fs::read_to_string(&foul) {
-            if let Ok(bad) = data_text_json::data::parse_data(&text).and_then(|value| <NativeWebViewShellManifest as data_model::FromData>::from_data(&value)) {
+            if let Ok(bad) = data_text_json::data::parse_data(&text).and_then(|value| {
+                <NativeWebViewShellManifest as data_model::FromData>::from_data(&value)
+            }) {
                 validate_shell(&bad, root, &mut diagnostics);
             } else if text.contains("ios.private") || text.contains("androidOnlySemantics") {
                 diagnostics.push(diag(

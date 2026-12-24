@@ -56,12 +56,7 @@ pub type ServerType = {type_name};
         .methods
         .iter()
         .filter(|m| !m.is_private && m.name != "constructor")
-        .map(|m| {
-            object(vec![
-                ("name", text(&m.name)),
-                ("async", DataValue::Bool(m.is_async)),
-            ])
-        })
+        .map(|m| object(vec![("name", text(&m.name)), ("async", DataValue::Bool(m.is_async))]))
         .collect::<Vec<_>>();
     let table = object(vec![
         ("schema", text("vmz.server.capability_table.v0")),

@@ -69,9 +69,7 @@ pub fn emit_locale_runtime_module(default_locale: &str, exports: &[LocaleExport]
         let mut variants: Vec<(String, data_model::DataValue)> = exp
             .variants
             .iter()
-            .map(|(loc, template)| {
-                (loc.clone(), data_model::DataValue::String(template.clone()))
-            })
+            .map(|(loc, template)| (loc.clone(), data_model::DataValue::String(template.clone())))
             .collect();
         variants.sort_by(|a, b| a.0.cmp(&b.0));
         let lit = data_text_json::data::to_json_string(&data_model::DataValue::Object(

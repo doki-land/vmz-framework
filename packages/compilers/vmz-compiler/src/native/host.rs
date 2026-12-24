@@ -7,7 +7,6 @@
 use std::fs;
 use std::path::Path;
 
-
 use vmz_protocol::{
     AssetMode, BridgeMode, CapabilityClass, DIAG_ARBITRARY_BRIDGE, DIAG_INVALID_PROFILE,
     DIAG_MISSING_ALLOWLIST, DIAG_MISSING_IDENTITY, DIAG_REMOTE_URL_DEFAULT,
@@ -143,7 +142,9 @@ fn load_or_example_profile(
     let path = root.join("native-host.json");
     if path.is_file() {
         match fs::read_to_string(&path) {
-            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| <WebViewDeploymentProfile as data_model::FromData>::from_data(&value)) {
+            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| {
+                <WebViewDeploymentProfile as data_model::FromData>::from_data(&value)
+            }) {
                 Ok(p) => return p,
                 Err(e) => diags.push(diag(
                     "native-host.json",

@@ -72,10 +72,7 @@ pub fn normalize_server_artifact(
 
     let deployment_obj = match &deployment {
         DataValue::Object(m) => m.clone(),
-        _ => match json_obj(&[
-            ("schema", DataValue::Null),
-            ("units", DataValue::Array(vec![])),
-        ]) {
+        _ => match json_obj(&[("schema", DataValue::Null), ("units", DataValue::Array(vec![]))]) {
             DataValue::Object(m) => m,
             _ => unreachable!(),
         },
@@ -151,10 +148,7 @@ pub fn normalize_server_artifact(
 
     let mut route_decision_tree: Vec<DataValue> = vec![json_obj(&[
         ("id", text("rpc")),
-        (
-            "match",
-            json_obj(&[("method", text("POST")), ("path", text(DEFAULT_RPC_PATH))]),
-        ),
+        ("match", json_obj(&[("method", text("POST")), ("path", text(DEFAULT_RPC_PATH))])),
         ("action", text("invoke-rpc")),
         ("visibility", text("internal-transport")),
     ])];
@@ -371,10 +365,7 @@ pub fn project_server_runtime_adapter(
             ("host", text("rust-fetch-consumer")),
             ("invoke", text("fetch")),
             ("status", text("projected")),
-            (
-                "note",
-                text("contract projection only — live Rust host binary parity not gated"),
-            ),
+            ("note", text("contract projection only — live Rust host binary parity not gated")),
             (
                 "consumes",
                 DataValue::Array(vec![
@@ -430,10 +421,8 @@ fn opt_string_or_null(v: Option<&str>) -> DataValue {
 pub fn sort_keys(value: &DataValue) -> DataValue {
     match value {
         DataValue::Object(object) => {
-            let mut fields: Vec<(String, DataValue)> = object
-                .iter()
-                .map(|(key, value)| (key.to_owned(), sort_keys(value)))
-                .collect();
+            let mut fields: Vec<(String, DataValue)> =
+                object.iter().map(|(key, value)| (key.to_owned(), sort_keys(value))).collect();
             fields.sort_by(|a, b| a.0.cmp(&b.0));
             DataValue::Object(fields.into_iter().collect())
         }

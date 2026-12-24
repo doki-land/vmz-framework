@@ -514,8 +514,9 @@ fn build_deploy_proof(
     artifacts: &[ApplicationArtifact],
     diagnostics: &mut Vec<ApplicationDiagnostic>,
 ) -> ApplicationDeployAdapterProof {
-    let table_json = data_text_json::data::to_json_string(&data_model::ToData::to_data(mount_table))
-        .unwrap_or_default();
+    let table_json =
+        data_text_json::data::to_json_string(&data_model::ToData::to_data(mount_table))
+            .unwrap_or_default();
     let refs_only = !table_json.contains("programGraph")
         && !table_json.contains("executionPlan")
         && !table_json.contains("\"program\"")

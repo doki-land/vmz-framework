@@ -86,9 +86,7 @@ fn counter_emits_handler_and_affected_text_binding() {
         data_text_json::data::parse_data(art.data_patch_table.as_deref().unwrap()).unwrap();
     assert_eq!(patch["schema"], MINI_DATA_PATCH_TABLE_SCHEMA);
     assert!(patch["bindings"].as_array().unwrap().iter().any(|b| b["bindingId"] == 1));
-    assert!(
-        patch["fields"].as_array().unwrap().iter().any(|f| {
-            f["fieldId"] == 0 && f["affects"].as_array().unwrap().iter().any(|a| *a == 1)
-        })
-    );
+    assert!(patch["fields"].as_array().unwrap().iter().any(|f| {
+        f["fieldId"] == 0 && f["affects"].as_array().unwrap().iter().any(|a| *a == 1)
+    }));
 }

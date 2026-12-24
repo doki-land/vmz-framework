@@ -84,11 +84,7 @@ fn collect_patches(
         {
             let member = &source[significant[index + 4].1..significant[index + 4].2];
             if let Some((_, literal)) = literals.iter().find(|(name, _)| *name == member) {
-                patches.push((
-                    significant[index].1,
-                    significant[index + 4].2,
-                    literal.clone(),
-                ));
+                patches.push((significant[index].1, significant[index + 4].2, literal.clone()));
                 index += 5;
                 continue;
             }
@@ -153,15 +149,13 @@ mod tests {
         let out = rewrite_import_meta_url(source, "file:///proj/vmz.config.ts").unwrap();
         assert!(out.contains("const text = 'import.meta.url';"), "{out}");
         assert!(out.contains("// import.meta.url"), "{out}");
-        assert!(
-            out.contains("new URL('./data.json', \"file:///proj/vmz.config.ts\")"),
-            "{out}"
-        );
+        assert!(out.contains("new URL('./data.json', \"file:///proj/vmz.config.ts\")"), "{out}");
     }
 
     #[test]
     fn rewrites_template_substitutions_and_preserves_template_text() {
-        let source = "const a = `${import.meta.url}/x`;\nconst b = `import.meta.url`;\nexport { a, b };\n";
+        let source =
+            "const a = `${import.meta.url}/x`;\nconst b = `import.meta.url`;\nexport { a, b };\n";
         let out = rewrite_import_meta_url(source, "file:///p/cfg.ts").unwrap();
         assert!(out.contains("`${\"file:///p/cfg.ts\"}/x`"), "{out}");
         assert!(out.contains("`import.meta.url`"), "{out}");

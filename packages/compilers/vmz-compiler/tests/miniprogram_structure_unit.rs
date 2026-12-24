@@ -156,7 +156,8 @@ fn lowers_each_component_if_slot_and_lifecycle() {
     assert!(tpl.contains("<slot"));
     assert!(!tpl.contains("wx:"));
 
-    let life: data_model::DataValue = data_text_json::data::parse_data(art.manifest.as_deref().unwrap()).unwrap();
+    let life: data_model::DataValue =
+        data_text_json::data::parse_data(art.manifest.as_deref().unwrap()).unwrap();
     assert_eq!(life["schema"], MINI_LIFECYCLE_TABLE_SCHEMA);
     assert_eq!(life["pageHooks"]["onUnload"], "dispose");
     assert!(life["regions"].as_array().unwrap().len() >= 2);

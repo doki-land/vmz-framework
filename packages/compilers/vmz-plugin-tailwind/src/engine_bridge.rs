@@ -1,9 +1,9 @@
 //! Bridge to Boost `compiler.style::tailwind`: Canonical Style Module + reference CSS.
 
+use crate::css_serialize::serialize_module;
 use compiler_style::tailwind::{
     CandidateInput, CompileRequest, CompileResponse, Engine, EngineOptions, SourceRef, ThemeInput,
 };
-use crate::css_serialize::serialize_module;
 use vmz_compiler::ReportedDiagnostic;
 use vmz_compiler::Severity;
 

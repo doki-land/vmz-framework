@@ -247,18 +247,20 @@ fn load_json<T: data_model::FromData>(
         return None;
     }
     match fs::read_to_string(path) {
-        Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| T::from_data(&value)) {
-            Ok(v) => Some(v),
-            Err(e) => {
-                diags.push(diag(
-                    label,
-                    vmz_protocol::Severity::Error,
-                    format!("invalid JSON: {e}"),
-                    DIAG_MISSING_ENVELOPE_IDS,
-                ));
-                None
+        Ok(text) => {
+            match data_text_json::data::parse_data(&text).and_then(|value| T::from_data(&value)) {
+                Ok(v) => Some(v),
+                Err(e) => {
+                    diags.push(diag(
+                        label,
+                        vmz_protocol::Severity::Error,
+                        format!("invalid JSON: {e}"),
+                        DIAG_MISSING_ENVELOPE_IDS,
+                    ));
+                    None
+                }
             }
-        },
+        }
         Err(e) => {
             diags.push(diag(
                 label,

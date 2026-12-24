@@ -223,5 +223,3 @@ impl ReportedDiagnostic {
         Self::advice(path, code)
     }
 }
-
-

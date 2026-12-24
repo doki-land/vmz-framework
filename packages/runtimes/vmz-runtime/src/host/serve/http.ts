@@ -47,7 +47,6 @@ function applyDevRedirect(url: URL, res: http.ServerResponse): boolean {
     const normalized = pathname.replace(/\/+$/, '') || '/';
     for (const rule of rules) {
         const pattern = String(rule?.from || '').replace(/\/+$/, '') || '/';
-        /** @type {Record<string, string>} */
         const params: Record<string, string> = {};
         if (pattern.includes(':')) {
             const fromSegments = pattern.split('/').filter(Boolean);

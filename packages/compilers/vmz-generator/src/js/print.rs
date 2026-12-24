@@ -488,18 +488,12 @@ pub fn source_map_json(
     }
     let mut fields: Vec<(String, data_model::DataValue)> = vec![
         ("file".to_owned(), data_model::DataValue::String(file.to_owned())),
-        (
-            "mappings".to_owned(),
-            data_model::DataValue::String(mappings),
-        ),
+        ("mappings".to_owned(), data_model::DataValue::String(mappings)),
         ("names".to_owned(), data_model::DataValue::Array(vec![])),
         (
             "sources".to_owned(),
             data_model::DataValue::Array(
-                sources
-                    .iter()
-                    .map(|item| data_model::DataValue::String(item.clone()))
-                    .collect(),
+                sources.iter().map(|item| data_model::DataValue::String(item.clone())).collect(),
             ),
         ),
         (

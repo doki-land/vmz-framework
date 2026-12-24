@@ -658,18 +658,19 @@ impl Workspace {
 
     /// atomically apply a ready WorkspaceEditPlan and mark edited paths dirty.
     pub fn apply_workspace_edit(&mut self, plan_json: &str) -> String {
-        let plan: vmz_protocol::WorkspaceEditPlan = match data_text_json::data::parse_data(plan_json)
-            .and_then(|value| vmz_protocol::WorkspaceEditPlan::from_data(&value))
-        {
-            Ok(v) => v,
-            Err(e) => {
-                return vmz_protocol::WorkspaceEditPlan::rejected(
-                    format!("invalid WorkspaceEditPlan JSON: {e}"),
-                    "dx.rename.apply_invalid_json",
-                )
-                .to_json();
-            }
-        };
+        let plan: vmz_protocol::WorkspaceEditPlan =
+            match data_text_json::data::parse_data(plan_json)
+                .and_then(|value| vmz_protocol::WorkspaceEditPlan::from_data(&value))
+            {
+                Ok(v) => v,
+                Err(e) => {
+                    return vmz_protocol::WorkspaceEditPlan::rejected(
+                        format!("invalid WorkspaceEditPlan JSON: {e}"),
+                        "dx.rename.apply_invalid_json",
+                    )
+                    .to_json();
+                }
+            };
         let applied = crate::rename::apply_workspace_edits(&self.options.root, &plan);
         if applied.status == vmz_protocol::WorkspaceEditStatus::Applied {
             for e in &plan.edits {

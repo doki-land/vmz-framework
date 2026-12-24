@@ -49,9 +49,7 @@ impl ProofDocStatus {
 }
 
 /// Kind of a boundary validator entry.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, ToData, FromData,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum BoundaryValidatorKind {
     /// Page chunk as a navigable route.
@@ -111,9 +109,7 @@ impl BoundaryValidatorDocument {
 }
 
 /// Kind of a client/server leakage finding.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, ToData, FromData,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum LeakageFindingKind {
     /// Capability listed without a `serverModuleId`.
@@ -205,9 +201,7 @@ impl LeakageDocument {
 }
 
 /// Host target for a capability in v0 proofs.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, ToData, FromData,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, ToData, FromData)]
 #[serde(rename_all = "kebab-case")]
 pub enum CapabilityHostTarget {
     /// Capability has a `serverModuleId` (Node-side host).

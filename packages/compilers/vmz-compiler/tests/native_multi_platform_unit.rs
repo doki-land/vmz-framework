@@ -32,8 +32,11 @@ fn rejects_platform_semantic_fork() {
     if let Some(a) = mp.adapters.iter_mut().find(|a| a.platform == NativePlatformId::Android) {
         a.bridge_schema = "com.android.private.bridge".into();
     }
-    fs::write(dir.join("native-multi-platform.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&mp)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("native-multi-platform.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&mp)).unwrap(),
+    )
+    .unwrap();
     let report = check_multi_platform_contract(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(report.diagnostics.iter().any(|d| {
@@ -51,8 +54,11 @@ fn rejects_adapter_as_semantic_core() {
         a.packaging_only = false;
         a.is_semantic_truth_source = true;
     }
-    fs::write(dir.join("native-multi-platform.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&mp)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("native-multi-platform.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&mp)).unwrap(),
+    )
+    .unwrap();
     let report = check_multi_platform_contract(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(
@@ -75,8 +81,11 @@ fn rejects_missing_android_adapter() {
         adapters: vec![MultiPlatformAdapter::packaging_stub(NativePlatformId::Ios, &shared)],
         allows_platform_semantic_fork: false,
     };
-    fs::write(dir.join("native-multi-platform.json"), data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&mp)).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("native-multi-platform.json"),
+        data_text_json::data::to_json_pretty_string(&data_model::ToData::to_data(&mp)).unwrap(),
+    )
+    .unwrap();
     let report = check_multi_platform_contract(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(

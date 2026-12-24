@@ -27,8 +27,11 @@ fn rejects_missing_nonce() {
     let _ = fs::create_dir_all(&dir);
     let mut call = NativeCapabilityCall::camera_capture_example();
     call.nonce.clear();
-    fs::write(dir.join("native-bridge.calls.json"), data_text_json::data::to_json_string(&data_model::ToData::to_data(&vec![call])).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("native-bridge.calls.json"),
+        data_text_json::data::to_json_string(&data_model::ToData::to_data(&vec![call])).unwrap(),
+    )
+    .unwrap();
     let report = check_native_bridge_contract(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(
@@ -46,8 +49,11 @@ fn rejects_not_allowlisted() {
     let _ = fs::create_dir_all(&dir);
     let mut call = NativeCapabilityCall::camera_capture_example();
     call.capability_id = "payment.charge".into();
-    fs::write(dir.join("native-bridge.calls.json"), data_text_json::data::to_json_string(&data_model::ToData::to_data(&vec![call])).unwrap())
-        .unwrap();
+    fs::write(
+        dir.join("native-bridge.calls.json"),
+        data_text_json::data::to_json_string(&data_model::ToData::to_data(&vec![call])).unwrap(),
+    )
+    .unwrap();
     let report = check_native_bridge_contract(&dir);
     assert_eq!(report.status, vmz_protocol::CheckReportStatus::Failed);
     assert!(

@@ -237,8 +237,7 @@ fn text_content(body: Value) -> Value {
     to_rpc_value(&ToolSuccessResult {
         content: vec![TextContentPart {
             part_type: "text",
-            text: data_text_json::data::to_json_string(&body)
-                .unwrap_or_else(|_| "null".into()),
+            text: data_text_json::data::to_json_string(&body).unwrap_or_else(|_| "null".into()),
         }],
         structured_content: body,
         is_error: false,

@@ -235,10 +235,7 @@ fn load_lifecycle_scenario(
             return None;
         }
     };
-    let allowed = PersistenceWindow::ALL
-        .iter()
-        .map(|window| window.as_str())
-        .collect::<Vec<_>>();
+    let allowed = PersistenceWindow::ALL.iter().map(|window| window.as_str()).collect::<Vec<_>>();
     let mut invalid_paths = Vec::new();
     if let data_model::DataValue::Object(root) = &mut value {
         if let Some(data_model::DataValue::Array(hosts)) = root.get_mut("hosts") {

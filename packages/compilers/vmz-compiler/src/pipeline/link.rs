@@ -92,8 +92,8 @@ pub fn parse_route_contract(block: &DataBlock) -> Result<RouteContractData, Stri
                 block.lang.as_deref().unwrap_or("")
             ));
         }
-        let value: data_model::DataValue =
-            vmz_generator::json5::parse(body).map_err(|e| format!("invalid `<router>` JSON5: {e}"))?;
+        let value: data_model::DataValue = vmz_generator::json5::parse(body)
+            .map_err(|e| format!("invalid `<router>` JSON5: {e}"))?;
         let Some(obj) = value.as_object() else {
             return Err("`<router>` must be a JSON5 object".into());
         };
@@ -132,8 +132,7 @@ pub fn parse_route_contract(block: &DataBlock) -> Result<RouteContractData, Stri
 
 fn reject_wechat_tab_keys<'a>(keys: impl Iterator<Item = &'a str>) -> Result<(), String> {
     for k in keys {
-        if matches!(k, "tabBar" | "iconPath" | "selectedIconPath" | "pagePath" | "custom")
-        {
+        if matches!(k, "tabBar" | "iconPath" | "selectedIconPath" | "pagePath" | "custom") {
             return Err(format!(
                 "`<router>.{k}` is WeChat tabBar JSON; use `tab: {{ order, label, icon }}`"
             ));
@@ -148,10 +147,7 @@ fn parse_route_tab(value: &data_model::DataValue) -> Result<RouteTabDecl, String
     };
     for (k, _) in obj.iter() {
         if !matches!(k, "order" | "label" | "icon" | "selectedIcon") {
-            if matches!(
-                k,
-                "text" | "pagePath" | "iconPath" | "selectedIconPath" | "custom"
-            ) {
+            if matches!(k, "text" | "pagePath" | "iconPath" | "selectedIconPath" | "custom") {
                 return Err(format!(
                     "`<router>.tab.{k}` is WeChat tabBar JSON; use order/label/icon"
                 ));

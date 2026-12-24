@@ -1,6 +1,6 @@
 <router>
     {
-      path: "/welcome",
+      path: "/welcome"
     }
 </router>
 <template>

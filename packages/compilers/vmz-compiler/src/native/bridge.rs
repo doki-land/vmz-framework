@@ -166,7 +166,9 @@ fn load_calls(root: &Path, diags: &mut Vec<NativeHostDiagnostic>) -> Vec<NativeC
     let path = root.join("native-bridge.calls.json");
     if path.is_file() {
         match fs::read_to_string(&path) {
-            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| <Vec<NativeCapabilityCall> as data_model::FromData>::from_data(&value)) {
+            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| {
+                <Vec<NativeCapabilityCall> as data_model::FromData>::from_data(&value)
+            }) {
                 Ok(calls) => return calls,
                 Err(e) => diags.push(diag(
                     "native-bridge.calls.json",
@@ -190,7 +192,9 @@ fn load_stub_catalog(root: &Path, diags: &mut Vec<NativeHostDiagnostic>) -> Brid
     let path = root.join("native-bridge.stubs.json");
     if path.is_file() {
         match fs::read_to_string(&path) {
-            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| <BridgeStubCatalog as data_model::FromData>::from_data(&value)) {
+            Ok(text) => match data_text_json::data::parse_data(&text)
+                .and_then(|value| <BridgeStubCatalog as data_model::FromData>::from_data(&value))
+            {
                 Ok(c) => return c,
                 Err(e) => diags.push(diag(
                     "native-bridge.stubs.json",

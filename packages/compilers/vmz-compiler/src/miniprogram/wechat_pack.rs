@@ -419,10 +419,9 @@ pub fn lower_miniprogram_wechat_packaging(root: &Path) -> MiniWechatPackReport {
         }
     }
 
-    let share_title = data_text_json::data::to_json_string(&Value::String(
-        wechat_title(&packaging).to_owned(),
-    ))
-    .unwrap_or_else(|_| "\"VMZ\"".into());
+    let share_title =
+        data_text_json::data::to_json_string(&Value::String(wechat_title(&packaging).to_owned()))
+            .unwrap_or_else(|_| "\"VMZ\"".into());
 
     for page in pending {
         let wxml_rel = format!("{WECHAT_PACK_ROOT}/{}.wxml", page.stem);

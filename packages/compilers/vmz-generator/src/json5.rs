@@ -23,10 +23,8 @@ pub fn to_string<T: ToData + ?Sized>(value: &T) -> Result<String, DataError> {
 pub(crate) fn sort_keys(value: &DataValue) -> DataValue {
     match value {
         DataValue::Object(object) => {
-            let mut fields: Vec<(String, DataValue)> = object
-                .iter()
-                .map(|(key, item)| (key.to_owned(), sort_keys(item)))
-                .collect();
+            let mut fields: Vec<(String, DataValue)> =
+                object.iter().map(|(key, item)| (key.to_owned(), sort_keys(item))).collect();
             fields.sort_by(|a, b| a.0.cmp(&b.0));
             DataValue::Object(fields.into_iter().collect())
         }

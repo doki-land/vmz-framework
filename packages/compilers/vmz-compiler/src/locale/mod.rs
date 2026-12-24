@@ -115,9 +115,9 @@ pub fn load_locale_plan_from_source(source: &str, source_path: impl Into<String>
 /// Transitional adapter until MessageCatalog / RoutePlan services own those files.
 /// Not a public semantic API — TS must not use this to re-interpret locale policy.
 pub fn author_json5_to_canonical_json(source: &str) -> Result<String, String> {
-    let value: Value = vmz_generator::json5::parse(source).map_err(|e| format!("JSON5 parse error: {e}"))?;
-    data_text_json::data::to_json_string(&value)
-        .map_err(|e| format!("JSON serialize error: {e}"))
+    let value: Value =
+        vmz_generator::json5::parse(source).map_err(|e| format!("JSON5 parse error: {e}"))?;
+    data_text_json::data::to_json_string(&value).map_err(|e| format!("JSON serialize error: {e}"))
 }
 
 fn default_routing() -> LocaleRoutingPolicy {
@@ -160,8 +160,10 @@ fn normalize_locale_manifest(file: LocaleManifestFile, source_path: String) -> L
                     "detail",
                     format!(
                         "defaultLocale {} missing from locales[]",
-                        data_text_json::data::to_json_string(&Value::String(default_locale.clone()))
-                            .unwrap_or_else(|_| "\"\"".into())
+                        data_text_json::data::to_json_string(&Value::String(
+                            default_locale.clone()
+                        ))
+                        .unwrap_or_else(|_| "\"\"".into())
                     ),
                 ),
         );

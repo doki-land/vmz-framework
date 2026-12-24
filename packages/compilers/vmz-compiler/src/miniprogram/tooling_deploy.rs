@@ -104,10 +104,8 @@ fn build_deploy_package(rss: &MiniRouteServerStyleReport, wechat: &MiniWechatPac
                         server_caps.push(row);
                     }
                 }
-                if let Some(links) = man
-                    .get("routes")
-                    .and_then(|v| v.get("links"))
-                    .and_then(Value::as_array)
+                if let Some(links) =
+                    man.get("routes").and_then(|v| v.get("links")).and_then(Value::as_array)
                 {
                     for l in links {
                         let mut row = l.clone();

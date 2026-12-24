@@ -7,7 +7,9 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use compiler_style::tailwind::{ColorValue, LengthValue, ThemeEntry, ThemeInput, ThemeKey, ThemeValue};
+use compiler_style::tailwind::{
+    ColorValue, LengthValue, ThemeEntry, ThemeInput, ThemeKey, ThemeValue,
+};
 use vmz_compiler::{
     ReportedDiagnostic, StyleTheme, StyleTokenLeaf, TwCompiler, TwCompilerHandle, TwEmitRequest,
     TwEmitResult,

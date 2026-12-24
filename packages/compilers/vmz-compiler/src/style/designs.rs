@@ -454,10 +454,7 @@ fn load_flat_json(path: &Path) -> Result<Vec<StyleTokenLeaf>, String> {
         for (token, raw) in map.iter() {
             let css =
                 value_to_css(raw).ok_or_else(|| format!("unsupported value for `{ns}.{token}`"))?;
-            out.push(StyleTokenLeaf {
-                path: vec![ns.to_owned(), token.to_owned()],
-                value: css,
-            });
+            out.push(StyleTokenLeaf { path: vec![ns.to_owned(), token.to_owned()], value: css });
         }
     }
     Ok(out)

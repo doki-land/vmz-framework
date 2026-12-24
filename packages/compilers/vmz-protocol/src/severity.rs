@@ -41,13 +41,11 @@ pub mod severity_wire {
 
     /// 从稳定线标签恢复 `Severity`。
     pub fn from_data(value: &DataValue) -> Result<Severity, DataError> {
-        let text = value
-            .as_str()
-            .ok_or_else(|| DataError::new(format!("expected string for severity, found {}", value.kind())))?;
+        let text = value.as_str().ok_or_else(|| {
+            DataError::new(format!("expected string for severity, found {}", value.kind()))
+        })?;
         parse_severity(text).ok_or_else(|| {
-            DataError::new(format!(
-                "unknown severity `{text}` (expected error|warning|advice)"
-            ))
+            DataError::new(format!("unknown severity `{text}` (expected error|warning|advice)"))
         })
     }
 }

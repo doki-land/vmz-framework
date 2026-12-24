@@ -237,7 +237,9 @@ fn load_or_example(
     let path = root.join("native-multi-platform.json");
     if path.is_file() {
         match fs::read_to_string(&path) {
-            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| <NativeMultiPlatformManifest as data_model::FromData>::from_data(&value)) {
+            Ok(text) => match data_text_json::data::parse_data(&text).and_then(|value| {
+                <NativeMultiPlatformManifest as data_model::FromData>::from_data(&value)
+            }) {
                 Ok(m) => return m,
                 Err(e) => diags.push(diag(
                     "native-multi-platform.json",
@@ -267,7 +269,9 @@ pub fn check_multi_platform_contract(root: &Path) -> NativeMultiPlatformCheckRep
     let foul = root.join("native-multi-platform.foul.json");
     if foul.is_file() {
         if let Ok(text) = fs::read_to_string(&foul) {
-            if let Ok(bad) = data_text_json::data::parse_data(&text).and_then(|value| <NativeMultiPlatformManifest as data_model::FromData>::from_data(&value)) {
+            if let Ok(bad) = data_text_json::data::parse_data(&text).and_then(|value| {
+                <NativeMultiPlatformManifest as data_model::FromData>::from_data(&value)
+            }) {
                 validate_manifest(&bad, &mut diagnostics);
             } else if text.contains("allowsPlatformSemanticFork")
                 || text.contains("com.android.private")

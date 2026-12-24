@@ -167,7 +167,8 @@ pub fn load_document_route_plan_from_source(
 
 fn decode_author_config(source: &str, file_name: &str) -> Result<DataValue, String> {
     if file_name.ends_with(".json5") || file_name.ends_with(".json") {
-        return vmz_generator::json5::parse(source).map_err(|e| format!("documents config parse failed: {e}"));
+        return vmz_generator::json5::parse(source)
+            .map_err(|e| format!("documents config parse failed: {e}"));
     }
     if file_name.ends_with(".ts") || file_name.ends_with(".js") {
         let jsonish = coerce_declaration_export_default(source)?;
