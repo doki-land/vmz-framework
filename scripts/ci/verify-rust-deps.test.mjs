@@ -87,7 +87,7 @@ test('same-prefix package from crates.io is not trusted as internal', () => {
 });
 
 test('cross-repo path dependency outside workspace and internal roots is rejected', () => {
-    const metadata = baseMetadata({ memberDeps: [dep('other-lib', { path: 'E:/elsewhere/other-lib' })] });
+    const metadata = baseMetadata({ memberDeps: [dep('other-lib', { path: '../elsewhere/other-lib' })] });
     const result = evaluate(metadata);
     assert.equal(result.ok, false);
     assert.match(result.errors[0], /vmz-a -> other-lib: external path dependency outside workspace\/internal roots/);
