@@ -67,6 +67,7 @@ export const PE_ALLOWED_IMPORTS = new Set([
     'ntdll.dll',
     'advapi32.dll',
     'bcrypt.dll',
+    'bcryptprimitives.dll',
     'crypt32.dll',
     'dbghelp.dll',
     'gdi32.dll',
