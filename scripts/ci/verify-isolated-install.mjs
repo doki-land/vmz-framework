@@ -270,6 +270,8 @@ export async function runIsolatedInstall({ tarballDir, version, baseEnv = proces
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const args = process.argv.slice(2);
     const option = (name) => {
+        const inline = args.find((arg) => arg.startsWith(`${name}=`));
+        if (inline) return inline.slice(name.length + 1);
         const index = args.indexOf(name);
         return index >= 0 ? args[index + 1] : undefined;
     };
