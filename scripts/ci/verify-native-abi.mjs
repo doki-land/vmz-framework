@@ -33,6 +33,11 @@ export const GLIBC_MAX = [2, 28];
 /** Undefined symbol versions accepted for Linux GNU releases. */
 export const LINUX_ALLOWED_NEEDED = [
     'libc.so.6',
+    // The glibc dynamic loader may be recorded as NEEDED by newer linkers. It is part of the
+    // minimum glibc runtime itself (not an extra system dependency), and its symbol versions are
+    // still checked against GLIBC_2.28 above.
+    'ld-linux-x86-64.so.2',
+    'ld-linux-aarch64.so.1',
     'libm.so.6',
     'libgcc_s.so.1',
     'libdl.so.2',
