@@ -25,4 +25,5 @@ cargo --version
 cargo build --manifest-path Cargo.toml --locked --release -p vmz-napi
 
 # Record which glibc the link actually targeted; the ABI gate re-checks the output.
-ldd --version | head -n1
+# Consume the whole stream so `pipefail` cannot observe SIGPIPE from an early-closing reader.
+ldd --version | sed -n '1p'
