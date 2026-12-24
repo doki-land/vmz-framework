@@ -336,6 +336,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          node scripts/ci/stage-release-versions.mjs --version=${{ needs.provenance.outputs.version }}
+          trap 'git checkout -- packages/runtimes/*/package.json packages/plugins/vmz-plugin/package.json' EXIT
           rm -rf dist/tarballs
           mkdir -p dist/tarballs
           for short in linux-x64 linux-arm64 win32-x64 win32-arm64 darwin-x64 darwin-arm64; do
